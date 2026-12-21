@@ -39,8 +39,20 @@ function outerSpot(t: OuterTower, role: Role, side: Side, g1: Role[] = GROUP1): 
   return alongY ? { x: t.x, y: t.y + k * 1.2 } : { x: t.x + side * k * 1.2, y: t.y };
 }
 
+/**
+ * 打法不同時可以換掉的部分（預設照イディル改）：
+ * assign＝內場一個角落 3 人分到 3 個塔格；outer＝外場兩座塔的位置（[第 1 組, 第 2 組]）；tip＝詠唱提示。
+ */
+export interface WaveballOpts {
+  assign?: (people: Entity[], cells: Cell[]) => Map<Entity, Cell>;
+  outer?: (G: GameState, side: Side) => [Vec, Vec];
+  tip?: string;
+  /** 外場塔的說明（第 1 組、第 2 組） */
+  groupName?: [string, string];
+}
+
 /** g1：踩 12／9 點塔的外場座位（第二次：換位前在內場的人＝MT、H2、D1） */
-export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[] = GROUP1): number {
+export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[] = GROUP1, opts: WaveballOpts = {}): number {
   const gOf = (r: Role): 1 | 2 => (g1.includes(r) ? 1 : 2);
   const tag = '波動球（踩塔）';
   seqAdd(G, t0, '波動球（出塔）');
@@ -51,7 +63,7 @@ export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[
   const assign = new Map<Entity, Cell>();
   let outer: OuterTower[] = [];
   // 詠唱條先顯示小王的三重暗之戰技，結束後換成王的波動球剩餘時間
-  at(G, t0 + TRIPLE.cast + 0.01, () => setCast(G, '波動球', tOn - G.t, '出塔：內場踩自己角落的塔格；外場 MT/D1/D3 踩 12／9 點、H2/D2/D4 踩 6／3 點'));
+  at(G, t0 + TRIPLE.cast + 0.01, () => setCast(G, '波動球', tOn - G.t, opts.tip ?? '出塔：內場踩自己角落的塔格；外場 MT/D1/D3 踩 12／9 點、H2/D2/D4 踩 6／3 點'));
   at(G, tOn, () => {
     const s = G.p2!;
     alertMsg(G, '波動球：塔出現了', 2);
@@ -62,13 +74,13 @@ export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[
       const pick = G.rng.shuffle(arms);
       s.innerTowers.push({ cells: [c.idx, pick[0].idx], need: 2 }, { cells: [pick[1].idx], need: 1 });
       const people = G.ents.filter((e) => zoneE(e) === 'in' && cornerOfCell(cellUnder(homeE(e))!) === k);
-      assignCorner(people, [c, pick[0], pick[1]]).forEach((cell, e) => assign.set(e, cell));
+      (opts.assign ?? assignCorner)(people, [c, pick[0], pick[1]]).forEach((cell, e) => assign.set(e, cell));
     }
     // 外場：前後或左右
     outer = [];
     ([-1, 1] as Side[]).forEach((side) => {
       const fb = G.rng.chance(0.5), D = WAVEBALL.outerD;
-      const p1 = fb ? rel(side, D, 0) : rel(side, 0, -D), p2 = fb ? rel(side, -D, 0) : rel(side, 0, D);
+      const [p1, p2] = opts.outer ? opts.outer(G, side) : [fb ? rel(side, D, 0) : rel(side, 0, -D), fb ? rel(side, -D, 0) : rel(side, 0, D)];
       outer.push({ ...p1, r: WAVEBALL.outerR, need: 3, side, group: 1 }, { ...p2, r: WAVEBALL.outerR, need: 3, side, group: 2 });
     });
     s.outerTowers = outer;
@@ -129,7 +141,8 @@ export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[
       else good(G, tag, `踩到自己的內場${tower.need === 2 ? '雙人' : '單人'}塔`, fix);
     } else {
       const t = outer.find((o) => o.side === pzOf() && o.group === gOf(roleE(P)))!;
-      const fix: Fix = { x: t.x, y: t.y, r: t.r, label: gOf(roleE(P)) === 1 ? '12／9 點的塔' : '6／3 點的塔' };
+      const gn = opts.groupName ?? ['12／9 點的塔', '6／3 點的塔'];
+      const fix: Fix = { x: t.x, y: t.y, r: t.r, label: gOf(roleE(P)) === 1 ? gn[0] : gn[1] };
       const inside = inOuter(t);
       if (!inside.includes(P)) bad(G, tag, '沒踩到自己的外場塔', fix);
       else if (inside.length < t.need) bad(G, tag, `塔只有 ${inside.length} 人（需要 ${t.need} 人）`, fix);

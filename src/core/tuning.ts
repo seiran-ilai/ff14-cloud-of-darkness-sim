@@ -273,3 +273,17 @@ export const P3 = {
   /** 雲散：詠唱 */
   vanish: { cast: 5 },
 } as const;
+
+// ===================== 子言+MMW 打法（docs/zy-strategy.md）：只有站位相關的估計值，機制本身的尺寸和イディル改共用 =====================
+
+export const ZY = {
+  /** 核爆：沒被點的人到王腳下集合（估計：魔法陣北角切平線下方 2 m）、容許距離 */
+  crowd: { x: 0, y: -13.5 },
+  crowdTol: 6,
+  /** 恐懼之雲十字：外場沿環狀地板躲到斜角的角度（從東西軸往南北量，度；估計，要離十字線 10.5 m 以上） */
+  fearCrossDeg: [31, 37, 43] as readonly number[],
+  /** 荊棘叢生：內場「補師＋坦克」連線，坦克沿橫條跑開，兩人要相距幾公尺才算拉斷（估計，artifact 用 12 m） */
+  pairBreak: 12,
+  /** 凝縮式：外場沿東西直線排在 MT 後面（相對 f, r；估計） */
+  chargeOut: { MT: [-4, 0], H2: [-1.5, -1], D1: [-1.5, 1], D2: [1, -1], D3: [1, 1], D4: [3.5, 0] } as Record<string, readonly [number, number]>,
+} as const;

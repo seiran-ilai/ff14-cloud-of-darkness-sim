@@ -9,7 +9,7 @@
  * 估計值：詠唱 5 秒、環形 17～29.5 m、十字半寬 10 m（見 tuning.ts P3.fear）。
  */
 import { P3, HIT, TELE_SHOW } from '../../core/tuning';
-import { cellUnder, cellPath, homeE, zoneE, roleE, rel, type Cell } from '../../core/p2';
+import { cellUnder, cellPath, center, homeE, zoneE, roleE, rel, type Cell } from '../../core/p2';
 import type { Vec } from '../../core/constants';
 import { hitRing, hitLine } from '../../core/hit';
 import { at, setCast, alertMsg, say, seqAdd, variant, type Entity, type Fix, type GameState } from '../../game/state';
@@ -57,17 +57,29 @@ function crossSpot(e: Entity, side: -1 | 1): Vec {
   return { x: side * pts[k][0], y: (north ? -1 : 1) * pts[k][1] };
 }
 
-export function fear(G: GameState, t0: number, forced?: FearKind): number {
+/**
+ * 打法不同時可以換掉的部分（預設照イディル改）：
+ * inner＝內場這個人要換到的格子（沒有就自動找安全格）；outer＝外場閃避點（沒有就照イディル改）；tip＝詠唱提示。
+ */
+export interface FearOpts {
+  inner?: (e: Entity, kind: FearKind) => Cell | undefined;
+  outer?: (e: Entity, side: -1 | 1, kind: FearKind) => Vec | undefined;
+  tip?: (kind: FearKind) => string;
+}
+
+export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts = {}): number {
   const tag = '恐懼之雲';
   const kind: FearKind = forced ?? variant<FearKind>(G, 'fear', G.rng.chance(0.5) ? 'ring' : 'cross');
   const tR = t0 + P3.fear.cast;
   seqAdd(G, t0, `恐懼之雲（${NAME[kind]}）`);
   const fixFor = (e: Entity): Fix => {
-    if (zoneE(e) === 'in') return { ...homeE(e), r: 1.2, label: kind === 'ring' ? '站到靠王的格子（各條中段）' : '離開中央十字線上的格子' };
+    if (zoneE(e) === 'in') { const c = opts.inner?.(e, kind); return { ...(c ? center(c) : homeE(e)), r: 1.2, label: kind === 'ring' ? '站到靠王的格子（各條中段）' : '離開中央十字線上的格子' }; }
+    const o = opts.outer?.(e, zoneE(e) as -1 | 1, kind);
+    if (o) return { ...o, r: 1.5, label: kind === 'ring' ? '到平臺緊貼華容道的那一塊' : '到環狀地板斜角' };
     return kind === 'ring' ? { ...rel(zoneE(e) as -1 | 1, -9.8, 0), r: 2, label: '到平臺緊貼華容道的那一塊' } : { ...crossSpot(e, zoneE(e) as -1 | 1), r: 1.5, label: '到環狀地板斜角' };
   };
   at(G, t0, () => {
-    setCast(G, '恐懼之雲', P3.fear.cast, kind === 'ring'
+    setCast(G, '恐懼之雲', P3.fear.cast, opts.tip ? opts.tip(kind) : kind === 'ring'
       ? '王身邊環形暗雲 → 月環幾乎蓋滿外場：內場站到靠王的格子，外場到平臺緊貼華容道的那一塊'
       : '王身邊方形暗雲 → 十字 AOE（很寬）：內場站格子外半邊，外場沿環狀地板到斜角');
     say(G, '暗雲帶來了恐懼……', 3);
@@ -81,8 +93,11 @@ export function fear(G: GameState, t0: number, forced?: FearKind): number {
     const safeCell = (c: Cell): boolean => !!spot(c);
     for (let k = 0; k < 4; k++) {
       // Bot：任何有安全站點的格子都行（用最少步數），到了再站到格子裡的安全點；玩家的建議格用最短路徑分配
-      const goals = assignSafe(G, k, safeCell);
-      rearrange(G, k, (_e, c) => safeCell(c), G.t, tR - 0.2, () => cornerMembers(G, k).forEach((e) => {
+      // 打法指定了每個人的格子（而且都安全）：照指定換格；否則任何安全格都行
+      const fixed = opts.inner ? new Map(cornerMembers(G, k).map((e) => [e, opts.inner!(e, kind) ?? cellUnder(homeE(e))!] as [Entity, Cell])) : null;
+      const useFixed = !!fixed && [...fixed.values()].every((c) => c && safeCell(c)) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size;
+      const goals = useFixed ? fixed! : assignSafe(G, k, safeCell);
+      rearrange(G, k, useFixed ? fixed! : (_e, c) => safeCell(c), G.t, tR - 0.2, () => cornerMembers(G, k).forEach((e) => {
         const c = cellUnder(e), p = c && spot(c);
         if (p && isBot(G, e)) e.mt = p;
       }));
@@ -92,12 +107,13 @@ export function fear(G: GameState, t0: number, forced?: FearKind): number {
     // 外場：十字到環狀地板斜角；月環到平臺緊貼華容道的那一塊（安全區只有那裡）
     SIDES.forEach((side) => outers(G, side).forEach((e, i) => {
       if (!isBot(G, e)) return;
-      if (kind === 'cross') ringWalk(G, e, crossSpot(e, side), G.t);
-      else outerGo(G, e, ringSpot(side, i));
+      const o = opts.outer?.(e, side, kind);
+      if (kind === 'cross') ringWalk(G, e, o ?? crossSpot(e, side), G.t);
+      else outerGo(G, e, o ?? ringSpot(side, i));
     }));
     if (kind === 'cross') {
       const P = G.player;
-      if (zoneE(P) !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...crossSpot(P, zoneE(P) as -1 | 1), r: 1.5, label: '環狀地板斜角' }];
+      if (zoneE(P) !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...(opts.outer?.(P, zoneE(P) as -1 | 1, kind) ?? crossSpot(P, zoneE(P) as -1 | 1)), r: 1.5, label: '環狀地板斜角' }];
     }
   });
   at(G, tR - TELE_SHOW, () => {

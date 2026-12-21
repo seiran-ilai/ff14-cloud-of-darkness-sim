@@ -1,6 +1,7 @@
 // 使用者設定（存 localStorage）
 import { store } from './storage';
 import type { Alliance, Role } from './constants';
+import { keyFor, strategyOfKey, type Strategy } from './strategy';
 
 export type PickMode = 'one' | 'cont' | 'rand';
 export type ActType = 'sprint' | 'akb' | 'dash' | 'interject';
@@ -47,6 +48,8 @@ export interface Config {
   al: Alliance;
   role: Role;
   drill: string;
+  /** 打法：イディル改／子言+MMW（練習項目 key 會跟著加上或去掉 zy: 前綴） */
+  strategy: Strategy;
   /** 練習方式（三選一）：單一階段／從指定階段連續打到最後／隨機練習 */
   pick: PickMode;
   /** 隨機練習：可否重複、分鐘數、選的機制（空＝全部） */
@@ -66,7 +69,7 @@ export const DEFAULT_ACTS: readonly ActionConfig[] = [
 export const cloneActs = (a: readonly ActionConfig[]): ActionConfig[] => JSON.parse(JSON.stringify(a));
 
 export function defaultConfig(): Config {
-  return { auto: true, speed: 1, hint: true, text: true, tele: true, failMode: 'stop', dur: 14, cdReset: true, cam: 'fixed', zoom: 'mid', big: false, hideSides: false, sound: true, acts: cloneActs(DEFAULT_ACTS), al: 'A', role: 'D3', drill: 'run:one:p1', pick: 'one', rand: { repeat: true, mins: 3, ids: [] } };
+  return { auto: true, speed: 1, hint: true, text: true, tele: true, failMode: 'stop', dur: 14, cdReset: true, cam: 'fixed', zoom: 'mid', big: false, hideSides: false, sound: true, acts: cloneActs(DEFAULT_ACTS), al: 'A', role: 'D3', drill: 'run:one:p1', strategy: 'idyll', pick: 'one', rand: { repeat: true, mins: 3, ids: [] } };
 }
 
 /** 舊設定沒有插言（P3 打斷小王用）：補在最後 */
@@ -96,9 +99,23 @@ export function loadConfig(): Config {
     al: store.get('al', d.al),
     role: store.get('role', d.role),
     drill: store.get('drill', d.drill),
+    strategy: store.get('strategy', d.strategy),
     pick: store.get('pick', d.pick),
     rand: store.get('rand', d.rand),
   };
+}
+
+/** 切換打法：設定的打法與練習項目一起換（換成另一套打法的同一項；沒有的項目就回到 P1 開場） */
+export function setStrategy(cfg: Config, s: Strategy, has: (key: string) => boolean): void {
+  cfg.strategy = s;
+  const k = keyFor(s, cfg.drill);
+  cfg.drill = has(k) ? k : keyFor(s, 'run:one:p1');
+}
+
+/** 練習項目的打法以 strategy 為準（舊設定沒有 strategy＝イディル改） */
+export function syncStrategy(cfg: Config): void {
+  if (cfg.strategy !== 'zy') cfg.strategy = 'idyll';
+  if (strategyOfKey(cfg.drill) !== cfg.strategy) cfg.drill = keyFor(cfg.strategy, cfg.drill);
 }
 
 export function saveConfig(cfg: Config): void {

@@ -71,8 +71,12 @@ const nearest = (G: GameState, p: Vec, n: number): Entity[] => G.ents.filter((e)
 /** 半圓朝向：小王的左手邊或右手邊 */
 const halfDir = (side: Side, kind: TripleKind): number => sbFacing(side) + (kind === 'L' ? -Math.PI / 2 : Math.PI / 2);
 
-/** 回傳最後一擊的時間 */
-export function triple(G: GameState, t0: number, noSniper = false): number {
+/** 外場這一擊的站位（打法不同時可以換掉；預設照イディル改） */
+export type TripleSpotFn = (e: Entity, side: Side, kind: TripleKind) => Vec;
+const idyllSpot: TripleSpotFn = (e, side, kind) => tripleSpot(side, tripleRole(e), kind);
+
+/** 回傳最後一擊的時間。spot：外場站位（子言+MMW 換位後用自己的分攤組合） */
+export function triple(G: GameState, t0: number, noSniper = false, spot: TripleSpotFn = idyllSpot): number {
   const tag = '三重暗之戰技';
   seqAdd(G, t0, '三重暗之戰技（小王）');
   const seqs: Record<string, TripleKind[]> = { '-1': sequence(G, noSniper), '1': sequence(G, noSniper) };
@@ -121,8 +125,8 @@ export function triple(G: GameState, t0: number, noSniper = false): number {
       ([-1, 1] as Side[]).forEach((side) => {
         const kind = seqs[side][k];
         if (pzOf() === side) alertMsg(G, `第 ${k + 1} 擊`, 1.5);
-        G.ents.forEach((e) => { if (isBot(G, e) && !e.dead && zoneE(e) === side) e.mt = tripleSpot(side, tripleRole(e), kind); });
-        if (pzOf() === side && G.cfg.hint && !G.auto) G.hints = [{ ...tripleSpot(side, tripleRole(P), kind), r: 1, label: `第 ${k + 1} 擊` }];
+        G.ents.forEach((e) => { if (isBot(G, e) && !e.dead && zoneE(e) === side) e.mt = spot(e, side, kind); });
+        if (pzOf() === side && G.cfg.hint && !G.auto) G.hints = [{ ...spot(P, side, kind), r: 1, label: `第 ${k + 1} 擊` }];
       });
     });
     at(G, hit - TELE_SHOW, () => ([-1, 1] as Side[]).forEach((side) => {
@@ -143,17 +147,17 @@ export function triple(G: GameState, t0: number, noSniper = false): number {
     at(G, hit, () => {
       G.hints = [];
       strikes.forEach((s) => {
-        resolve(G, s, tag, k, pzOf() === s.side);
+        resolve(G, s, tag, k, pzOf() === s.side, spot);
       });
     });
   }
   return last;
 }
 
-function resolve(G: GameState, s: Strike, tag: string, k: number, mineSide: boolean): void {
+function resolve(G: GameState, s: Strike, tag: string, k: number, mineSide: boolean, spot: TripleSpotFn): void {
   const c = sbPos(s.side), P = G.player;
   const fixFor = (e: Entity): Fix => (zoneE(e) === s.side
-    ? { ...tripleSpot(s.side, tripleRole(e), s.kind), r: 1, label: NAME[s.kind] }
+    ? { ...spot(e, s.side, s.kind), r: 1, label: NAME[s.kind] }
     : { ...homeE(e), r: 0.8, label: '格子內偏本體側' });
   const fail = (e: Entity, why: string): void => {
     if (e.isPlayer) hurtPlayer(G, tag, `第 ${k + 1} 擊 ${why}`, false, fixFor(e));
@@ -176,7 +180,11 @@ function resolve(G: GameState, s: Strike, tag: string, k: number, mineSide: bool
       const inside = G.ents.filter((e) => !e.dead && hitCircle(e, ci, TRIPLE.pairR));
       if (inside.length >= 2 || failed.has(ci.t)) return;
       // 分攤人數不足：算在「該來分攤卻沒來的人」身上；找不到就算目標自己
-      const partner = G.ents.find((e) => PAIR[tripleRole(e)] === tripleRole(ci.t) && zoneE(e) === s.side);
+      // 分攤夥伴：站位離目標最近、還沒在圈裡的同側外場
+      const partner = spot === idyllSpot
+        ? G.ents.find((e) => PAIR[tripleRole(e)] === tripleRole(ci.t) && zoneE(e) === s.side)
+        : G.ents.filter((e) => e !== ci.t && !e.dead && zoneE(e) === s.side && !inside.includes(e))
+          .sort((a, b) => dist(spot(a, s.side, 'B'), spot(ci.t, s.side, 'B')) - dist(spot(b, s.side, 'B'), spot(ci.t, s.side, 'B')))[0];
       const who = partner && !partner.dead ? partner : ci.t;
       failed.add(who);
       fail(who, who === ci.t ? '分攤人數不足' : '沒進分攤');

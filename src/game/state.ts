@@ -5,6 +5,7 @@ import type { Config } from '../core/config';
 import type { Rng } from '../core/rng';
 import { Scheduler } from './scheduler';
 import type { P2State } from './p2state';
+import type { Strategy } from '../core/strategy';
 
 export type EmbraceType = 'scoop' | 'cover';
 /**
@@ -183,6 +184,8 @@ export interface GameState {
   round?: boolean;
   /** P3（程式裡沿用 p2 命名；沒有就是 P1 圓形／P2 菱形場地） */
   p2?: P2State;
+  /** 打法（練習項目決定）：イディル改／子言+MMW */
+  strategy: Strategy;
   /** 最後一次用插言（打斷）的時間 */
   lastInterject?: number;
   /** 錯誤即停：讓這局停下來的那個失誤 */
@@ -196,6 +199,8 @@ export interface Drill {
   tl?: boolean;
   /** 練習項目分組（畫面上的按鈕列）：P1／P2 時間軸／P2 單一機制／P3（'p2'） */
   group?: 'p2';
+  /** 打法（沒有＝イディル改） */
+  strategy?: Strategy;
   name: string;
   sub: string;
   brief: string;
@@ -215,7 +220,7 @@ export function createState(cfg: Config, auto: boolean, rng: Rng, drill: Drill):
   return {
     t: 0, state: auto ? 'count' : 'ready', countT: 3, ents, player: ents.find((e) => e.isPlayer)!, ev: new Scheduler(), tele: [], fx: [], cast: null, line: null, alert: null, toasts: [],
     auto: !!auto, checks: [], fails: [], endT: 9999, hints: [], embHint: null, poses: [], extra: {}, paused: false, cds: {}, tl: !!drill.tl, seq: [], stored: null, ff: false,
-    cfg, rng, sfx: [], botFails: [], startAt: 0, mech: {},
+    cfg, rng, sfx: [], botFails: [], startAt: 0, mech: {}, strategy: drill.strategy ?? 'idyll',
   };
 }
 

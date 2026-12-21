@@ -38,7 +38,19 @@ function chargeCell(e: Entity): Cell {
 /** 分散式：外場站位（相對 f, r） */
 const SPREAD_OUT: Record<string, [number, number]> = { MT: [-4, 3], H2: [-4, -3], D1: [3.5, 3.5], D2: [3.5, -3.5], D3: [0, 9.5], D4: [0, -9.5] };
 
-export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind): number {
+/** 打法不同時可以換掉的部分（預設照イディル改）：凝聚式內場的格子、外場站位、詠唱提示 */
+export interface ChargeOpts {
+  cell?: (e: Entity) => Cell;
+  outer?: (e: Entity, side: -1 | 1, i: number) => Vec;
+  /** 凝聚式內場：換好格子後站在格子裡的哪一點（沒有＝格子中央） */
+  point?: (e: Entity, c: Cell) => Vec;
+  tip?: string;
+  /** 回放「正確處理」的文字：內場、外場 */
+  label?: [string, string];
+}
+
+export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind, opts: ChargeOpts = {}): number {
+  const cellOf = kind === 'charge' && opts.cell ? opts.cell : chargeCell;
   const tag = CHARGE_NAME[kind];
   seqAdd(G, t0, tag);
   const tR = t0 + (kind === 'charge' ? P3.charge.cast : P3.spread.cast);
@@ -46,7 +58,7 @@ export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind): numb
   const spot = new Map<Entity, Vec>();
   at(G, t0, () => {
     setCast(G, tag, tR - t0, kind === 'charge'
-      ? '橙黃色蓄能：直線分攤。外場整組到平臺中央；內場角落 3 人站 L 形'
+      ? opts.tip ?? '橙黃色蓄能：直線分攤。外場整組到平臺中央；內場角落 3 人站 L 形'
       : '紫黑色懸浮球：先內場、再外場各一個圓形。內場站待機格中央，外場散開');
     say(G, kind === 'charge' ? '把你們送入更加幽邃的黑暗之中！' : '全都給我消失吧！', 3);
     if (G.p2) G.p2.aura = { kind, until: tR };
@@ -56,22 +68,24 @@ export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind): numb
   at(G, t0 + 0.8, () => {
     for (let k = 0; k < 4; k++) {
       const goals = new Map<Entity, Cell>();
-      cornerMembers(G, k).forEach((e) => goals.set(e, kind === 'charge' ? chargeCell(e) : cellUnder(homeE(e))!));
+      cornerMembers(G, k).forEach((e) => goals.set(e, kind === 'charge' ? cellOf(e) : cellUnder(homeE(e))!));
       rearrange(G, k, goals, G.t, tR - 0.3, () => {
         // 分散式：站到格子正中央（拉開距離）
         if (kind === 'spread') cornerMembers(G, k).forEach((e) => { if (isBot(G, e)) e.mt = center(cellUnder(homeE(e))!); });
+        else if (opts.point) cornerMembers(G, k).forEach((e) => { const c = cellUnder(e); if (c && isBot(G, e)) e.mt = opts.point!(e, c); });
       });
     }
     SIDES.forEach((side) => outers(G, side).forEach((e, i) => {
-      const p = kind === 'charge' ? rel(side, (i % 3) - 1, i < 3 ? -0.8 : 0.8) : rel(side, ...SPREAD_OUT[roleE(e)]);
+      const p = kind === 'charge' ? (opts.outer ? opts.outer(e, side, i) : rel(side, (i % 3) - 1, i < 3 ? -0.8 : 0.8)) : rel(side, ...SPREAD_OUT[roleE(e)]);
       spot.set(e, p);
       if (isBot(G, e)) outerGo(G, e, p);
     }));
-    inners(G).forEach((e) => spot.set(e, kind === 'charge' ? center(chargeCell(e)) : center(cellUnder(homeE(e))!)));
+    inners(G).forEach((e) => spot.set(e, kind === 'charge' ? (opts.point ? opts.point(e, cellOf(e)) : center(cellOf(e))) : center(cellUnder(homeE(e))!)));
     const P = G.player;
     if (G.cfg.hint && !G.auto && spot.has(P)) G.hints = [{ ...spot.get(P)!, r: 1.1, label: kind === 'charge' ? '分攤' : '散開' }];
   });
-  const fixFor = (e: Entity): Fix => ({ ...(spot.get(e) ?? homeE(e)), r: 1.1, label: kind === 'charge' ? (zoneE(e) === 'in' ? '角落 L 形分攤' : '平臺中央集合') : (zoneE(e) === 'in' ? '待機格中央' : '散開') });
+  const cl = opts.label ?? ['角落 L 形分攤', '平臺中央集合'];
+  const fixFor = (e: Entity): Fix => ({ ...(spot.get(e) ?? homeE(e)), r: 1.1, label: kind === 'charge' ? (zoneE(e) === 'in' ? cl[0] : cl[1]) : (zoneE(e) === 'in' ? '待機格中央' : '散開') });
 
   if (kind === 'charge') {
     const lines: { who: Entity; a: number; need: number; group: Entity[] }[] = [];

@@ -176,8 +176,16 @@ const pairEnd = (west: boolean, north: boolean): Cell => cellAt(west ? 1 : 6, no
 /** 這一對是西邊還是東邊（看兩人的連線位置） */
 const pairWest = (pr: [Entity, Entity]): boolean => pr[0].x + pr[1].x < 0;
 
-export function thornTether(G: GameState, t0: number): number {
+/**
+ * 內場連線（打法不同時可以換掉）：回傳連線的兩人、要走去的格子、要拉開的距離、說明；回傳 null＝照イディル改。
+ * fix：回放時標出的正確位置。
+ */
+export interface InnerPairPlan { pairs: [Entity, Entity][]; goals: Map<Entity, Cell>; dist: number; fix: (e: Entity) => Vec; label: string }
+export interface ThornOpts { innerPairs?: (G: GameState) => InnerPairPlan | null; tip?: string }
+
+export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): number {
   const tag = '荊棘叢生';
+  let plan: InnerPairPlan | null = null;
   seqAdd(G, t0, '荊棘叢生（小王）');
   const tL = t0 + P3.thorn.cast, tCheck = tL + P3.thorn.dur - P3.thorn.warnLeft;
   const pulls: { thorn: Vec; who: Entity; to: Vec }[] = [];
@@ -192,7 +200,7 @@ export function thornTether(G: GameState, t0: number): number {
     if (l && zoneE(P) !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...rel(zoneE(P) as -1 | 1, ...l), r: 1, label: roleE(P) === 'MT' || roleE(P) === 'D1' ? '留在小王腳下' : '站到要誘導的荊棘旁' }];
   });
   at(G, t0, () => {
-    setCast(G, '荊棘叢生', P3.thorn.cast, '荊棘連線最近的人：外場先站到自己要誘導的荊棘旁（H2／D4 平臺外側角、D2／D3 平臺內側），連線後沿環狀地板拉遠；內場同一側上下兩角各 1 人連線，各跑到直條上下兩端');
+    setCast(G, '荊棘叢生', P3.thorn.cast, opts.tip ?? '荊棘連線最近的人：外場先站到自己要誘導的荊棘旁（H2／D4 平臺外側角、D2／D3 平臺內側），連線後沿環狀地板拉遠；內場同一側上下兩角各 1 人連線，各跑到直條上下兩端');
     say(G, '生於黑暗之物正在操縱暗之植物……', 3);
     busy(G, tCheck + 2);
   });
@@ -217,7 +225,9 @@ export function thornTether(G: GameState, t0: number): number {
     // 內場：西邊一對（西北＋西南）、東邊一對（東北＋東南），沿直條往上下兩端拉開。
     // 依「現在站在哪一角」選人（放完種子的人可能在別的角落），而且要走得到直條末端（不被荊棘擋住）
     const goals = new Map<Entity, Cell>();
-    ([[0, 2], [1, 3]] as const).forEach(([a, b]) => {
+    plan = opts.innerPairs?.(G) ?? null;
+    if (plan) { pairs.push(...plan.pairs); plan.goals.forEach((c, e) => goals.set(e, c)); }
+    else ([[0, 2], [1, 3]] as const).forEach(([a, b]) => {
       const west = a === 0;
       const pick = (k: number, north: boolean): Entity | undefined => {
         const end = cellAt(west ? 1 : 6, north ? 0 : 7)!;
@@ -244,7 +254,7 @@ export function thornTether(G: GameState, t0: number): number {
     if (myPull || myPair) alertMsg(G, '你被荊棘叢生連線：拉遠', 2.2, true);
     if (G.cfg.hint && !G.auto) {
       if (myPull) G.hints = [{ ...myPull.to, r: 1.5, label: '沿環狀地板拉遠' }];
-      if (myPair) G.hints = [{ ...center(goals.get(P)!), r: 1.2, label: '跑到直條末端' }];
+      if (myPair) G.hints = [{ ...(plan ? plan.fix(P) : center(goals.get(P)!)), r: 1.2, label: plan ? plan.label : '跑到直條末端' }];
     }
   });
   at(G, tCheck, () => {
@@ -260,8 +270,8 @@ export function thornTether(G: GameState, t0: number): number {
       if (a.dead || b.dead) return;
       const d = dist(a, b);
       [a, b].forEach((e) => {
-        const fix = { ...center(pairEnd(pairWest([a, b]), e === a)), r: 1.2, label: '跑到直條末端' };
-        if (d < P3.thorn.pair) failE(G, e, tag, `內場連線沒拉斷（相距 ${d.toFixed(1)} m）`, fix);
+        const fix = plan ? { ...plan.fix(e), r: 1.2, label: plan.label } : { ...center(pairEnd(pairWest([a, b]), e === a)), r: 1.2, label: '跑到直條末端' };
+        if (d < (plan ? plan.dist : P3.thorn.pair)) failE(G, e, tag, `內場連線沒拉斷（相距 ${d.toFixed(1)} m）`, fix);
         else if (e.isPlayer) good(G, tag, `內場連線拉斷（相距 ${d.toFixed(1)} m）`, fix);
       });
     });
