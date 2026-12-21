@@ -25,10 +25,17 @@ export function holy(G: GameState, t0: number): number {
     setCast(G, '黑暗神聖', HOLY.cast, '6 處分攤：A／B／C 由西到東，前排 MT 組、後排 ST 組');
     G.extra.holy = true;
     const bF = G.extra.flare && G.extra.flare.B;
-    npcs(G).forEach((e) => {
+    // 子言+MMW：核爆的集合點在王腳下，離分攤點較遠，等核爆判定（約 0.5 秒後）才離開人群
+    const flareTg = Object.values(G.extra.flare ?? {});
+    const move = (only?: (e: Entity) => boolean): void => npcs(G).filter((e) => !only || only(e)).forEach((e) => {
       const s = HOLY_SPOT(e.al, e === bF ? 'ST' : partyOf(e.role));
       e.mt = { x: s.x + G.rng.rnd(-1.2, 1.2), y: s.y + G.rng.rnd(-1, 1) };
     });
+    if (G.strategy === 'zy' && G.extra.flare && (G.extra.flareT ?? -99) < t0 - 6) {
+      move((e) => flareTg.includes(e));
+      at(G, G.t + 0.6, () => move((e) => !flareTg.includes(e)));
+    }
+    else move();
     const P = G.player;
     G.hints = [{ ...HOLY_SPOT(P.al, partyOf(P.role)), r: 2.6, label: `${P.al} ${partyOf(P.role)}組` }];
   });

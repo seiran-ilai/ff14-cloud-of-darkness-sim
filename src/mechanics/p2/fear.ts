@@ -95,7 +95,10 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
       // Bot：任何有安全站點的格子都行（用最少步數），到了再站到格子裡的安全點；玩家的建議格用最短路徑分配
       // 打法指定了每個人的格子（而且都安全）：照指定換格；否則任何安全格都行
       const fixed = opts.inner ? new Map(cornerMembers(G, k).map((e) => [e, opts.inner!(e, kind) ?? cellUnder(homeE(e))!] as [Entity, Cell])) : null;
-      const useFixed = !!fixed && [...fixed.values()].every((c) => c && safeCell(c)) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size;
+      // 指定格被同角落的別人佔著（例如刷新、躲戰技後站亂了）時來不及互換，改成任何安全格
+      const taken = (e: Entity, c: Cell): boolean => cornerMembers(G, k).some((o) => o !== e && cellUnder(o) === c);
+      const useFixed = !!fixed && [...fixed.values()].every((c) => c && safeCell(c)) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size
+        && [...fixed].every(([e, c]) => cellUnder(e) === c || !taken(e, c));
       const goals = useFixed ? fixed! : assignSafe(G, k, safeCell);
       rearrange(G, k, useFixed ? fixed! : (_e, c) => safeCell(c), G.t, tR - 0.2, () => cornerMembers(G, k).forEach((e) => {
         const c = cellUnder(e), p = c && spot(c);

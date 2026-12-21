@@ -58,13 +58,21 @@ function swapPairs(north: boolean): [Seat, Seat][] {
   return pairs;
 }
 
-export function swap(G: GameState, t0: number): number {
+/**
+ * 換位的打法差異（打法不同時可以換掉）：
+ * pairs：座位對座位（'A-MT' 形式）；home：換位後的站位（回傳 undefined＝照座位）；tip：詠唱說明。
+ */
+export interface SwapOpts { pairs?: [string, string][]; home?: (e: Entity) => Vec | undefined; tip?: string }
+
+const parseSeat = (k: string): Seat => { const [al, role] = k.split('-'); return { al: al as Alliance, role: role as Role }; };
+
+export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
   const tag = '混沌迫近';
   seqAdd(G, t0, '混沌迫近（換位）');
   const tR = t0 + P3.swap.cast;
-  const north = variant(G, 'swap', G.rng.chance(0.5) ? 'north' : 'south') === 'north';
+  const north = opts.pairs ? true : variant(G, 'swap', G.rng.chance(0.5) ? 'north' : 'south') === 'north';
   at(G, t0, () => {
-    setCast(G, '混沌迫近', P3.swap.cast, `換位：外場 MT／H2／D1 換到另一側的${north ? '北' : '南'}端角落（A 隊→東、C 隊→西），那兩個角落的人換到另一側平臺；D2／D3／D4 東西互換；換位後坦克記得挑釁`);
+    setCast(G, '混沌迫近', P3.swap.cast, opts.tip ?? `換位：外場 MT／H2／D1 換到另一側的${north ? '北' : '南'}端角落（A 隊→東、C 隊→西），那兩個角落的人換到另一側平臺；D2／D3／D4 東西互換；換位後坦克記得挑釁`);
     busy(G, tR + 3);
   });
   at(G, tR, () => {
@@ -72,13 +80,14 @@ export function swap(G: GameState, t0: number): number {
     const holder = new Map<string, Entity>();
     G.ents.forEach((e) => holder.set(seatKey(seatOf(e)), e));
     const before = new Map(G.ents.map((e) => [e, seatOf(e)]));
-    swapPairs(north).forEach(([a, b]) => {
+    (opts.pairs ? opts.pairs.map(([a, b]): [Seat, Seat] => [parseSeat(a), parseSeat(b)]) : swapPairs(north)).forEach(([a, b]) => {
       const ea = holder.get(seatKey(a)), eb = holder.get(seatKey(b));
       if (!ea || !eb || ea.dead || eb.dead) return;
       ea.seat = b; eb.seat = a;
     });
     // 小抄：進格子的外場 MT 站「角落格往中間 2 格」（不是原本角落坦克的位置，角落格旁 1 格）
-    G.ents.forEach((e) => {
+    if (opts.home) G.ents.forEach((e) => { if (!e.dead) { const h = opts.home!(e); if (h) e.seatHome = h; } });
+    else G.ents.forEach((e) => {
       if (e.dead || e.role !== 'MT' || zoneOf(e.al, e.role) === 'in' || zoneE(e) !== 'in') return;
       const [ci, cj] = CORNERS[cornerOfCell(cellUnder(homeE(e))!)];
       e.seatHome = center(cellAt(ci === 1 ? 3 : 4, cj)!);

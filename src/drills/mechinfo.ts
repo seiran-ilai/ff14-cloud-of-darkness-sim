@@ -1,6 +1,9 @@
 // 機制說明：每個機制分成「效果 → 預兆 → 應對」三欄。說明卡、機制提示卡、失誤分析都從這裡取。
 // 效果與預兆依灰機 wiki（docs/cod-mechanics.md），應對依 イディル改 攻略（cycleapple 翻譯，docs/p2-strategy.md）。
 
+import type { Strategy } from '../core/strategy';
+import { ZY_HOW } from './zyinfo';
+
 export interface MechInfo {
   /** 機制效果：這招會做什麼 */
   effect: string;
@@ -159,7 +162,15 @@ export const MECH_INFO: Record<string, MechInfo> = {
 /** 詠唱名稱 → 機制說明的名稱 */
 const ALIAS: Record<string, string> = { 超賦風: '超賦', 超賦死: '超賦' };
 
-export const mechInfo = (name: string): MechInfo | undefined => MECH_INFO[ALIAS[name] ?? name];
+/** 目前畫面用的打法：子言+MMW 時「應對」換成 zyinfo.ts 的說明（沒寫的沿用イディル改） */
+let infoStrategy: Strategy = 'idyll';
+export const setInfoStrategy = (s: Strategy): void => { infoStrategy = s; };
+
+export const mechInfo = (name: string, s: Strategy = infoStrategy): MechInfo | undefined => {
+  const m = MECH_INFO[ALIAS[name] ?? name];
+  const zy = s === 'zy' ? ZY_HOW[ALIAS[name] ?? name] : undefined;
+  return m && zy ? { ...m, how: zy } : m;
+};
 
 /** 各階段會出現的機制（說明卡的「機制說明」清單用） */
 export const PHASE_MECHS = {

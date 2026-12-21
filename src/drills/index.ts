@@ -7,6 +7,8 @@ import { p3singles } from './p3singles';
 import { parseRun, makeRunDrill } from './run';
 import { parseRand, makeRandDrill } from './random';
 import { flowHtml } from './mechinfo';
+import { ZY_PREFIX, baseKey } from '../core/strategy';
+import { zyDrill } from './zy';
 
 /** 所有練習項目；順序即畫面上按鈕順序 */
 export const DRILLS: Record<string, Drill> = { opener, tl1, tl2, ...singles, ...p2, ...p3singles };
@@ -32,6 +34,7 @@ export function makeWeakDrill(keys: string[]): Drill {
 }
 
 export const getDrill = (key: string): Drill => {
+  if (key.startsWith(ZY_PREFIX)) return zyDrill(getDrill(baseKey(key)), baseKey(key));
   if (key.startsWith(WEAK_PREFIX)) return makeWeakDrill(key.slice(WEAK_PREFIX.length).split(','));
   const run = parseRun(key);
   if (run) return makeRunDrill(run.mode, run.start);
