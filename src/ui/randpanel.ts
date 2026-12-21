@@ -5,6 +5,7 @@ import { randKey, type RandOpts } from '../drills/random';
 import { unrelated } from '../drills/relevance';
 import type { Session } from '../game/session';
 import { seg } from './dom';
+import { keyFor } from '../core/strategy';
 import { pickDrill } from './topbar';
 
 export function randPanelHtml(o: RandOpts, cfg: Config): string {
@@ -26,7 +27,7 @@ export function bindRandPanel(session: Session, o: RandOpts): void {
   const cfg = session.cfg;
   const pick = (patch: Partial<Config['rand']>): void => {
     Object.assign(cfg.rand, { repeat: o.repeat, mins: o.mins, ids: o.ids }, patch);
-    pickDrill(session, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids }));
+    pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids })));
   };
   seg(document.getElementById('rRep')!, ['r', 'n'], o.repeat ? 'r' : 'n', (v) => pick({ repeat: v === 'r' }), (v) => (v === 'r' ? '重複' : '不重複'));
   seg(document.getElementById('rMins')!, [1, 2, 3, 4, 5], o.mins, (v) => pick({ mins: Number(v) }), (v) => `${v} 分鐘`);

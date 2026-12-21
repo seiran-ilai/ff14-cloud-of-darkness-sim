@@ -7,10 +7,13 @@ import './styles/guide.css';
 import { ALS, ROLES, type Alliance, type Role } from './core/constants';
 import { defaultConfig, loadConfig, saveConfig } from './core/config';
 import { fmtT } from './core/format';
-import { DRILLS } from './drills';
+import { getDrill } from './drills';
+import { keyFor, strategyFromUrl, STRATEGIES, STRATEGY_NAME, type Strategy } from './core/strategy';
+import { setStrategy } from './core/config';
+import { footerHtml } from './ui/sources';
 import { singles } from './drills/singles';
 import { p3singles } from './drills/p3singles';
-import { mechInfoHtml } from './drills/mechinfo';
+import { mechInfoHtml, setInfoStrategy } from './drills/mechinfo';
 import { VARIANTS, type VariantGroup } from './drills/variants';
 import { seatText, unrelated } from './drills/relevance';
 import { Session } from './game/session';
@@ -31,7 +34,13 @@ const SPEEDS = [0.5, 1, 2, 4];
 // 教學頁用自己的設定（不存檔）：座位沿用模擬器上次選的，鏡頭固定、地面預兆全開；
 // 文字說明（王手勢的處理方式等）不畫在場地上，改在動態圖上下的文字列
 const saved = loadConfig();
-const cfg = { ...defaultConfig(), al: saved.al, role: saved.role, cam: 'fixed' as const, hint: true, text: false, tele: true };
+// 打法：網址參數優先（?strategy=zy），否則沿用模擬器上次選的
+const STRAT: Strategy = strategyFromUrl(location.search) ?? saved.strategy;
+setInfoStrategy(STRAT);
+/** 這個打法的練習項目（子言版 key 加 zy: 前綴；畫面上的 id 仍用イディル改的 key） */
+const DK = (k: string): string => keyFor(STRAT, k);
+const D_ = (k: string): ReturnType<typeof getDrill> => getDrill(DK(k));
+const cfg = { ...defaultConfig(), al: saved.al, role: saved.role, cam: 'fixed' as const, hint: true, text: false, tele: true, strategy: STRAT };
 const session = new Session(cfg, newInput(), false);
 let active = '';
 let seed = 1;
@@ -78,7 +87,7 @@ function renderVariants(k: string): void {
 
 function restart(): void {
   if (!active) return;
-  cfg.drill = active;
+  cfg.drill = DK(active);
   const { [STEP_KEY]: step, ...pick } = pickOf(active);
   session.pick = pick;
   session.startAt = 0;
@@ -112,14 +121,14 @@ const MECH_DRILL: Record<string, string> = {
   混沌迫近: 'p3swap', 潛地式波動炮: 'p3dive', 雲散: 'run:one:p3',
 };
 const drillForMech = (n: string, sectionKey: string): string =>
-  (sectionKey === 'opener' || sectionKey === 'p2open' ? sectionKey : MECH_DRILL[n] ?? sectionKey);
+  DK(sectionKey === 'opener' || sectionKey === 'p2open' ? sectionKey : MECH_DRILL[n] ?? sectionKey);
 
 /** 機制說明卡（全部展開）＋「到模擬器練這個」 */
 const mechCard = (n: string, sectionKey: string): string =>
   mechInfoHtml(n, true).replace('</details>', `<button class="btn ghost sm gmigo" data-go="${drillForMech(n, sectionKey)}">到模擬器練這個</button></details>`);
 
 function sectionHtml(k: string): string {
-  const D = DRILLS[k], info = D.info ?? [];
+  const D = D_(k), info = D.info ?? [];
   return `<section class="gsec card" id="k-${k}" data-k="${k}">
     <div class="ghead"><h2>${D.name}</h2><span class="muted">${D.sub}</span><span class="gwhy muted"></span></div>
     <div class="gcols">
@@ -130,7 +139,7 @@ function sectionHtml(k: string): string {
           <div class="gidle">捲到這一段就會播放</div></div>
         ${groupsOf(k).length ? `<div class="gvar" data-var></div>` : ''}
         <div class="gctrl">
-          <button class="btn ghost sm" data-go="${k}">到模擬器練這個</button>
+          <button class="btn ghost sm" data-go="${DK(k)}">到模擬器練這個</button>
           <span class="muted">點畫面＝暫停／播放・播完自動重播</span>
         </div>
       </div>
@@ -142,8 +151,21 @@ function sectionHtml(k: string): string {
 }
 
 function renderPage(): void {
-  $('gnav').innerHTML = GROUPS.map(([g, ks]) => `<div class="ggroup"><p>${g}</p>${ks.map((k) => `<a class="gitem" href="#k-${k}" data-k="${k}">${DRILLS[k].name}</a>`).join('')}</div>`).join('');
-  $('gsel').innerHTML = GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${DRILLS[k].name}</option>`).join('')}</optgroup>`).join('');
+  $('gnav').innerHTML = GROUPS.map(([g, ks]) => `<div class="ggroup"><p>${g}</p>${ks.map((k) => `<a class="gitem" href="#k-${k}" data-k="${k}">${D_(k).name}</a>`).join('')}</div>`).join('');
+  $('gsel').innerHTML = GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${D_(k).name}</option>`).join('')}</optgroup>`).join('');
+  $('foot').innerHTML = footerHtml(STRAT, '動態圖是模擬器的教學示範（照攻略站位的 Bot 自動跑），捲到哪一段就播放哪一段；黃色「你」是上方選的座位。');
+  // 打法：切換時記住（和模擬器共用）並重新載入
+  seg($('stratSeg'), STRATEGIES, STRAT, (v) => {
+    const c = loadConfig();
+    setStrategy(c, v as Strategy, () => true);
+    saveConfig(c);
+    const u = new URL(location.href);
+    u.searchParams.set('strategy', v);
+    location.href = u.toString();
+  }, (v) => STRATEGY_NAME[v as Strategy]);
+  $('gstrat').innerHTML = STRAT === 'zy'
+    ? '目前打法：<b>子言+MMW</b>。華容道（P3）的恐懼之雲、荊棘叢生、凝聚式、換位、換位後的戰技＋塔照子言；核爆沒被點的人到王腳下集合。子言資料沒寫到的部分暫時照イディル改（說明裡會註明）。'
+    : '目前打法：<b>イディル改</b>。';
   $('gbody').innerHTML = GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('');
 }
 
@@ -231,7 +253,7 @@ $('gbody').onclick = (e) => {
   const go = t.closest<HTMLElement>('[data-go]');
   if (go) {
     const c = loadConfig();
-    Object.assign(c, { drill: go.dataset.go!, al: cfg.al, role: cfg.role });
+    Object.assign(c, { drill: go.dataset.go!, al: cfg.al, role: cfg.role, strategy: STRAT });
     saveConfig(c);
     location.href = './index.html';
     return;

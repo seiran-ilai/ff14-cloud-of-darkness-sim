@@ -3,7 +3,9 @@ import './styles/tokens.css';
 import './styles/layout.css';
 import './styles/hud.css';
 import './styles/settings.css';
-import { loadConfig, saveConfig } from './core/config';
+import { loadConfig, saveConfig, setStrategy, syncStrategy } from './core/config';
+import { strategyFromUrl } from './core/strategy';
+import { renderStrategy } from './ui/strategy';
 import { Session } from './game/session';
 import { newInput } from './game/simulation';
 import { initCanvas, resize, view } from './render/canvas';
@@ -22,6 +24,11 @@ import { bindMouse } from './input/mouse';
 import { bindMobile, updTipCard } from './ui/mobile';
 
 const cfg = loadConfig();
+// 打法：網址參數 strategy=zy／idyll 優先；練習項目的前綴跟著打法
+const urlStrat = strategyFromUrl(location.search);
+if (urlStrat) setStrategy(cfg, urlStrat, () => true);
+syncStrategy(cfg);
+saveConfig(cfg);
 const input = newInput();
 const session = new Session(cfg, input, true);
 
@@ -58,6 +65,7 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 window.addEventListener('resize', resize);
+renderStrategy(session);
 renderTop(session);
 renderBar(cfg);
 applyBig(cfg);

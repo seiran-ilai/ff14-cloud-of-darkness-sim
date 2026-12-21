@@ -8,6 +8,7 @@ import { mechInfo, mechDl } from '../drills/mechinfo';
 import type { Check } from '../game/state';
 import type { Session } from '../game/session';
 import { $ } from './dom';
+import { stratRowHtml, bindStratRow } from './strategy';
 import { startReplay } from './replay';
 import { isMobile } from './mobile';
 
@@ -34,7 +35,9 @@ function renderReady(session: Session): void {
     ov.innerHTML = `<div class="ocard"><h2>${D.name}</h2>
       <p class="muted">${D.sub}${G.startAt > 0 ? `・從 <b>${fmtT(G.startAt)}</b> 開始` : ''}</p>
       <div class="starts"><button class="startbtn" data-demo><b>教學示範</b><span>角色自動照攻略正解跑一次，下方會顯示機制提示</span></button></div>
+      ${stratRowHtml(cfg.strategy)}
       <p class="muted">手機版只能看示範；用電腦開可以自己練。</p></div>`;
+    bindStratRow(ov, session);
     ov.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => session.newGame(true, G.rng.seed);
     return;
   }
@@ -45,7 +48,9 @@ function renderReady(session: Session): void {
       <button class="startbtn" data-mode="continue"><b>錯誤不停</b><span>${MODE_NOTE.continue}</span></button>
       <button class="startbtn" data-demo><b>教學示範</b><span>角色自動照攻略正解跑一次（T）</span></button>
     </div>
+    ${stratRowHtml(cfg.strategy)}
     <p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '錯誤即停' : '錯誤不停'}）開始</p></div>`;
+  bindStratRow(ov, session);
   ov.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
     b.onclick = () => { cfg.failMode = b.dataset.mode as Config['failMode']; saveConfig(cfg); session.start(); };
   });

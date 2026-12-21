@@ -4,6 +4,7 @@
 import { fmtT } from '../core/format';
 import { parseRand } from '../drills/random';
 import { runKey } from '../drills/run';
+import { baseKey, keyFor } from '../core/strategy';
 import { mechInfo, mechDl } from '../drills/mechinfo';
 import type { GameState } from '../game/state';
 import type { Session } from '../game/session';
@@ -19,7 +20,7 @@ export const isMobile = (): boolean => !!mql?.matches;
 export function bindMobile(session: Session, rerender: () => void): void {
   const sync = (): void => {
     document.body.classList.toggle('mobile', isMobile());
-    if (isMobile() && parseRand(session.cfg.drill)) { session.cfg.drill = runKey('one', 'p1'); session.cfg.pick = 'one'; }
+    if (isMobile() && parseRand(baseKey(session.cfg.drill))) { session.cfg.drill = keyFor(session.cfg.strategy, runKey('one', 'p1')); session.cfg.pick = 'one'; }
   };
   sync();
   mql?.addEventListener('change', () => { sync(); session.startAt = 0; rerender(); session.newGame(); });

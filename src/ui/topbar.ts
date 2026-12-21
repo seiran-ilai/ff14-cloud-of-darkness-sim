@@ -1,7 +1,8 @@
 // 上方：隊伍、職能、練習項目選擇；右側：本項目紀錄、最常錯的機制
 import { ALS, ROLES, type Alliance, type Role } from '../core/constants';
 import { saveConfig } from '../core/config';
-import { DRILLS, WEAK_PREFIX } from '../drills';
+import { DRILLS, WEAK_PREFIX, getDrill } from '../drills';
+import { baseKey, keyFor, STRATEGY_NAME } from '../core/strategy';
 import { parseRun, runKey, type Phase } from '../drills/run';
 import type { PickMode } from '../core/config';
 import { parseRand, randKey } from '../drills/random';
@@ -35,7 +36,7 @@ function renderWeak(session: Session): void {
        <div class="row">${keys.length ? '<button class="btn sm" id="wGo">只練最常錯的</button>' : ''}<button class="btn ghost sm" id="wClr">清除紀錄</button></div>`
     : '<p class="muted">還沒有失誤紀錄。自己練（不是教學示範）結束後會統計每個機制的成功率。</p>'}`;
   const go = document.getElementById('wGo');
-  if (go) go.onclick = () => pickDrill(session, WEAK_PREFIX + keys.join(','));
+  if (go) go.onclick = () => pickDrill(session, keyFor(session.cfg.strategy, WEAK_PREFIX + keys.join(',')));
   const clr = document.getElementById('wClr');
   if (clr) clr.onclick = () => { clearMechStats(); renderWeak(session); };
 }
@@ -53,14 +54,16 @@ export function renderTop(session: Session): void {
   seg($('alSeg'), ALS, cfg.al, (v) => { cfg.al = v as Alliance; saveConfig(cfg); renderTop(session); session.newGame(); });
   seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; saveConfig(cfg); renderTop(session); session.newGame(); });
   $('seatInfo').textContent = seatText(cfg.al, cfg.role);
+  // 打法：按鈕的 key 換成目前打法的版本（子言版加 zy: 前綴），比對時用去掉前綴的 key
+  const S = cfg.strategy, base = baseKey(cfg.drill), K = (k: string): string => keyFor(S, k);
   // 跟座位無關的機制變淡（還是可以點）；按鈕只顯示名稱，說明放在滑鼠提示
-  const btn = ([k, d]: [string, Drill]): string => {
-    const why = unrelated(k, cfg.al, cfg.role);
-    return `<button class="drill${why ? ' dim' : ''}" data-k="${k}" aria-pressed="${k === cfg.drill}" title="${why ? `跟你的座位無關：${why}` : d.sub}">${d.name}</button>`;
+  const btn = ([k]: [string, Drill]): string => {
+    const why = unrelated(k, cfg.al, cfg.role), d = getDrill(K(k));
+    return `<button class="drill${why ? ' dim' : ''}" data-k="${K(k)}" aria-pressed="${k === base}" title="${why ? `跟你的座位無關：${why}` : d.sub}">${d.name}</button>`;
   };
   const row = (label: string, items: string): string => `<span class="lbl">${label}</span><div class="items">${items}</div>`;
   // 練習方式三選一：單一階段／從指定階段連續打到最後／隨機練習
-  const run = parseRun(cfg.drill), rand = parseRand(cfg.drill);
+  const run = parseRun(base), rand = parseRand(base);
   const mode: PickMode = rand ? 'rand' : run ? (run.mode === 'cont' ? 'cont' : 'one') : cfg.pick;
   const MODES: [PickMode, string, string][] = [
     ['one', '單一階段', '只打選的那一個階段'],
@@ -76,11 +79,11 @@ export function renderTop(session: Session): void {
   } else {
     $('drillsTl').innerHTML = row('階段', PH.map(([p, one, cont]) => {
       const pressed = !!run && run.mode === (mode === 'cont' ? 'cont' : 'one') && (run.start === p || (p === 'p2' && run.start === 'p4' && mode === 'one'));
-      return `<button class="drill tl" data-k="${runKey(mode === 'cont' ? 'cont' : 'one', p)}" aria-pressed="${pressed}">${mode === 'cont' ? cont : one}</button>`;
+      return `<button class="drill tl" data-k="${K(runKey(mode === 'cont' ? 'cont' : 'one', p))}" aria-pressed="${pressed}">${mode === 'cont' ? cont : one}</button>`;
     }).join(''));
   }
   $('drillsOne').innerHTML = row('P2／P4 魔法陣', [tl1Key, tl2Key, ...Object.keys(singles)].map((k) => btn([k, DRILLS[k]])).join(''));
-  $('drillsP2').innerHTML = row('P3 華容道', Object.entries(DRILLS).filter(([, d]) => d.group === 'p2').map(btn).join(''));
+  $('drillsP2').innerHTML = row(S === 'zy' ? `P3 華容道<small>${STRATEGY_NAME[S]}</small>` : 'P3 華容道', Object.entries(DRILLS).filter(([, d]) => d.group === 'p2').map(btn).join(''));
   renderStats(session);
 }
 
@@ -91,10 +94,10 @@ export function bindDrillPicker(session: Session): void {
     if (!b) return;
     const cfg = session.cfg, m = b.dataset.mode as PickMode;
     cfg.pick = m;
-    const run = parseRun(cfg.drill);
+    const run = parseRun(baseKey(cfg.drill));
     const start: Phase = run ? (run.start === 'p4' ? 'p2' : run.start) : 'p1';
-    if (m === 'rand') pickDrill(session, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids.length ? cfg.rand.ids : CATALOG.map((x) => x.id) }));
-    else pickDrill(session, runKey(m, start));
+    if (m === 'rand') pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids.length ? cfg.rand.ids : CATALOG.map((x) => x.id) })));
+    else pickDrill(session, keyFor(cfg.strategy, runKey(m, start)));
     b.blur();
   };
   ['drillsTl', 'drillsOne', 'drillsP2'].forEach((id) => {
