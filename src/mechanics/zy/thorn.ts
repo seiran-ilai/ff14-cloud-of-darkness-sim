@@ -9,7 +9,7 @@ import { cellAt, cellUnder, cellPath, center, seatOf, homeE, cornerOfCell, type 
 import { dist } from '../../core/geometry';
 import { ZY_THORN_PAIRS } from '../../core/zyPositions';
 import type { Entity, GameState } from '../../game/state';
-import { cellGone, cellThorn } from '../../game/p2state';
+import { cellGone, cellThorn, cellBlocked } from '../../game/p2state';
 import { inners } from '../p2/common';
 import { thornTether, type InnerPairPlan, type ThornOpts } from '../p2/seeds';
 
@@ -29,7 +29,7 @@ function zyInnerPairs(G: GameState): InnerPairPlan | null {
       const home = (e: Entity): number => cornerOfCell(cellUnder(homeE(e))!);
       if (cornerOfCell(hc) !== home(h) || cornerOfCell(tc) !== home(t)) return false;
       if (cellThorn(s, to) || cellGone(s, to) || (s.cells[to.idx].who >= 0 && G.ents[s.cells[to.idx].who] !== t)) return false;
-      const path = cellPath(tc, to, (x) => cellGone(s, x) || cellThorn(s, x));
+      const path = cellPath(tc, to, (x) => cellBlocked(s, x));
       if (!path || path.includes(hc)) return false;
       if (dist(center(hc), center(to)) < ZY.pairBreak + 0.5) return false;
       pairs.push([h, t]); goals.set(t, to); goals.set(h, hc);

@@ -72,6 +72,24 @@ export function createP2(): P2State {
 export const cellGone = (s: P2State, c: Cell): boolean => s.cells[c.idx].goneUntil !== null;
 /** 格子被荊棘佔用 */
 export const cellThorn = (s: P2State, c: Cell): boolean => s.thorns.some((t) => t.cell === c.idx);
+/** 荊棘偏離格子中央多少以上，另一側才留得出走道 */
+const LANE_MIN_OFF = 1.2;
+/** 走道離格子中央多遠（離格子邊 0.6 m，判定圈不會碰到格子外） */
+const LANE_OFF = 1.4;
+/**
+ * 直條／橫條上的荊棘偏在格子一側時，另一側的走道點（快速穿過：離荊棘 2.8 m 不會被刺傷，
+ * 和荊棘同格不到 1 秒也不會讓格子消失）；荊棘在格子中央或角落格、凸出格上就沒有走道（null）。
+ */
+export function thornLane(s: P2State, c: Cell): Vec | null {
+  const t = s.thorns.find((x) => x.cell === c.idx);
+  if (!t) return null;
+  const vBar = (c.i === 1 || c.i === 6) && c.j >= 2 && c.j <= 5, hBar = (c.j === 1 || c.j === 6) && c.i >= 2 && c.i <= 5;
+  if (vBar && Math.abs(t.x - c.cx) >= LANE_MIN_OFF) return { x: c.cx - Math.sign(t.x - c.cx) * LANE_OFF, y: c.cy };
+  if (hBar && Math.abs(t.y - c.cy) >= LANE_MIN_OFF) return { x: c.cx, y: c.cy - Math.sign(t.y - c.cy) * LANE_OFF };
+  return null;
+}
+/** 走路時擋住的格子：消失的格子、沒有走道的荊棘格 */
+export const cellBlocked = (s: P2State, c: Cell): boolean => cellGone(s, c) || (cellThorn(s, c) && !thornLane(s, c));
 export const cellRed = (s: P2State, c: Cell): boolean => { const cs = s.cells[c.idx]; return cs.doomAt !== null || cs.stand >= P2.standRed; };
 
 /** P2 能站的地方：沒消失的格子、平臺、環狀地板（中心點判定） */

@@ -9,7 +9,7 @@
  * 估計值：詠唱 5 秒、環形 17～29.5 m、十字半寬 10 m（見 tuning.ts P3.fear）。
  */
 import { P3, HIT, TELE_SHOW } from '../../core/tuning';
-import { cellUnder, cellPath, center, homeE, zoneE, roleE, rel, type Cell } from '../../core/p2';
+import { cellUnder, cellPath, center, homeE, zoneE, roleE, rel, cornerOfCell, type Cell } from '../../core/p2';
 import type { Vec } from '../../core/constants';
 import { hitRing, hitLine } from '../../core/hit';
 import { at, setCast, alertMsg, say, seqAdd, variant, type Entity, type Fix, type GameState } from '../../game/state';
@@ -97,7 +97,8 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
       const fixed = opts.inner ? new Map(cornerMembers(G, k).map((e) => [e, opts.inner!(e, kind) ?? cellUnder(homeE(e))!] as [Entity, Cell])) : null;
       // 指定格被同角落的別人佔著（例如刷新、躲戰技後站亂了）時來不及互換，改成任何安全格
       const taken = (e: Entity, c: Cell): boolean => cornerMembers(G, k).some((o) => o !== e && cellUnder(o) === c);
-      const useFixed = !!fixed && [...fixed.values()].every((c) => c && safeCell(c)) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size
+      // 指定格不在這個角落（被荊棘隔在別的角落的人）也改成任何安全格
+      const useFixed = !!fixed && [...fixed.values()].every((c) => c && safeCell(c) && cornerOfCell(c) === k) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size
         && [...fixed].every(([e, c]) => cellUnder(e) === c || !taken(e, c));
       const goals = useFixed ? fixed! : assignSafe(G, k, safeCell);
       rearrange(G, k, useFixed ? fixed! : (_e, c) => safeCell(c), G.t, tR - 0.2, () => cornerMembers(G, k).forEach((e) => {

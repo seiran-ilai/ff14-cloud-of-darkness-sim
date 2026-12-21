@@ -6,7 +6,7 @@ import { CELLS, cellUnder, cellsTouching, cellPath, neighbors, center, cornerOfC
 import { P3 } from '../core/tuning';
 import { at, type Entity, type GameState } from './state';
 import { isBot } from './bots';
-import { cellGone, cellThorn } from './p2state';
+import { cellGone, cellThorn, cellBlocked } from './p2state';
 import { p2Goto } from './p2nav';
 
 /** 內場的人原本屬於哪個角落（西北 0、東北 1、西南 2、東南 3） */
@@ -15,9 +15,20 @@ export const homeCorner = (e: Entity): number => cornerOfCell(cellUnder(homeE(e)
 /** 現在在哪個角落：站在格子上就看格子，否則看座位（放完種子可能被荊棘隔在別的角落） */
 export const curCorner = (e: Entity): number => { const c = cellUnder(e); return c ? cornerOfCell(c) : homeCorner(e); };
 
-/** 某個角落的內場成員（活著的，依座位；走到別的角落的人由 innerHome 送回來） */
+/**
+ * 被荊棘或消失的格子隔在別的角落、走不回座位的人（例如種子彈補位到另一角、放完被荊棘擋住）：
+ * 暫時算現在這個角落的成員（一起換格、一起躲），路通了再由 innerHome 送回去。
+ */
+export function cutOffCorner(G: GameState, e: Entity): number | null {
+  const c = cellUnder(e);
+  if (!c || !G.p2 || cornerOfCell(c) === homeCorner(e)) return null;
+  const s = G.p2;
+  return cellPath(c, cellUnder(homeE(e))!, (x) => cellBlocked(s, x)) ? null : cornerOfCell(c);
+}
+
+/** 某個角落的內場成員（活著的，依座位；被隔在別的角落的人算現在的角落；走到別的角落的人由 innerHome 送回來） */
 export const cornerMembers = (G: GameState, k: number): Entity[] =>
-  G.ents.filter((e) => !e.dead && zoneE(e) === 'in' && homeCorner(e) === k);
+  G.ents.filter((e) => !e.dead && zoneE(e) === 'in' && (cutOffCorner(G, e) ?? homeCorner(e)) === k);
 
 /** 角落區裡能站的格子（沒消失、沒有荊棘） */
 export const zoneCells = (G: GameState, k: number): Cell[] =>
@@ -35,7 +46,8 @@ function blockedBy(G: GameState, bots: Entity[]): Set<number> {
 /** 在 t0～until 之間，把角落 k 的 Bot 搬到 goals 指定的格子（沒指定的人可以被擠到任何格） */
 /** goals：指定每個人的格子，或「這個人站這格可以嗎」（例如躲 AOE：任何安全格都行） */
 /** fixed：這次不搬的人（自己會走，例如 sendTo 指定的人），當成障礙物 */
-export function rearrange(G: GameState, k: number, goals: Map<Entity, Cell> | ((e: Entity, c: Cell) => boolean), t0: number, until: number, onDone?: () => void, fixed?: Set<Entity>): void {
+/** extra：這次也一起搬的別角落的人（站在這個角落的格子上，例如要回自己角落的人先讓一步） */
+export function rearrange(G: GameState, k: number, goals: Map<Entity, Cell> | ((e: Entity, c: Cell) => boolean), t0: number, until: number, onDone?: () => void, fixed?: Set<Entity>, extra: Entity[] = []): void {
   let tok = -1;
   const tick = (): void => {
     if (!G.p2) return;
@@ -44,6 +56,7 @@ export function rearrange(G: GameState, k: number, goals: Map<Entity, Cell> | ((
     else if (G.p2.plan[k] !== tok) return;
     if (G.t > until || !G.p2) return;
     const allowed = new Set(zoneCells(G, k).map((c) => c.idx));
+    const ex = extra.filter((e) => !e.dead && isBot(G, e) && cellUnder(e) && allowed.has(cellUnder(e)!.idx));
     // 被荊棘或消失的格子隔開、怎麼走都到不了任何合格格子的人：這次不搬他（當障礙物），其他人照樣搬
     const reachable = (e: Entity): boolean => {
       const from = cellUnder(e);
@@ -57,7 +70,9 @@ export function rearrange(G: GameState, k: number, goals: Map<Entity, Cell> | ((
       }
       return false;
     };
-    const bots = cornerMembers(G, k).filter((e) => isBot(G, e) && !fixed?.has(e) && reachable(e));
+    // 正在穿過荊棘格（走道）的人不搬、也不釘在原地（不能停在荊棘格裡）
+    const passing = (e: Entity): boolean => { const c = cellUnder(e); return !!c && cellThorn(G.p2!, c); };
+    const bots = [...cornerMembers(G, k).filter((e) => isBot(G, e) && !fixed?.has(e) && !passing(e) && reachable(e)), ...ex];
     const cur = bots.map((e) => cellUnder(e)?.idx ?? -1);
     const goal = goals instanceof Map ? bots.map((e) => goals.get(e)?.idx ?? -1) : [];
     const done = (s: number[]): boolean => (goals instanceof Map
@@ -123,7 +138,7 @@ export function sendTo(G: GameState, goals: Map<Entity, Cell>, until: number, ke
   const exit = new Map<Entity, Cell>();
   goals.forEach((c, e) => {
     const from = cellUnder(e);
-    const p = from && cellPath(from, c, (x) => cellGone(s, x) || cellThorn(s, x));
+    const p = from && cellPath(from, c, (x) => cellBlocked(s, x));
     (p ?? [c]).forEach((x) => path.add(x.idx));
     keep(c).forEach((x) => path.add(x.idx));
     if (p && cornerOfCell(c) !== homeCorner(e)) { const inHome = p.filter((x) => cornerOfCell(x) === homeCorner(e)); if (inHome.length) exit.set(e, inHome[inHome.length - 1]); }
@@ -157,19 +172,47 @@ export function innerHome(G: GameState, t0: number, until: number): void {
     G.ents.forEach((e) => {
       if (e.dead || zoneE(e) !== 'in' || curCorner(e) === homeCorner(e)) return;
       const from = cellUnder(e), to = cellUnder(homeE(e))!;
-      if (from && cellPath(from, to, (x) => cellGone(G.p2!, x) || cellThorn(G.p2!, x))) guests.set(e, to);
+      if (from && cellPath(from, to, (x) => cellBlocked(G.p2!, x))) guests.set(e, to);
     });
-    if (guests.size) sendTo(G, guests, until);
+    if (guests.size) returnGuests(G, guests, until);
     for (let k = 0; k < 4; k++) {
       if (guests.size) continue;
       const home = (e: Entity): boolean => homeCorner(e) === k;
       const goals = new Map<Entity, Cell>();
-      cornerMembers(G, k).forEach((e) => { if (home(e)) goals.set(e, cellUnder(homeE(e))!); });
-      rearrange(G, k, goals, G.t, until, () => cornerMembers(G, k).forEach((e) => { if (isBot(G, e) && home(e)) p2Goto(G, e, homeE(e)); }));
+      // 被隔在這個角落的客人：站到離自己座位最近的格子（路一通就能最快回去）；那格的主人改站任何空格
+      const doors = new Set<number>();
+      cornerMembers(G, k).forEach((e) => {
+        if (home(e)) return;
+        const h = cellUnder(homeE(e))!;
+        const door = zoneCells(G, k).filter((c) => !doors.has(c.idx)).sort((a, b) => Math.abs(a.i - h.i) + Math.abs(a.j - h.j) - Math.abs(b.i - h.i) - Math.abs(b.j - h.j))[0];
+        if (door) { goals.set(e, door); doors.add(door.idx); }
+      });
+      cornerMembers(G, k).forEach((e) => { if (home(e) && !doors.has(cellUnder(homeE(e))!.idx)) goals.set(e, cellUnder(homeE(e))!); });
+      rearrange(G, k, goals, G.t, until, () => cornerMembers(G, k).forEach((e) => { if (isBot(G, e) && home(e) && !doors.has(cellUnder(homeE(e))!.idx)) p2Goto(G, e, homeE(e)); }));
     }
-    // 送完客人再整理一次
-    if (guests.size && until - G.t > 3) innerHome(G, G.t + Math.min(5, (until - G.t) / 2), until);
+    // 送完客人再整理一次（這中間下一個機制已經開始、接手指揮就不再整理）
+    const b0 = G.p2!.busyUntil;
+    if (guests.size && until - G.t > 3) at(G, G.t + Math.min(5, (until - G.t) / 2), () => { if (G.p2 && G.p2.busyUntil <= b0) innerHome(G, G.t, until); });
   });
+}
+
+/**
+ * 走得回去的客人（站在別的角落）回自己的角落：沿路的人先讓開（直條只有一格寬，
+ * 擋路的人只能從客人站的那格出去時，客人自己也先讓一步），讓好了客人再走回去。
+ */
+function returnGuests(G: GameState, guests: Map<Entity, Cell>, until: number): void {
+  const s = G.p2!, path = new Set<number>();
+  guests.forEach((to, e) => {
+    const p = cellPath(cellUnder(e)!, to, (x) => cellBlocked(s, x));
+    p?.slice(1).forEach((x) => path.add(x.idx));
+  });
+  const g = [...guests.keys()];
+  const want = (e: Entity, c: Cell): boolean => guests.has(e) || !path.has(c.idx);
+  let left = 4;
+  const go = (): void => { if (--left > 0) return; guests.forEach((to, e) => { if (isBot(G, e) && !e.dead) { e.buffs.sprint = G.t + 3; p2Goto(G, e, center(to)); } }); };
+  for (let k = 0; k < 4; k++) rearrange(G, k, want, G.t, until, go, undefined, g.filter((e) => curCorner(e) === k));
+  // 有角落一直排不好就時間到了也先走
+  at(G, Math.min(until, G.t + 3), () => { if (left > 0) { left = 1; go(); } });
 }
 
 /** 每一擊：時間、這一擊會打到哪些格子 */

@@ -4,14 +4,14 @@
 // - 平時站太久（隨機 20～32 秒）就到旁邊沒人的格子站一下再回來，刷新站立時間。
 import { CELLS, cellUnder, cellsTouching, cellPath, neighbors, center, homeE, type Cell } from '../core/p2';
 import type { Vec } from '../core/constants';
-import { cellGone, cellThorn, entIndex, p2Walkable } from './p2state';
+import { cellThorn, cellBlocked, thornLane, entIndex, p2Walkable } from './p2state';
 import { P2 } from '../core/tuning';
 import { isBot } from './bots';
 import type { Entity, GameState } from './state';
 
 const AT_CENTER = 0.12;
 /** 機制進行中：站超過 FORCE 秒、附近安全就刷新；超過 LAST 秒不管怎樣都刷新（45 秒會消失） */
-const FORCE_REFRESH = 37;
+export const FORCE_REFRESH = 37;
 const LAST_REFRESH = 42;
 
 /** 附近有沒有危險：圓形預兆、潛地式被點的人 */
@@ -25,9 +25,17 @@ function touchedByOthers(G: GameState, e: Entity, c: Cell): boolean {
   return G.ents.some((o) => o !== e && !o.dead && cellsTouching(o).includes(c));
 }
 
-function canEnter(G: GameState, e: Entity, c: Cell, final: boolean): boolean {
+function canEnter(G: GameState, e: Entity, c: Cell, final: boolean, rest: number[] = []): boolean {
   const s = G.p2!, cs = s.cells[c.idx], me = entIndex(G, e);
-  if (cs.goneUntil !== null || cs.doomAt !== null || cellThorn(s, c)) return false;
+  if (cs.goneUntil !== null || cs.doomAt !== null) return false;
+  // 荊棘格：只能沿走道穿過（不能停），而且穿過去之後的那一格也要能進（不能卡在荊棘格裡）
+  if (cellThorn(s, c)) {
+    if (final || !thornLane(s, c) || !rest.length) return false;
+    if (touchedByOthers(G, e, c)) return false;
+    const r0 = s.reserve.get(c.idx);
+    if (r0 !== undefined && r0 !== me) return false;
+    return canEnter(G, e, CELLS[rest[0]], rest.length === 1, rest.slice(1));
+  }
   if (touchedByOthers(G, e, c)) return false;
   const r = s.reserve.get(c.idx);
   if (r !== undefined && r !== me) return false;
@@ -39,7 +47,7 @@ function canEnter(G: GameState, e: Entity, c: Cell, final: boolean): boolean {
 function plan(G: GameState, e: Entity, goal: Vec): void {
   const a = cellUnder(e), b = cellUnder(goal);
   if (!a || !b) { e.nav = undefined; return; }
-  const p = cellPath(a, b, (c) => cellGone(G.p2!, c) || cellThorn(G.p2!, c));
+  const p = cellPath(a, b, (c) => cellBlocked(G.p2!, c));
   e.nav = p ? { goal: b.idx, path: p.map((c) => c.idx), next: null } : undefined;
 }
 
@@ -64,13 +72,16 @@ export function navTarget(G: GameState, e: Entity, tg: Vec): Vec {
   if (k > 0) nav.path.splice(0, k);
   if (nav.next === cur.idx) nav.next = null;
   const next = CELLS[nav.path[1]];
-  if (nav.next === next.idx) return center(next);
-  const c = center(cur);
-  if (Math.hypot(e.x - c.x, e.y - c.y) > AT_CENTER) return c;
-  if (canEnter(G, e, next, next.idx === nav.goal)) {
+  // 荊棘格走走道點，其他格走中央
+  const pt = (x: Cell): Vec => thornLane(G.p2!, x) ?? center(x);
+  if (nav.next === next.idx) return pt(next);
+  const lane = thornLane(G.p2!, cur), c = lane ?? center(cur);
+  // 在荊棘格裡不停下來等站到點上（同格不能超過 1 秒）
+  if (!lane && Math.hypot(e.x - c.x, e.y - c.y) > AT_CENTER) return c;
+  if (canEnter(G, e, next, next.idx === nav.goal, nav.path.slice(2))) {
     nav.next = next.idx;
     G.p2!.reserve.set(next.idx, entIndex(G, e));
-    return center(next);
+    return pt(next);
   }
   return c;
 }
