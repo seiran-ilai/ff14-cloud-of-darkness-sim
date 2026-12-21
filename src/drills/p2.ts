@@ -65,6 +65,7 @@ export function p3Seg(G: GameState, t0: number): number {
   const c1 = curse(G, b, [7, 33, 97]);
   // 種子點名在第一次詛咒（7 秒）放完之後，外場被點的人才不會邊走邊放詛咒
   const c = b + 8;
+  // TODO(確認)：子言打法未確認——種子彈的預站位與補位（子言：B 隊 H1/H2/D1/D2 先站橫向凸出格、外場 MT>H2>D1>D2>D3>D4 放 9 點/3 點）尚未實作，照イディル改
   seeds(G, c);
   const d = c + 15;
   fearS(G, d);

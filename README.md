@@ -20,7 +20,9 @@ Vite + TypeScript（strict）+ Canvas 2D，沒有 UI 框架。
 | 站位小抄 | [cycleapple 小抄工具](https://cycleapple.github.io/xiv-tc-battle-guide/chaotic/cloud-of-darkness-cheatsheet/) |
 | 各機制說明（機制效果、減益秒數、時間軸） | [FF14 灰機 wiki](https://ff14.huijiwiki.com/)（簡體中文，已轉繁體整理） |
 
-- 整理後的機制文件：[`docs/cod-mechanics.md`](docs/cod-mechanics.md)（P1、P2、P4）、[`docs/p2-strategy.md`](docs/p2-strategy.md)（P3 華容道）。打法以標「【攻略處理】」的內容為準。
+| 子言+MMW 打法（華容道） | [bilibili 子言+MMW 影片](https://www.bilibili.com/video/BV1KMPVeSEbr)、[cycleapple 小抄「子言+MMW」](https://cycleapple.github.io/xiv-tc-battle-guide/chaotic/cloud-of-darkness-cheatsheet/) |
+
+- 整理後的機制文件：[`docs/cod-mechanics.md`](docs/cod-mechanics.md)（P1、P2、P4）、[`docs/p2-strategy.md`](docs/p2-strategy.md)（P3 華容道）、[`docs/zy-strategy.md`](docs/zy-strategy.md)（子言+MMW 打法與待確認清單）。打法以標「【攻略處理】」的內容為準。
 - **各技能詠唱秒數、AOE 大小、場地尺寸大多是估計值**（攻略與 wiki 都沒寫明），集中在 [`src/core/tuning.ts`](src/core/tuning.ts) 並標「估計」，主要用來練習順序、面向與反應。發現與實戰不符歡迎開 issue。
 - FINAL FANTASY XIV 及相關名稱為 SQUARE ENIX 的商標。本專案為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。
 - 模擬器製作：[@ilainosu.ffxiv](https://www.threads.net/@ilainosu.ffxiv)（Threads）
@@ -59,6 +61,12 @@ tests/
 `/?drill=tl1&seed=7&t=40&auto=1&cam=follow` 會用示範模式直接快轉到 40 秒並停住。
 `drill` 可用 `tl1`、`tl2`、`embrace`、`volley`、`death`、`aero`、`blade`、`flareholy`、`petrify`、`beam`，以及 P3 華容道的 `p2open`、`p2grid`（程式裡沿用 p2 命名），P1 開場是 `opener`。
 
+## 打法
+
+可選 **イディル改**（預設）或 **子言+MMW**：上方「打法」、開始畫面、設定都能切換，網址參數 `?strategy=zy`。
+兩套的階段命名相同（P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地），差別在華容道的處理與核爆站位；子言資料沒寫到的部分暫時照イディル改。
+詳見 [`docs/zy-strategy.md`](docs/zy-strategy.md)。練習項目 key 加 `zy:` 前綴就是子言版（例如 `zy:run:one:p3`），程式在 `src/mechanics/zy/`、`src/drills/strat.ts`、`src/drills/zy.ts`。
+
 ## 練習模式
 
 - **連續**：從選的階段一路打到最後（P1 開場 → P2 第一次魔法陣 → P3 華容道 → P4 第二次魔法陣，P4 用 P2 沒用到的時間軸，最後是暗之大泛濫強制團滅）。
@@ -69,7 +77,7 @@ tests/
 - **手機版**：版面窄到一欄（≤ 720px）自動切換，只能看教學示範（選站位 → 選階段或單一機制 → 看示範），畫面下方有「機制提示」卡（目前詠唱的處理方式、提示、王台詞與這局的提示紀錄）。程式在 `src/ui/mobile.ts`。
 - **機制提示卡**：電腦版在右欄最上面（固定高度，內容在卡片裡捲動）。遊戲畫面寬度小於 760px（較小的電腦螢幕）時，詠唱提示與王台詞不疊在畫面上（避免擋住王的手勢與跑位），只顯示在這張卡。
 
-網址參數 `drill` 也可以用 `run:cont:p1`、`run:one:p3`、`rand:r:3:p3fear,p3spin` 這種格式。
+網址參數 `drill` 也可以用 `run:cont:p1`、`run:one:p3`、`rand:r:3:p3fear,p3spin` 這種格式；子言版加 `zy:` 前綴或另外加 `&strategy=zy`。
 
 ## P3 華容道
 
