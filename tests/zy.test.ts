@@ -13,10 +13,10 @@ const RAND_ALL = `rand:r:5:${CATALOG.map((m) => m.id).join(',')}`;
  * 已知例外（只在隨機練習）：上一個機制把東南角的站位打亂、只隔 1.5 秒就接凝聚式，
  * 坦克來不及換進十字路口格（晚約 0.2 秒）。完整時間軸不會這樣接，先列為例外，見 docs/zy-strategy.md。
  */
-const KNOWN: RegExp[] = [/^seed=630374 300\.8s 凝聚式波動炮 B-(ST|H2)：沒進直線分攤/];
+const KNOWN: RegExp[] = [/^seed=630374 300\.8s 凝聚式波動砲 B-(ST|H2)：沒進直線分攤/];
 
 describe('子言+MMW 示範模式自動跑', () => {
-  // 單一機制：華容道每個機制＋核爆＋神聖，100% 成功、Bot 不被打中
+  // 單一機制：華容道每個機制＋火光＋神聖，100% 成功、Bot 不被打中
   for (const id of [...CATALOG.filter((m) => m.phase === 'p3').map((m) => m.id), 'flareholy']) {
     const key = `zy:${id}`;
     it(`${getDrill(key).name}（6 次）`, () => {
@@ -88,9 +88,9 @@ describe('打法切換', () => {
   });
 
   it('機制說明：子言只換「應對」，イディル改不變', () => {
-    expect(mechInfo('核爆', 'zy')!.how).toContain('王腳下');
-    expect(mechInfo('核爆', 'idyll')!.how).toContain('北邊');
-    expect(mechInfo('核爆', 'zy')!.effect).toBe(mechInfo('核爆', 'idyll')!.effect);
+    expect(mechInfo('火光', 'zy')!.how).toContain('王腳下');
+    expect(mechInfo('火光', 'idyll')!.how).toContain('北邊');
+    expect(mechInfo('火光', 'zy')!.effect).toBe(mechInfo('火光', 'idyll')!.effect);
     expect(mechInfo('雲散', 'zy')).toEqual(mechInfo('雲散', 'idyll'));
   });
 

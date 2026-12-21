@@ -7,7 +7,7 @@ import { ZY } from './tuning';
 
 const key = (al: Alliance, role: Role): string => `${al}-${role}`;
 
-/** 核爆：沒被點的人到王腳下的人群（依隊伍、職能稍微散開） */
+/** 火光：沒被點的人到王腳下的人群（依隊伍、職能稍微散開） */
 export function zyCrowd(al: Alliance, role: Role): Vec {
   const i = ROLES.indexOf(role);
   return { x: ZY.crowd.x + { A: -2.4, B: 0, C: 2.4 }[al] + ((i % 4) - 1.5) * 0.8, y: ZY.crowd.y + (i >= 4 ? 1.3 : 0) };

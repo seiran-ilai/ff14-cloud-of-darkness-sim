@@ -5,6 +5,7 @@ import type { Session } from '../game/session';
 import { $ } from './dom';
 import { parseRand } from '../drills/random';
 import { baseKey, STRATEGY_NAME } from '../core/strategy';
+import { annotate } from '../core/names';
 import { randPanelHtml, bindRandPanel } from './randpanel';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
@@ -13,7 +14,7 @@ export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
   const rand = parseRand(baseKey(session.cfg.drill));
   let h = `<h3>${rand ? '隨機練習' : D.group === 'p2' ? 'P3 華容道（數值多為估計）' : D.tl ? '目前練習' : '單一機制'}<span class="bstrat">${STRATEGY_NAME[session.cfg.strategy]}</span></h3><h4>${D.name}</h4>`;
-  if (D.brief) h += `<div class="btext" id="bText">${D.brief}</div><button class="linkbtn" id="bMore" hidden>看完整流程</button>`;
+  if (D.brief) h += `<div class="btext" id="bText">${annotate(D.brief)}</div><button class="linkbtn" id="bMore" hidden>看完整流程</button>`;
   if (rand) h += randPanelHtml(rand, session.cfg);
   // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開
   const info = (D.info ?? []).filter((n) => mechInfo(n));

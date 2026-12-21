@@ -11,6 +11,7 @@ import { getDrill } from './drills';
 import { keyFor, strategyFromUrl, STRATEGIES, STRATEGY_NAME, type Strategy } from './core/strategy';
 import { setStrategy } from './core/config';
 import { footerHtml } from './ui/sources';
+import { annotate } from './core/names';
 import { singles } from './drills/singles';
 import { p3singles } from './drills/p3singles';
 import { mechInfoHtml, setInfoStrategy } from './drills/mechinfo';
@@ -50,14 +51,14 @@ const sec = (k: string): HTMLElement => $(`k-${k}`);
 const q = <T extends HTMLElement = HTMLElement>(k: string, cls: string): T => sec(k).querySelector<T>(`.${cls}`)!;
 
 /**
- * 一段裡有好幾個機制（例如 P1 的暗之刃 → 暗之大泛濫）：可以選「看哪個機制」，動態圖從那個機制開始播
+ * 一段裡有好幾個機制（例如 P1 的暗之刃 → 暗之大氾濫）：可以選「看哪個機制」，動態圖從那個機制開始播
  * （前面照攻略快轉）。值是時間軸項目要包含的文字。
  */
 const STEPS: Record<string, [string, string][]> = {
-  opener: [['暗之刃', '暗之刃'], ['暗之大泛濫', '暗之大泛濫']],
+  opener: [['暗之刃', '暗之刃'], ['暗之大氾濫', '暗之大氾濫']],
   blade: [['暗之刃', '暗之刃'], ['超賦', '超賦'], ['超賦後的暗之刃', '（超賦）']],
-  flareholy: [['核爆', '核爆'], ['黑暗神聖', '黑暗神聖']],
-  p2open: [['暗之大泛濫', '暗之大泛濫'], ['深暗領域', '深暗領域'], ['三重暗之戰技＋波動球', '三重暗之戰技']],
+  flareholy: [['火光', '火光'], ['黑暗神聖', '黑暗神聖']],
+  p2open: [['暗之大氾濫', '暗之大氾濫'], ['深暗領域', '深暗領域'], ['三重暗之戰技＋波動球', '三重暗之戰技']],
   p3seed: [['種子彈', '種子彈'], ['荊棘叢生', '荊棘叢生']],
 };
 const STEP_KEY = 'step';
@@ -80,7 +81,7 @@ function renderVariants(k: string): void {
   const cur = pickOf(k);
   box.innerHTML = groupsOf(k).map((g) => {
     const chips = g.opts.map((o) => `<button class="chip" data-vk="${g.key}" data-vv="${o.value}" aria-pressed="${cur[g.key] === o.value}">${o.label}</button>`).join('');
-    const info = g.key === STEP_KEY ? '' : `<div class="gvinfo">${g.opts.map((o) => `<div class="gvopt${cur[g.key] === o.value ? ' sel' : ''}"><b>${o.label}</b><dl class="midl"><dt class="tell">預兆</dt><dd>${o.tell}</dd><dt class="how">應對</dt><dd>${o.how}</dd></dl></div>`).join('')}</div>`;
+    const info = g.key === STEP_KEY ? '' : `<div class="gvinfo">${g.opts.map((o) => `<div class="gvopt${cur[g.key] === o.value ? ' sel' : ''}"><b>${o.label}</b><dl class="midl"><dt class="tell">預兆</dt><dd>${annotate(o.tell)}</dd><dt class="how">應對</dt><dd>${annotate(o.how)}</dd></dl></div>`).join('')}</div>`;
     return `<div class="gvrow"><span class="lbl">${g.label}</span><span class="grp">${chips}</span></div>${info}`;
   }).join('');
 }
@@ -114,11 +115,11 @@ function activate(k: string): void {
 
 /** 每個機制在模擬器裡最適合練的項目（P1 開場、P3 開場這兩段裡的機制就練那一段） */
 const MECH_DRILL: Record<string, string> = {
-  暗之刃: 'blade', 暗之大泛濫: 'opener', 暗之泛濫: 'run:one:p2', 陰冷擁抱: 'embrace', 齊射式波動炮: 'volley', 核爆: 'flareholy', 黑暗神聖: 'flareholy',
-  連射式波動炮: 'beam', 飆風: 'aero', 極死: 'death', 超賦: 'blade', 超石化: 'petrify',
-  深暗領域: 'p2open', 三重暗之戰技: 'p3tower', 波動球: 'p3tower', 恐懼之雲: 'p3fear', 波動詛咒: 'p3curse', 種子彈: 'p3seed', 荊棘叢生: 'p3seed',
-  '暗之泛濫（小王）': 'p3interrupt', 凝聚式波動炮: 'p3charge', 分散式波動炮: 'p3charge', 磔殺: 'p3impale', 迴旋式波動炮: 'p3spin', 跳躍波動炮: 'p3spin',
-  混沌迫近: 'p3swap', 潛地式波動炮: 'p3dive', 雲散: 'run:one:p3',
+  暗之刃: 'blade', 暗之大氾濫: 'opener', 暗之氾濫: 'run:one:p2', 陰冷擁抱: 'embrace', 齊射式波動砲: 'volley', 火光: 'flareholy', 黑暗神聖: 'flareholy',
+  連射式波動砲: 'beam', 超勁風: 'aero', 極死: 'death', 超賦: 'blade', 超石化: 'petrify',
+  深暗領域: 'p2open', 三重暗之戰技: 'p3tower', 波動球: 'p3tower', 恐懼之雲: 'p3fear', 波動的詛咒: 'p3curse', 種子彈: 'p3seed', 荊棘叢生: 'p3seed',
+  '暗之氾濫（小王）': 'p3interrupt', 凝聚式波動砲: 'p3charge', 分散式波動砲: 'p3charge', 磔殺: 'p3impale', 迴旋式波動砲: 'p3spin', 跳躍波動砲: 'p3spin',
+  混沌迫近: 'p3swap', 潛地式波動砲: 'p3dive', 雲散: 'run:one:p3',
 };
 const drillForMech = (n: string, sectionKey: string): string =>
   DK(sectionKey === 'opener' || sectionKey === 'p2open' ? sectionKey : MECH_DRILL[n] ?? sectionKey);
@@ -144,7 +145,7 @@ function sectionHtml(k: string): string {
         </div>
       </div>
       <div class="gtext">
-        ${D.brief ? `<div class="btext open">${D.brief}</div>` : ''}
+        ${D.brief ? `<div class="btext open">${annotate(D.brief)}</div>` : ''}
         ${info.length ? `<div class="mihead"><span>機制說明（效果 → 預兆 → 應對）</span></div><div class="milist">${info.map((n) => mechCard(n, k)).join('')}</div>` : ''}
       </div>
     </div></section>`;
@@ -164,7 +165,7 @@ function renderPage(): void {
     location.href = u.toString();
   }, (v) => STRATEGY_NAME[v as Strategy]);
   $('gstrat').innerHTML = STRAT === 'zy'
-    ? '目前打法：<b>子言+MMW</b>。華容道（P3）的恐懼之雲、荊棘叢生、凝聚式、換位、換位後的戰技＋塔照子言；核爆沒被點的人到王腳下集合。子言資料沒寫到的部分暫時照イディル改（說明裡會註明）。'
+    ? '目前打法：<b>子言+MMW</b>。華容道（P3）的恐懼之雲、荊棘叢生、凝聚式、換位、換位後的戰技＋塔照子言；火光沒被點的人到王腳下集合。子言資料沒寫到的部分暫時照イディル改（說明裡會註明）。'
     : '目前打法：<b>イディル改</b>。';
   $('gbody').innerHTML = GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('');
 }

@@ -1,4 +1,4 @@
-// 判定特效：連線、擊退／吸引、命中、直線、核爆、分攤、暗之刃、石化視線、連射直線
+// 判定特效：連線、擊退／吸引、命中、直線、火光、分攤、暗之刃、石化視線、連射直線
 import { BOSS } from '../core/constants';
 import { dirV } from '../core/geometry';
 import { BLADE, OPENER } from '../core/tuning';

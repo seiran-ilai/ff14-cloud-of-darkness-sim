@@ -22,7 +22,7 @@ export interface SmallBoss {
   side: Side;
   /** 目前亮出的特效（判定前 tell 秒） */
   glow: TripleKind | null;
-  /** 跳躍波動炮：跳到的位置（沒有就在平臺中央）與面向 */
+  /** 跳躍波動砲：跳到的位置（沒有就在平臺中央）與面向 */
   at?: Vec | null;
   atFace?: number;
 }

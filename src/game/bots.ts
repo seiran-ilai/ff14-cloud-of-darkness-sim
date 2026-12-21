@@ -15,7 +15,7 @@ export function claim(G: GameState, t0: number): object {
 }
 
 /**
- * 齊射式還在進行時，要等最後一發打完才能跑位（攻略：「先躲完波動炮，再到核爆位置散開」）。
+ * 齊射式還在進行時，要等最後一發打完才能跑位（攻略：「先躲完波動砲，再到火光位置散開」）。
  * 回傳可以開始跑位的時間；沒有齊射時就是現在。
  */
 export function afterVolley(G: GameState): number {

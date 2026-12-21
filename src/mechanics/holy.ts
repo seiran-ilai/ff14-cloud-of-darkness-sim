@@ -2,7 +2,7 @@
  * 黑暗神聖
  * 時間點（相對 t0）：0 開始詠唱、點名 6 名補師；+cast 判定 6 處分攤。
  * 判定規則：判定圈要整個在自己隊伍、自己小隊（前排 MT 組／後排 ST 組）的分攤圈 stackR 內。
- *   例外：剛丟完 B 隊伍（南）核爆的 MT 組玩家站進 B 後排 → 只給提醒（攻略允許靠減傷 3:5 吃）。
+ *   例外：剛丟完 B 隊伍（南）火光的 MT 組玩家站進 B 後排 → 只給提醒（攻略允許靠減傷 3:5 吃）。
  * 估計值：詠唱 4 秒、分攤圈半徑 3.2 m（見 tuning.ts HOLY）。
  */
 import { ALS, partyOf, type Party } from '../core/constants';
@@ -19,13 +19,13 @@ export function holy(G: GameState, t0: number): number {
   const me = claim(G, t0);
   const tag = '黑暗神聖';
   seqAdd(G, t0, '黑暗神聖');
-  /** 剛丟完 B 核爆的人改進 B 後排 */
+  /** 剛丟完 B 火光的人改進 B 後排 */
   const bFlare = (): Entity | undefined => (G.extra.flare && G.t - (G.extra.flareT ?? -99) < 6 ? G.extra.flare.B : undefined);
   at(G, t0, () => {
     setCast(G, '黑暗神聖', HOLY.cast, '6 處分攤：A／B／C 由西到東，前排 MT 組、後排 ST 組');
     G.extra.holy = true;
     const bF = G.extra.flare && G.extra.flare.B;
-    // 子言+MMW：核爆的集合點在王腳下，離分攤點較遠，等核爆判定（約 0.5 秒後）才離開人群
+    // 子言+MMW：火光的集合點在王腳下，離分攤點較遠，等火光判定（約 0.5 秒後）才離開人群
     const flareTg = Object.values(G.extra.flare ?? {});
     const move = (only?: (e: Entity) => boolean): void => npcs(G).filter((e) => !only || only(e)).forEach((e) => {
       const s = HOLY_SPOT(e.al, e === bF ? 'ST' : partyOf(e.role));
@@ -53,9 +53,9 @@ export function holy(G: GameState, t0: number): number {
     if (P.dead) return;
     const party = partyOf(P.role), s = HOLY_SPOT(P.al, party), d = dist(P, s);
     const fix = { ...s, r: HOLY.stackR, label: `${P.al} 隊伍${partyName(party)}` };
-    // TODO(確認): legacy 只對 B 隊伍（6 秒內丟過核爆）開例外；A／C 的核爆玩家是否也允許換排，未定
+    // TODO(確認): legacy 只對 B 隊伍（6 秒內丟過火光）開例外；A／C 的火光玩家是否也允許換排，未定
     if (bF === P && party === 'MT' && dist(P, HOLY_SPOT('B', 'ST')) <= HOLY.stackR) {
-      warn(G, tag, '剛丟完南邊核爆來不及進前排，改進後排（攻略允許微調，靠減傷 3:5 吃）', fix);
+      warn(G, tag, '剛丟完南邊火光來不及進前排，改進後排（攻略允許微調，靠減傷 3:5 吃）', fix);
       return;
     }
     if (d <= HOLY.stackR) good(G, tag, `進了 ${P.al} 隊伍${partyName(party)}的分攤`, fix);

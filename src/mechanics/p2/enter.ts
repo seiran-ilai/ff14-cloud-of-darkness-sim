@@ -7,7 +7,7 @@ import { homeE, zoneE, sbPos } from '../../core/p2';
 import type { GameState } from '../../game/state';
 import { createP2 } from '../../game/p2state';
 
-/** keep：保留目前位置（暗之大泛濫時大家已經先跑好位）；否則直接放到基本站位 */
+/** keep：保留目前位置（暗之大氾濫時大家已經先跑好位）；否則直接放到基本站位 */
 export function enterP2(G: GameState, keep = false): void {
   G.p2 = createP2();
   G.ents.forEach((e) => {

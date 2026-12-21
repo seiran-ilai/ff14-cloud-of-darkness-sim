@@ -1,5 +1,5 @@
 /*
- * 連射式波動炮
+ * 連射式波動砲
  * 時間點（相對 t0）：0 開始詠唱、每隊伍點名 1 名非坦克；+cast 起每 interval 秒一輪，共 4 輪；+8.4 結算。
  * 判定規則：每輪三條直線從王指向各隊伍被點名者，寬 width。判定圈每輪都要碰到自己隊伍的線（分攤），
  *   碰到別隊伍的線算失誤。坦克要在自己線上的最前 2 位，其他人要在第 3 位以後。
@@ -25,13 +25,13 @@ export function beamSlot(e: Pick<Entity, 'al' | 'role'>): Vec {
 
 export function beam(G: GameState, t0: number): number {
   const me = claim(G, t0);
-  const tag = '連射式波動炮';
-  seqAdd(G, t0, '連射式波動炮');
+  const tag = '連射式波動砲';
+  seqAdd(G, t0, '連射式波動砲');
   const halfW = BEAM.width / 2;
   const P = G.player;
   const fix = (): Fix => ({ ...beamSlot(P), r: 1.3, label: roleType(P.role) === 'tank' ? '坦克站最前' : '排在坦克後面' });
   at(G, t0, () => {
-    setCast(G, '連射式波動炮', BEAM.cast, '直線分攤四輪：坦克站最前、其他人排後面，別站到別隊伍的線');
+    setCast(G, '連射式波動砲', BEAM.cast, '直線分攤四輪：坦克站最前、其他人排後面，別站到別隊伍的線');
     const tg = {} as Record<Alliance, Entity>;
     ALS.forEach((al) => { tg[al] = G.rng.pickOne(G.ents.filter((e) => e.al === al && roleType(e.role) !== 'tank')); });
     G.extra.beam = tg;

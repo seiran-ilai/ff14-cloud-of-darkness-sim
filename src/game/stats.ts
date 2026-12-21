@@ -1,5 +1,6 @@
 // 紀錄（localStorage）：各練習項目的成功次數，以及各機制的歷史成功率
 import { store } from '../core/storage';
+import { toOfficial } from '../core/names';
 
 export interface DrillStat { ok: number; all: number; streak: number }
 export interface MechStat { ok: number; all: number }
@@ -17,7 +18,16 @@ export function recordDrill(drill: string, ok: boolean): void {
   store.set('stats', st);
 }
 
-export const getMechStats = (): Record<string, MechStat> => store.get<Record<string, MechStat>>('mechStats', {});
+/** 舊名稱（核爆、飆風…）的統計併到官方譯名 */
+export const getMechStats = (): Record<string, MechStat> => {
+  const raw = store.get<Record<string, MechStat>>('mechStats', {});
+  const out: Record<string, MechStat> = {};
+  Object.entries(raw).forEach(([k, s]) => {
+    const n = toOfficial(k), o = out[n];
+    out[n] = o ? { ok: o.ok + s.ok, all: o.all + s.all } : { ...s };
+  });
+  return out;
+};
 
 /** mech：本局每個機制「有沒有失誤」 */
 export function recordMechs(mech: Record<string, boolean>): void {

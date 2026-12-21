@@ -1,5 +1,5 @@
 // 打法：イディル改（原本的攻略）／子言+MMW。兩套打法的階段命名相同（P1 開場、P2 第一次魔法陣、P3 華容道、P4 第二次魔法陣），
-// 差別在華容道的處理方式與核爆時沒被點的人站哪裡（docs/zy-strategy.md）。
+// 差別在華容道的處理方式與火光時沒被點的人站哪裡（docs/zy-strategy.md）。
 // 練習項目 key：子言版一律加前綴「zy:」（例如 zy:run:one:p3、zy:p3fear），紀錄與設定才不會和イディル改混在一起。
 export type Strategy = 'idyll' | 'zy';
 export const STRATEGIES: readonly Strategy[] = ['idyll', 'zy'];

@@ -68,7 +68,7 @@ describe('弱點練習', () => {
     runToEnd(s, G);
     expect(G.result?.ok).toBe(true);
     const kinds = new Set(G.checks.map((c) => mechName(c.tag)));
-    expect([...kinds].sort()).toEqual(['超石化', '連射式波動炮', '齊射式波動炮'].sort());
+    expect([...kinds].sort()).toEqual(['超石化', '連射式波動砲', '齊射式波動砲'].sort());
   });
 });
 
@@ -172,6 +172,6 @@ describe('判定圈', () => {
   });
   it('失誤統計的機制名稱去掉秒數與（超賦）', () => {
     expect(mechName('陰冷擁抱 40s')).toBe('陰冷擁抱');
-    expect(mechName('飆風（超賦）')).toBe('飆風');
+    expect(mechName('超勁風（超賦）')).toBe('超勁風');
   });
 });

@@ -7,7 +7,7 @@ export interface Vec { x: number; y: number }
 export const R = 31;
 /** 王的位置：北角內側 */
 export const BOSS: Readonly<Vec> = { x: 0, y: -20 };
-/** 菱形在 (u,v) 座標是半邊長 HALF 的正方形，切成 LANES×LANES 格（實戰每側 5 道波動炮） */
+/** 菱形在 (u,v) 座標是半邊長 HALF 的正方形，切成 LANES×LANES 格（實戰每側 5 道波動砲） */
 export const HALF = R / Math.SQRT2;
 export const LANES = 5;
 export const CELL = (2 * HALF) / LANES;

@@ -8,7 +8,7 @@ export interface VariantGroup { key: string; label: string; opts: VariantOpt[] }
 const EMB = (t: 'cover' | 'scoop', label: string, how: string): VariantOpt =>
   ({ value: t, label, tell: `${EMBRACE_TEXT[t].icon} ${EMBRACE_TEXT[t].hand}・${EMBRACE_TEXT[t].other}`, how });
 
-/** 練習項目 key → 可以選的樣式（可以有好幾組，例如迴旋式的旋轉方向＋跳躍波動炮的順序） */
+/** 練習項目 key → 可以選的樣式（可以有好幾組，例如迴旋式的旋轉方向＋跳躍波動砲的順序） */
 export const VARIANTS: Record<string, VariantGroup[]> = {
   embrace: [{
     key: 'embrace', label: '手勢', opts: [
@@ -26,8 +26,8 @@ export const VARIANTS: Record<string, VariantGroup[]> = {
     },
     {
       key: 'stored', label: '超賦', opts: [
-        { value: 'aero', label: '超賦風', tell: '台詞「狂風，匯於我的雙腕之中！」；王身上顯示「雲之魔刃：風」', how: '下一次暗之刃（一定單手）炸完立刻接<b>飆風</b>：站藍圈外正東或正西，或開防擊退。' },
-        { value: 'death', label: '超賦死', tell: '台詞「死亡，匯於我的雙腕之中！」；王身上顯示「雲之魔刃：死」', how: '下一次暗之刃（一定單手）炸完立刻接<b>極死</b>：開防擊退留在中央圓外，中央圓炸完立刻進中央。' },
+        { value: 'aero', label: '附魔超勁風', tell: '台詞「狂風，匯於我的雙腕之中！」；王身上顯示「雲之魔刃：風」', how: '下一次暗之刃（一定單手）炸完立刻接<b>超勁風</b>：站藍圈外正東或正西，或開防擊退。' },
+        { value: 'death', label: '附魔極死', tell: '台詞「死亡，匯於我的雙腕之中！」；王身上顯示「雲之魔刃：死」', how: '下一次暗之刃（一定單手）炸完立刻接<b>極死</b>：開防擊退留在中央圓外，中央圓炸完立刻進中央。' },
       ],
     },
   ],
@@ -71,9 +71,9 @@ export const VARIANTS: Record<string, VariantGroup[]> = {
       ],
     },
     {
-      key: 'jump', label: '跳躍波動炮', opts: [
-        { value: 'frontFirst', label: '正側', tell: '<b>正側</b>跳躍波動炮：先打正面、再打兩側', how: '外場先站<b>兩側</b>，第一發後進<b>正面</b>。' },
-        { value: 'sideFirst', label: '側正', tell: '<b>側正</b>跳躍波動炮：先打兩側、再打正面', how: '外場先站<b>正面</b>，第一發後到<b>兩側</b>。' },
+      key: 'jump', label: '跳躍波動砲', opts: [
+        { value: 'frontFirst', label: '正側', tell: '<b>正側</b>跳躍波動砲：先打正面、再打兩側', how: '外場先站<b>兩側</b>，第一發後進<b>正面</b>。' },
+        { value: 'sideFirst', label: '側正', tell: '<b>側正</b>跳躍波動砲：先打兩側、再打正面', how: '外場先站<b>正面</b>，第一發後到<b>兩側</b>。' },
       ],
     },
   ],

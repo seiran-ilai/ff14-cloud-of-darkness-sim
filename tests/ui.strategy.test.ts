@@ -52,7 +52,7 @@ describe('打法切換（模擬器）', () => {
     expect(stored('drill')).toBe('zy:run:one:p3');
   });
 
-  it('子言版的機制說明用子言的應對（核爆：王腳下）', () => {
+  it('子言版的機制說明用子言的應對（火光：王腳下）', () => {
     ($('#drillsOne .drill[data-k="zy:flareholy"]') as HTMLButtonElement).click();
     expect($('#brief').textContent).toContain('沒被點的人到王腳下集合');
   });

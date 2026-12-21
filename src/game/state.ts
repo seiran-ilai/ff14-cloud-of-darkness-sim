@@ -180,7 +180,7 @@ export interface GameState {
   startAt: number;
   /** 本局每個機制目前處理情形（給失誤統計）：tag → 有沒有失誤 */
   mech: Record<string, boolean>;
-  /** P1 開場（準備階段）的圓形場地；暗之大泛濫後變成 P2 魔法陣 */
+  /** P1 開場（準備階段）的圓形場地；暗之大氾濫後變成 P2 魔法陣 */
   round?: boolean;
   /** P3（程式裡沿用 p2 命名；沒有就是 P1 圓形／P2 菱形場地） */
   p2?: P2State;

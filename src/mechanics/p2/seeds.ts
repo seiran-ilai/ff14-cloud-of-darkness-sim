@@ -1,5 +1,5 @@
 /*
- * 種子彈 → 暗之荊棘 → 荊棘叢生，以及小王的暗之泛濫（可打斷）（P3 華容道）
+ * 種子彈 → 暗之荊棘 → 荊棘叢生，以及小王的暗之氾濫（可打斷）（P3 華容道）
  *
  * 種子彈（小王）：0 詠唱；+cast 點名：每個平臺 2 名外場＋每個內場角落 1 人（頭上紫色種子）；
  *   點名後 mark 秒在目標位置爆炸（判定前 2 秒鎖定位置、出預兆），打到別人算失誤，原地留下暗之荊棘。
@@ -13,7 +13,7 @@
  *   模擬器：荊棘直接連給小抄指定的拉線人（相對方向：H2 東北、D2 東南、D4 西北、D3 西南；
  *   西平臺＝H2／D2 往北、D3／D4 往南，東平臺左右相反），沿環狀地板拉；MT、D1 留在小王腳下；
  *   內場同一側上下兩角各一人互連，各自跑到直條的上下兩端（約 7 格）。
- * 小王暗之泛濫：可打斷的全場 AOE；外場 MT 用插言打斷（玩家是外場 MT 時要自己按）。
+ * 小王暗之氾濫：可打斷的全場 AOE；外場 MT 用插言打斷（玩家是外場 MT 時要自己按）。
  * 估計值：見 tuning.ts P3.seed／P3.thorn／P3.sbDeluge。
  */
 import { P2, P3, HIT, REACT } from '../../core/tuning';
@@ -287,24 +287,24 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
   return tCheck;
 }
 
-/** 小王暗之泛濫：可打斷；外場 MT 插言 */
+/** 小王暗之氾濫：可打斷；外場 MT 插言 */
 export function sbDeluge(G: GameState, t0: number): number {
-  const tag = '小王暗之泛濫';
-  seqAdd(G, t0, '暗之泛濫（小王，打斷）');
+  const tag = '小王暗之氾濫';
+  seqAdd(G, t0, '暗之氾濫（小王，打斷）');
   const tR = t0 + P3.sbDeluge.cast;
   const P = G.player, mine = (): boolean => zoneE(P) !== 'in' && roleE(P) === 'MT' && !P.dead;
   at(G, t0, () => {
-    setCast(G, '暗之泛濫（小王）', P3.sbDeluge.cast, '外場 MT 用插言打斷（技能列的插言）');
-    if (mine()) alertMsg(G, '打斷小王的暗之泛濫（插言）', 2.5, true);
+    setCast(G, '暗之氾濫（小王）', P3.sbDeluge.cast, '外場 MT 用插言打斷（技能列的插言）');
+    if (mine()) alertMsg(G, '打斷小王的暗之氾濫（插言）', 2.5, true);
   });
   // 打斷：玩家按插言（任何人按都算），或外場 MT 是 Bot 時約 2 秒後由 Bot 打斷；示範模式玩家也由 Bot 代按
   let cut = false;
   const interrupt = (who: string): void => {
     if (cut) return;
     cut = true;
-    if (G.cast && G.cast.name === '暗之泛濫（小王）') G.cast = null;
-    alertMsg(G, `${who}打斷了小王的暗之泛濫`, 2);
-    if (mine()) good(G, tag, '用插言打斷了小王的暗之泛濫');
+    if (G.cast && G.cast.name === '暗之氾濫（小王）') G.cast = null;
+    alertMsg(G, `${who}打斷了小王的暗之氾濫`, 2);
+    if (mine()) good(G, tag, '用插言打斷了小王的暗之氾濫');
   };
   for (let t = t0 + 0.1; t <= tR; t += 0.1) {
     at(G, t, () => {
@@ -319,8 +319,8 @@ export function sbDeluge(G: GameState, t0: number): number {
     // 沒打斷：全場 AOE＋持續傷害
     G.fx.push({ k: 'flash', until: G.t + 0.6 });
     G.ents.forEach((e) => { if (!e.dead) e.buffs.bleed = G.t + 15; });
-    alertMsg(G, '沒打斷：小王的暗之泛濫全場 AOE＋持續傷害', 2.5, true);
-    if (mine()) bad(G, tag, '沒有打斷小王的暗之泛濫（全場 AOE＋持續傷害）');
+    alertMsg(G, '沒打斷：小王的暗之氾濫全場 AOE＋持續傷害', 2.5, true);
+    if (mine()) bad(G, tag, '沒有打斷小王的暗之氾濫（全場 AOE＋持續傷害）');
   });
   return tR;
 }

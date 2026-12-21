@@ -1,5 +1,5 @@
 /*
- * 混沌迫近（ルーミングカオス）、潛地式波動炮、磔殺、雲散（P3 華容道）
+ * 混沌迫近（ルーミングカオス）、潛地式波動砲、磔殺、雲散（P3 華容道）
  *
  * 混沌迫近（王）：+cast 全員眩暈 2 秒並換位（同職能互換；內場格子的站立計時不重置）。
  *   換位規律（docs）：外場離王近的 3 人和另一側近的 3 人互換；外場遠的 3 人和內場「較遠一角」互換
@@ -123,15 +123,15 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
 const LOOP = [0, 1, 3, 2];
 
 export function dive(G: GameState, t0: number): number {
-  const tag = '潛地式波動炮';
-  seqAdd(G, t0, '潛地式波動炮');
+  const tag = '潛地式波動砲';
+  seqAdd(G, t0, '潛地式波動砲');
   const tS = t0 + P3.dive.cast;
   // 詠唱結束（腳下出預兆）就開始跑；第一發落在 lag 秒前的位置，16 發大約追半圈
   const fires = Array.from({ length: P3.dive.n }, (_, k) => tS + P3.dive.lag + k * P3.dive.gap);
   const end = fires[fires.length - 1];
   const targets: Entity[] = [];
   at(G, t0, () => {
-    setCast(G, '潛地式波動炮', P3.dive.cast, '內場每角點 1 人：被點的人詠唱一結束就沿外圈順時針跑一圈回角落格（追擊約半圈就停）；其他人進凸出格讓路');
+    setCast(G, '潛地式波動砲', P3.dive.cast, '內場每角點 1 人：被點的人詠唱一結束就沿外圈順時針跑一圈回角落格（追擊約半圈就停）；其他人進凸出格讓路');
     say(G, '你逃得掉嗎？', 3);
     busy(G, tS + 13);
   });

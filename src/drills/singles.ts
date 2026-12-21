@@ -43,11 +43,11 @@ export const singles: Record<string, SingleDrill> = {
     setup(G) { embraceCast(G, 0.5, [G.cfg.dur, G.cfg.dur + 8], { endOnMine: true, withPlayer: true }); },
   },
   volley: single({
-    name: '齊射式波動炮',
+    name: '齊射式波動砲',
     sub: '四輪交替直線',
     brief: '「設定」可以打開地面預兆，先看清楚每一輪打哪裡。',
-    mechs: ['齊射式波動炮'],
-    info: ['齊射式波動炮'],
+    mechs: ['齊射式波動砲'],
+    info: ['齊射式波動砲'],
     seg: (G, t0) => volley(G, t0 + 0.5) + 0.8,
   }, 1.5, 0.5),
   death: single({
@@ -59,19 +59,19 @@ export const singles: Record<string, SingleDrill> = {
     seg: (G, t0) => death(G, t0, 7),
   }, 1, 0.8),
   aero: single({
-    name: '飆風',
+    name: '超勁風',
     sub: '中央擊退・藍圈',
     brief: '',
-    mechs: ['飆風'],
-    info: ['飆風'],
+    mechs: ['超勁風'],
+    info: ['超勁風'],
     seg: (G, t0) => aero(G, t0, 7),
   }, 1, 1.3),
   blade: single({
     name: '暗之刃＋超賦',
-    sub: '刃 → 無讀條飆風／極死',
-    brief: flowHtml(['暗之刃（單手或雙手）', '超賦風／超賦死（存進刀裡）', '暗之刃（一定單手）＋立刻無讀條的飆風／極死']),
-    mechs: ['暗之刃', '飆風', '極死'],
-    info: ['暗之刃', '超賦', '飆風', '極死'],
+    sub: '刃 → 無讀條超勁風／極死',
+    brief: flowHtml(['暗之刃（單手或雙手）', '附魔超勁風／附魔極死（存進刀裡）', '暗之刃（一定單手）＋立刻無讀條的超勁風／極死']),
+    mechs: ['暗之刃', '超勁風', '極死'],
+    info: ['暗之刃', '超賦', '超勁風', '極死'],
     seg(G, t0) {
       const { rng } = G;
       const k = variant<StoredKind>(G, 'stored', rng.chance(0.5) ? 'aero' : 'death');
@@ -84,11 +84,11 @@ export const singles: Record<string, SingleDrill> = {
     },
   }, 1, 1),
   flareholy: single({
-    name: '核爆＋神聖',
+    name: '火光＋神聖',
     sub: 'A 西・B 南・C 東',
-    brief: flowHtml(['核爆（每隊伍點 1 人）', '黑暗神聖（6 處分攤）']),
-    mechs: ['核爆', '黑暗神聖'],
-    info: ['核爆', '黑暗神聖'],
+    brief: flowHtml(['火光（每隊伍點 1 人）', '黑暗神聖（6 處分攤）']),
+    mechs: ['火光', '黑暗神聖'],
+    info: ['火光', '黑暗神聖'],
     seg(G, t0) { flare(G, t0); return holy(G, t0 + 6); },
   }, 1, 0.5),
   petrify: single({
@@ -100,11 +100,11 @@ export const singles: Record<string, SingleDrill> = {
     seg: (G, t0) => petrify(G, t0) + 1.5,
   }, 1, 0),
   beam: single({
-    name: '連射式波動炮',
+    name: '連射式波動砲',
     sub: '直線分攤四輪',
     brief: '',
-    mechs: ['連射式波動炮'],
-    info: ['連射式波動炮'],
+    mechs: ['連射式波動砲'],
+    info: ['連射式波動砲'],
     seg: (G, t0) => beam(G, t0) + 0.9,
   }, 1, 0),
 };

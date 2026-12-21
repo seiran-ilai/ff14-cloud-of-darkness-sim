@@ -11,6 +11,7 @@ import type * as JsdomNS from 'jsdom';
 const { JSDOM } = createRequire(import.meta.url)('jsdom') as typeof JsdomNS;
 import { mulberry32 } from '../src/core/rng';
 import { mechName } from '../src/game/results';
+import { toOfficial } from '../src/core/names';
 import { runDemo, DT } from './helpers';
 import type { Alliance, Role } from '../src/core/constants';
 
@@ -35,9 +36,10 @@ interface LegacySim {
   step(dt: number): void;
 }
 
+// legacy 單檔版用舊名稱（核爆、飆風、波動炮…），比對前一律換成台服官方譯名
 const summarize = (seq: { label: string; emb?: boolean }[], tags: string[]): Summary => ({
-  order: seq.filter((s) => !s.emb).map((s) => s.label),
-  kinds: [...new Set(tags.map(mechName).filter((t) => t !== '掉落'))].sort(),
+  order: seq.filter((s) => !s.emb).map((s) => toOfficial(s.label)),
+  kinds: [...new Set(tags.map((t) => mechName(toOfficial(t))).filter((t) => t !== '掉落'))].sort(),
 });
 
 function runLegacy(drill: string, al: Alliance, role: Role, seed: number): Summary {

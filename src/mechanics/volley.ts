@@ -1,5 +1,5 @@
 /*
- * 齊射式波動炮
+ * 齊射式波動砲
  * 時間點（相對 t0）：−0.5 提示「暗黑之破片雲出現了……」；四輪 glow 0／1.5／4／5.5 發光、fire 4／5.5／7.5／9 發射。
  * 判定規則：兩組雲各負責一個方向（U：沿東南向的直行、V：沿東北向的直行），四輪交替，相鄰兩輪方向不同。
  *   每輪判定時判定圈碰到發射中的列／行即中彈（傷害降低，非致命）。
@@ -58,8 +58,8 @@ export function planCells(cu: number, cv: number, first: { U: number[]; V: numbe
 export function volley(G: GameState, t0: number): number {
   const { rng } = G;
   const me = claim(G, t0);
-  const tag = '齊射式波動炮';
-  seqAdd(G, t0, '齊射式波動炮');
+  const tag = '齊射式波動砲';
+  seqAdd(G, t0, '齊射式波動砲');
   const f1: LaneFam = rng.chance(0.5) ? 'U' : 'V', f2: LaneFam = f1 === 'U' ? 'V' : 'U';
   const split = (): [number[], number[]] => {
     const n = rng.chance(0.5) ? 2 : 3, idx = rng.shuffle([...Array(LANES).keys()]);
@@ -124,8 +124,8 @@ export function volley(G: GameState, t0: number): number {
     at(G, r.fire, () => {
       G.fx.push({ k: 'lane', fam: r.fam, lanes: r.lanes, until: G.t + 0.45 });
       const P = G.player;
-      if (!P.dead && inLanes(P, r)) { hits++; hurtPlayer(G, tag, `第 ${k + 1} 輪吃到波動炮（傷害降低）`, false, playerFix(`第 ${k + 1} 輪該站的格子`)); }
-      G.ents.forEach((e) => { if (!e.isPlayer && !e.dead && inLanes(e, r)) botHit(G, e, tag, `第 ${k + 1} 輪吃到波動炮`); });
+      if (!P.dead && inLanes(P, r)) { hits++; hurtPlayer(G, tag, `第 ${k + 1} 輪吃到波動砲（傷害降低）`, false, playerFix(`第 ${k + 1} 輪該站的格子`)); }
+      G.ents.forEach((e) => { if (!e.isPlayer && !e.dead && inLanes(e, r)) botHit(G, e, tag, `第 ${k + 1} 輪吃到波動砲`); });
     });
   });
   at(G, t0 + f[3] + 0.1, () => {

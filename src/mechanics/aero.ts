@@ -1,5 +1,5 @@
 /*
- * 飆風（castLen = 0 代表超賦後無讀條）
+ * 超勁風（castLen = 0 代表超賦後無讀條）
  * 時間點（相對 t0）：0 台詞＋詠唱、中央風球與藍圈；tR = t0 + castLen（無讀條則 t0 + storedDelay）判定；tR+0.9 結算擊退結果。
  * 判定規則：判定圈碰到藍圈（blueR）→ 高傷害（非致命失誤）；沒開防擊退的人從中心往外擊退 kbDist。
  *   被擊退出場即掉落（由模擬迴圈判定致命）。開防擊退或留在場上算成功。
@@ -16,14 +16,14 @@ import { claim, npcSettle, npcs } from '../game/bots';
 
 export function aero(G: GameState, t0: number, castLen: number): number {
   const me = claim(G, t0);
-  const tag = castLen ? '飆風' : '飆風（超賦）';
-  if (castLen) seqAdd(G, t0, '飆風');
+  const tag = castLen ? '超勁風' : '超勁風（超賦）';
+  if (castLen) seqAdd(G, t0, '超勁風');
   const tR = castLen ? t0 + castLen : t0 + AERO.storedDelay;
   const P = G.player;
   const fix = (): Fix => (castLen ? { x: P.x < 0 ? -8 : 8, y: 0, r: 1.4, label: '藍圈外正東／正西' } : { x: P.x, y: P.y, r: 1.2, label: '開防擊退（或站在被擊退後仍在場內的位置）' });
   at(G, t0, () => {
-    if (castLen) { say(G, '黑暗之風，將一切送入無！', 3.5); setCast(G, '飆風', castLen, '站藍圈外的正東或正西，往東西擊退（可開防擊退）'); }
-    else { alertMsg(G, '雲之魔刃：飆風', 1.8, true); G.stored = null; }
+    if (castLen) { say(G, '黑暗之風，將一切送入無！', 3.5); setCast(G, '超勁風', castLen, '站藍圈外的正東或正西，往東西擊退（可開防擊退）'); }
+    else { alertMsg(G, '雲之魔刃：超勁風', 1.8, true); G.stored = null; }
     G.extra.orb = 'aero';
     G.tele.push({ k: 'blue', x: 0, y: 0, r: AERO.blueR, until: tR });
     if (castLen) {

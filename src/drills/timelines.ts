@@ -21,7 +21,7 @@ import { homePos } from '../core/positions';
 import { npcs } from '../game/bots';
 import { flowHtml, PHASE_MECHS } from './mechinfo';
 
-/** P1 開場：3 次暗之刃（攻擊方式不重複）→ 暗之大泛濫，圓形外圍消失、進入 P2 魔法陣。回傳場地變化的時間 */
+/** P1 開場：3 次暗之刃（攻擊方式不重複）→ 暗之大氾濫，圓形外圍消失、進入 P2 魔法陣。回傳場地變化的時間 */
 export function p1Seg(G: GameState, t0: number): number {
   G.round = true;
   const modes = G.rng.shuffle<BladeMode>(['L', 'R', 'B']);
@@ -29,7 +29,7 @@ export function p1Seg(G: GameState, t0: number): number {
   return toGem(G, t0 + OPENER.deluge, '進入 P2 第一次魔法陣');
 }
 
-/** 暗之大泛濫：圓形場地 → 魔法陣（鑽石形）。詠唱時先標出會消失的外圍；回傳場地變化的時間 */
+/** 暗之大氾濫：圓形場地 → 魔法陣（鑽石形）。詠唱時先標出會消失的外圍；回傳場地變化的時間 */
 export function toGem(G: GameState, t0: number, note: string): number {
   at(G, t0, () => { G.extra.gemWarn = t0 + GREAT_DELUGE.cast; });
   // 預兆（橘色外圍）出現後，Bot 反應過來走進中間的鑽石形
@@ -38,16 +38,16 @@ export function toGem(G: GameState, t0: number, note: string): number {
 }
 
 /**
- * 魔法陣階段怎麼結束：game＝暗之泛濫後結束這局（單獨練）；next＝暗之泛濫後接下一階段；
- * enrage＝P4 第二次魔法陣，最後是暗之大泛濫（強制團滅），撐到這裡就算打完。
+ * 魔法陣階段怎麼結束：game＝暗之氾濫後結束這局（單獨練）；next＝暗之氾濫後接下一階段；
+ * enrage＝P4 第二次魔法陣，最後是暗之大氾濫（強制團滅），撐到這裡就算打完。
  */
 export type TlEnd = 'game' | 'next' | 'enrage';
 
 function tlEnd(G: GameState, t0: number, end: TlEnd): number {
   if (end !== 'enrage') return deluge(G, t0, end === 'game');
-  seqAdd(G, t0, '暗之大泛濫（強制團滅）');
-  at(G, t0, () => setCast(G, '暗之大泛濫', GREAT_DELUGE.cast, '強制團滅：撐到這裡就打完了'));
-  at(G, t0 + GREAT_DELUGE.cast, () => { G.fx.push({ k: 'flash', until: G.t + 0.6 }); alertMsg(G, '暗之大泛濫（強制團滅）：戰鬥結束', 3); G.endT = G.t + 1; });
+  seqAdd(G, t0, '暗之大氾濫（強制團滅）');
+  at(G, t0, () => setCast(G, '暗之大氾濫', GREAT_DELUGE.cast, '強制團滅：撐到這裡就打完了'));
+  at(G, t0 + GREAT_DELUGE.cast, () => { G.fx.push({ k: 'flash', until: G.t + 0.6 }); alertMsg(G, '暗之大氾濫（強制團滅）：戰鬥結束', 3); G.endT = G.t + 1; });
   return t0 + GREAT_DELUGE.cast + 1;
 }
 
@@ -62,7 +62,7 @@ export function tl1Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   const g1 = embraceCast(G, t0, [40, 99]);
   embraceCast(G, t0 + 3, [56, 111], { after: g1 });
   volley(G, t0 + 10);
-  // 攻略：齊射途中點名核爆（估計在第 3 發，t0+7.5），核爆後立刻詠唱黑暗神聖
+  // 攻略：齊射途中點名火光（估計在第 3 發，t0+7.5），火光後立刻詠唱黑暗神聖
   flare(G, t0 + 17.5);
   holy(G, t0 + 24.3);
   blade(G, t0 + 29.6, m1);
@@ -71,7 +71,7 @@ export function tl1Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   petrify(G, t0 + 47.5);
   bladeRelease(G, t0 + 66.3, m2, k);
   volley(G, t0 + 77.4);
-  // TODO(確認): 最後的飆風／極死固定用「沒被超賦儲存的那一個」，docs 沒寫是否一定如此
+  // TODO(確認): 最後的超勁風／極死固定用「沒被超賦儲存的那一個」，docs 沒寫是否一定如此
   (k2 === 'aero' ? aero : death)(G, t0 + 86.8, 4.5);
   return tlEnd(G, t0 + 121, end);
 }
@@ -96,16 +96,16 @@ export function tl2Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
 }
 
 export const OPENER_BRIEF = '場地是大圓形，地面中央有一個正方形（轉 45°）。'
-  + flowHtml(['暗之刃 ×3（攻擊方式不會重複）', '暗之大泛濫 → 場地變成鑽石形魔法陣']);
-export const TL1_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動炮', '核爆', '黑暗神聖', '暗之刃', '超賦風／超賦死', '超石化', '暗之刃＋存的飆風／極死', '齊射式波動炮', '極死／飆風'])
+  + flowHtml(['暗之刃 ×3（攻擊方式不會重複）', '暗之大氾濫 → 場地變成鑽石形魔法陣']);
+export const TL1_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '火光', '黑暗神聖', '暗之刃', '附魔超勁風／附魔極死', '超石化', '暗之刃＋存的超勁風／極死', '齊射式波動砲', '極死／超勁風'])
   + '<p class="bnote">陰冷擁抱的減益 40／56／99／111 秒，會穿插在其他機制之間結束。</p>';
-export const TL2_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動炮', '飆風／極死', '超賦風／超賦死', '連射式波動炮', '齊射式波動炮', '暗之刃＋存的飆風／極死', '核爆'])
+export const TL2_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '超勁風／極死', '附魔超勁風／附魔極死', '連射式波動砲', '齊射式波動砲', '暗之刃＋存的超勁風／極死', '火光'])
   + '<p class="bnote">陰冷擁抱的減益 51／107 與 50／57 秒。</p>';
 
 export const opener: Drill = {
   tl: true,
   name: 'P1 開場',
-  sub: '暗之刃×3 → 暗之大泛濫',
+  sub: '暗之刃×3 → 暗之大氾濫',
   brief: OPENER_BRIEF,
   info: PHASE_MECHS.p1,
   setup(G) {
@@ -117,7 +117,7 @@ export const opener: Drill = {
 export const tl1: Drill = {
   tl: true,
   name: 'P2 時間軸 1',
-  sub: '核爆 → 神聖 → 刃 → 超賦 → 石化',
+  sub: '火光 → 神聖 → 刃 → 超賦 → 石化',
   brief: TL1_BRIEF,
   info: PHASE_MECHS.tl1,
   setup(G) { tl1Seg(G, 0); },
@@ -126,7 +126,7 @@ export const tl1: Drill = {
 export const tl2: Drill = {
   tl: true,
   name: 'P2 時間軸 2',
-  sub: '飆風／極死 → 超賦 → 連射 → 核爆',
+  sub: '超勁風／極死 → 超賦 → 連射 → 火光',
   brief: TL2_BRIEF,
   info: PHASE_MECHS.tl2,
   setup(G) { tl2Seg(G, 0); },

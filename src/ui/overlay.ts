@@ -9,6 +9,7 @@ import type { Check } from '../game/state';
 import type { Session } from '../game/session';
 import { $ } from './dom';
 import { stratRowHtml, bindStratRow } from './strategy';
+import { annotate } from '../core/names';
 import { startReplay } from './replay';
 import { isMobile } from './mobile';
 
@@ -22,7 +23,7 @@ function howTo(session: Session, c: Check): string {
   const m = mechInfo(mechName(c.tag));
   if (m) return mechDl(m, ['tell', 'how']);
   const k = singleForMech(mechName(c.tag));
-  return `<div class="btext open">${k ? singles[k].brief : getDrill(session.cfg.drill).brief}</div>`;
+  return `<div class="btext open">${annotate(k ? singles[k].brief : getDrill(session.cfg.drill).brief)}</div>`;
 }
 
 /** 開局卡片：只選要怎麼開始（錯誤即停／錯誤不停）；練什麼在上方按鈕列選 */

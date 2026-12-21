@@ -85,10 +85,10 @@ describe('機制教學頁', () => {
 
   it('一段裡有好幾個機制：選「機制」從那個機制開始播；每個機制都有「到模擬器練這個」', () => {
     const s = document.getElementById('k-opener')!;
-    (s.querySelector('[data-vk="step"][data-vv="暗之大泛濫"]') as HTMLElement).click();
+    (s.querySelector('[data-vk="step"][data-vv="暗之大氾濫"]') as HTMLElement).click();
     // 從那個機制前 2 秒開始（＋倒數 0.8 秒）
     frames(60 * 4);
-    expect(s.querySelector('.gcap')!.textContent).toContain('暗之大泛濫');
+    expect(s.querySelector('.gcap')!.textContent).toContain('暗之大氾濫');
     expect(document.querySelectorAll('details.mi [data-go]').length).toBe(document.querySelectorAll('details.mi').length);
     // 沒有暫停、換一局、重播按鈕（點畫面暫停、播完自動重播）
     expect(document.querySelector('[data-a]')).toBeNull();

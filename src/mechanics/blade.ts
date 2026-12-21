@@ -1,6 +1,6 @@
 /*
  * 暗之刃（＋超賦後的 bladeRelease）
- * 時間點（相對 t0）：0 開始詠唱、王舉刀；+cast 判定。bladeRelease 在判定後接無讀條的飆風／極死。
+ * 時間點（相對 t0）：0 開始詠唱、王舉刀；+cast 判定。bladeRelease 在判定後接無讀條的超勁風／極死。
  * 判定規則：L／R 單手 → 安全區在沒舉手那側的王前方圓（判定圈要整個在 pocketR 內）；
  *   B 雙手 → 判定圈碰到大橢圓（BLADE.bothCY/RX/RY，幾乎蓋滿魔法陣）即中。被打中為非致命失誤（DoT）。
  *   正常戰鬥 3 次暗之刃不重複；超賦後一定是單手（由時間軸組裝時保證）。
@@ -69,9 +69,9 @@ export function blade(G: GameState, t0: number, mode: BladeMode, tagExtra = '', 
   return t0 + BLADE.cast;
 }
 
-/** 超賦後的暗之刃（一定單手），判定後無讀條釋放儲存的飆風／極死 */
+/** 超賦後的暗之刃（一定單手），判定後無讀條釋放儲存的超勁風／極死 */
 export function bladeRelease(G: GameState, t0: number, mode: BladeMode, kind: StoredKind): number {
-  seqAdd(G, t0, `暗之刃＋${kind === 'aero' ? '飆風' : '極死'}（超賦）`);
+  seqAdd(G, t0, `暗之刃＋${kind === 'aero' ? '超勁風' : '極死'}（超賦）`);
   const end = blade(G, t0, mode, '（超賦）', false);
   return kind === 'aero' ? aero(G, end, 0) : death(G, end, 0);
 }

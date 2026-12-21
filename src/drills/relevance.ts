@@ -6,7 +6,7 @@ import type { Alliance, Role } from '../core/constants';
 export function unrelated(key: string, al: Alliance, role: Role): string | null {
   const z = zoneOf(al, role), inner = z === 'in', outerMT = !inner && role === 'MT';
   switch (key) {
-    case 'p3curse': return inner ? '波動詛咒只上在外場，你在內場' : null;
+    case 'p3curse': return inner ? '波動的詛咒只上在外場，你在內場' : null;
     case 'p3interrupt': return outerMT ? null : '只有外場 MT 要用插言打斷';
     case 'p3impale': return inner ? '磔殺只打外場（外場 MT 吃死刑，其他人退開）' : null;
     case 'p2grid': return inner ? null : '你在外場，沒有格子';

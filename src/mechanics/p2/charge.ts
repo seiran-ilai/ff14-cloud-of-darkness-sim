@@ -1,5 +1,5 @@
 /*
- * 凝聚式波動炮／分散式波動炮（P3 華容道，王；全程 2 次，第二次一定和第一次相反）
+ * 凝聚式波動砲／分散式波動砲（P3 華容道，王；全程 2 次，第二次一定和第一次相反）
  * 提示：「大量魔力集中到了暗黑之雲身上……」；凝聚式＝王身上橙黃色蓄能，分散式＝紫黑色懸浮球。
  *
  * 凝聚式：+cast 判定。東西外場各隨機 1 人、內場四角各隨機 1 人：從王朝目標的直線分攤。
@@ -22,7 +22,7 @@ import { cornerMembers, rearrange } from '../../game/p3plan';
 import { failE, busy, allSettle, SIDES, outers, inners, BOSS3, outerGo } from './common';
 
 export type ChargeKind = 'charge' | 'spread';
-export const CHARGE_NAME: Record<ChargeKind, string> = { charge: '凝聚式波動炮', spread: '分散式波動炮' };
+export const CHARGE_NAME: Record<ChargeKind, string> = { charge: '凝聚式波動砲', spread: '分散式波動砲' };
 
 /** 凝聚式：內場角落 3 人的 L 形（座位的格子 → 要站的格子） */
 function chargeCell(e: Entity): Cell {

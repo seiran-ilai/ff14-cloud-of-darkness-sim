@@ -24,7 +24,7 @@ export function parseRun(key: string): { mode: RunMode; start: Phase } | null {
 
 /**
  * 依序排各階段。魔法陣的時間軸：P2 隨機一套，P4 用另一套（docs：第二次魔法陣用第一次沒用到的）。
- * 階段之間：P1 暗之大泛濫 → P2；P2 暗之泛濫（場地回到大圓形）→ P3 暗之大泛濫；P3 暗之泛濫 → P4 暗之大泛濫。
+ * 階段之間：P1 暗之大氾濫 → P2；P2 暗之氾濫（場地回到大圓形）→ P3 暗之大氾濫；P3 暗之氾濫 → P4 暗之大氾濫。
  */
 function runPhases(G: GameState, phases: Phase[]): number {
   let t = 0.5;
@@ -38,7 +38,7 @@ function runPhases(G: GameState, phases: Phase[]): number {
       const one = ph === 'p2' || k === 0 ? first : !first;
       first = one;
       seqAdd(G, t, `【${PHASE_NAME[ph]}・時間軸 ${one ? 1 : 2}】`);
-      // P4 從 P3 接過來：先暗之大泛濫回到魔法陣
+      // P4 從 P3 接過來：先暗之大氾濫回到魔法陣
       if (ph === 'p4' && k > 0) t = toGem(G, t, '進入 P4 第二次魔法陣') + 3;
       t = (one ? tl1Seg : tl2Seg)(G, t, ph === 'p4' ? 'enrage' : last ? 'game' : 'next') + 1;
     } else {
@@ -53,10 +53,10 @@ const BRIEF: Record<Phase, string> = {
   p1: OPENER_BRIEF,
   p2: `兩套時間軸隨機一套；P4 用另一套。<p class="bsub">時間軸 1</p>${TL1_BRIEF}<p class="bsub">時間軸 2</p>${TL2_BRIEF}`,
   p3: P3_BRIEF,
-  p4: '用 P2 沒用到的另一套時間軸（單獨練時隨機），最後是<b>暗之大泛濫（強制團滅）</b>，不是暗之泛濫。',
+  p4: '用 P2 沒用到的另一套時間軸（單獨練時隨機），最後是<b>暗之大氾濫（強制團滅）</b>，不是暗之氾濫。',
 };
 
-const INFO: Record<Phase, string[]> = { p1: PHASE_MECHS.p1, p2: P2_MECHS, p3: PHASE_MECHS.p3, p4: [...P2_MECHS, '暗之大泛濫'] };
+const INFO: Record<Phase, string[]> = { p1: PHASE_MECHS.p1, p2: P2_MECHS, p3: PHASE_MECHS.p3, p4: [...P2_MECHS, '暗之大氾濫'] };
 
 export function makeRunDrill(mode: RunMode, start: Phase): Drill {
   const phases = mode === 'cont' ? PHASES.slice(PHASES.indexOf(start)) : [start];

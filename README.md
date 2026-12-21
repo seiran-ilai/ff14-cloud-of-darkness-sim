@@ -23,6 +23,7 @@ Vite + TypeScript（strict）+ Canvas 2D，沒有 UI 框架。
 | 子言+MMW 打法（華容道） | [bilibili 子言+MMW 影片](https://www.bilibili.com/video/BV1KMPVeSEbr)、[cycleapple 小抄「子言+MMW」](https://cycleapple.github.io/xiv-tc-battle-guide/chaotic/cloud-of-darkness-cheatsheet/) |
 
 - 整理後的機制文件：[`docs/cod-mechanics.md`](docs/cod-mechanics.md)（P1、P2、P4）、[`docs/p2-strategy.md`](docs/p2-strategy.md)（P3 華容道）、[`docs/zy-strategy.md`](docs/zy-strategy.md)（子言+MMW 打法與待確認清單）。打法以標「【攻略處理】」的內容為準。
+- **招式名稱用台服官方譯名**（cactbot 收錄），說明文字每段第一次出現時標註玩家俗稱，例如「火光（俗稱核爆）」；詠唱條、失誤訊息等短文字只用官方名。官方名／俗稱／英文名／Action ID 對照集中在 [`src/core/names.ts`](src/core/names.ts)。
 - **各技能詠唱秒數、AOE 大小、場地尺寸大多是估計值**（攻略與 wiki 都沒寫明），集中在 [`src/core/tuning.ts`](src/core/tuning.ts) 並標「估計」，主要用來練習順序、面向與反應。發現與實戰不符歡迎開 issue。
 - FINAL FANTASY XIV 及相關名稱為 SQUARE ENIX 的商標。本專案為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。
 - 模擬器製作：[@ilainosu.ffxiv](https://www.threads.net/@ilainosu.ffxiv)（Threads）
@@ -64,12 +65,12 @@ tests/
 ## 打法
 
 可選 **イディル改**（預設）或 **子言+MMW**：上方「打法」、開始畫面、設定都能切換，網址參數 `?strategy=zy`。
-兩套的階段命名相同（P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地），差別在華容道的處理與核爆站位；子言資料沒寫到的部分暫時照イディル改。
+兩套的階段命名相同（P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地），差別在華容道的處理與火光（俗稱核爆）站位；子言資料沒寫到的部分暫時照イディル改。
 詳見 [`docs/zy-strategy.md`](docs/zy-strategy.md)。練習項目 key 加 `zy:` 前綴就是子言版（例如 `zy:run:one:p3`），程式在 `src/mechanics/zy/`、`src/drills/strat.ts`、`src/drills/zy.ts`。
 
 ## 練習模式
 
-- **連續**：從選的階段一路打到最後（P1 開場 → P2 第一次魔法陣 → P3 華容道 → P4 第二次魔法陣，P4 用 P2 沒用到的時間軸，最後是暗之大泛濫強制團滅）。
+- **連續**：從選的階段一路打到最後（P1 開場 → P2 第一次魔法陣 → P3 華容道 → P4 第二次魔法陣，P4 用 P2 沒用到的時間軸，最後是暗之大氾濫強制團滅）。
 - **單一階段**：只打 P1～P4 其中一段。
 - **隨機**：從勾選的機制（全選 → 階段 → 單一機制）隨機出題，可選重複／不重複、1～5 分鐘；不同場地的機制會瞬間切換場地。
 - **機制教學頁**（`guide.html`，模擬器右上「機制教學」）：一整頁往下捲、左側索引（手機是下拉選單）快速跳到指定機制；各階段流程、每個機制的效果／預兆／應對全部展開，動態圖（捲到哪段播哪段）直接播放模擬器的教學示範（照攻略站位的 Bot），可選座位看自己的站位與走位、調速度、換一局。程式在 `src/guide.ts`。

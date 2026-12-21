@@ -79,7 +79,7 @@ export function drawEnt(c: CanvasRenderingContext2D, e: Entity, G: RenderState, 
   }
   if (e.curse && e.curse > G.t) { c.fillStyle = '#7a2a9c'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r + 0.8, e.face - Math.PI / 2 - 0.26, e.face - Math.PI / 2 + 0.26); c.closePath(); c.fill(); }
   if (G.extra.holy && e.role[0] === 'H') { c.strokeStyle = '#f2c94c'; c.lineWidth = px(2); circle(c, x, y, r + 0.9); c.stroke(); }
-  if (G.extra.beam && Object.values(G.extra.beam).includes(e) && G.cast && G.cast.name === '連射式波動炮') {
+  if (G.extra.beam && Object.values(G.extra.beam).includes(e) && G.cast && G.cast.name === '連射式波動砲') {
     c.strokeStyle = '#f2c94c'; c.lineWidth = px(2); c.setLineDash([px(4), px(3)]);
     circle(c, x, y, r + 1.1); c.stroke(); c.setLineDash([]);
   }

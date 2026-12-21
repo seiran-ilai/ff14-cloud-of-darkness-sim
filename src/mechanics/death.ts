@@ -19,7 +19,7 @@ export function death(G: GameState, t0: number, castLen: number): number {
   const tag = castLen ? '極死' : '極死（超賦）';
   if (castLen) seqAdd(G, t0, '極死');
   const tP = castLen ? t0 + castLen : t0 + DEATH.storedDelay;
-  // 端點：A 西、B 南、C 東（和核爆一樣分三邊）；離中心 safeFrom 以外都安全
+  // 端點：A 西、B 南、C 東（和火光一樣分三邊）；離中心 safeFrom 以外都安全
   const END: Record<string, Vec> = { A: { x: -24.5, y: 0 }, B: { x: 0, y: 24.5 }, C: { x: 24.5, y: 0 } };
   const endOf = (e: Entity): Vec => END[e.al];
   const P = G.player;

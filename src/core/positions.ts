@@ -18,7 +18,7 @@ export function edgeSpot(al: Alliance, role: Role): Vec {
   return edgePoint(((a0 + ((a1 - a0) * i) / 7) * Math.PI) / 180, 2.2);
 }
 
-/** 核爆：大團到最上面（北邊王前、王底下沒地板處的南緣）集合；被點的人去另外三個角落 A 西、B 南、C 東 */
+/** 火光：大團到最上面（北邊王前、王底下沒地板處的南緣）集合；被點的人去另外三個角落 A 西、B 南、C 東 */
 export const FLARE_STACK: Vec = { x: 0, y: -7 };
 export const FLARE_SPOT: Record<Alliance, Vec> = { A: { x: -R + 3.5, y: 0 }, B: { x: 0, y: R - 3.5 }, C: { x: R - 3.5, y: 0 } };
 export const FLARE_DIR_NAME: Record<Alliance, string> = { A: '西', B: '南', C: '東' };
