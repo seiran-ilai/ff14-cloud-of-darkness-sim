@@ -122,7 +122,23 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
 /** 井字外圈的四個角落格，順時針（西北 → 東北 → 東南 → 西南） */
 const LOOP = [0, 1, 3, 2];
 
-export function dive(G: GameState, t0: number): number {
+/**
+ * 打法掛勾（預設照イディル改：被點的人到角落格、其他人進兩個凸出格，跑完回角落格／定點）：
+ * pre＝詠唱時每個人站的格子（k＝角落）；runEnd＝被點的人跑完一圈停的位置；
+ * fill＝被點的人跑離角落後，誰補到哪一格（例如同角坦克補到被點的人原本的凸出格）；tip＝詠唱說明。
+ */
+export interface DiveOpts {
+  pre?: (e: Entity, k: number) => Cell;
+  runEnd?: (tg: Entity, k: number) => Vec;
+  fill?: (tg: Entity, k: number, members: Entity[]) => { who: Entity; to: Cell } | null;
+  tip?: string;
+}
+/** 預站位：已經在那格站超過幾秒的人先換一格再回來 */
+const DIVE_HOP = 8;
+/** 被點的人離角落格中心多遠後補位的人才出發（追擊落在 lag 秒前的位置：約 1 秒的跑速＋圓形半徑） */
+const FILL_CLEAR = 7.5;
+
+export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
   const tag = '潛地式波動砲';
   seqAdd(G, t0, '潛地式波動砲');
   const tS = t0 + P3.dive.cast;
@@ -131,17 +147,30 @@ export function dive(G: GameState, t0: number): number {
   const end = fires[fires.length - 1];
   const targets: Entity[] = [];
   at(G, t0, () => {
-    setCast(G, '潛地式波動砲', P3.dive.cast, '內場每角點 1 人：被點的人詠唱一結束就沿外圈順時針跑一圈回角落格（追擊約半圈就停）；其他人進凸出格讓路');
+    setCast(G, '潛地式波動砲', P3.dive.cast, opts.tip ?? '內場每角點 1 人：被點的人詠唱一結束就沿外圈順時針跑一圈回角落格（追擊約半圈就停）；其他人進凸出格讓路');
     say(G, '你逃得掉嗎？', 3);
     busy(G, tS + 13);
   });
+  const tgOf = new Map<number, Entity>();
   at(G, t0 + 0.5, () => {
     for (let k = 0; k < 4; k++) {
       const m = cornerMembers(G, k);
       if (!m.length) continue;
       const tg = G.rng.pickOne(m);
       targets.push(tg);
+      tgOf.set(k, tg);
       tg.mark = { kind: 'dive', until: end };
+      if (opts.pre) {
+        const goals = new Map<Entity, Cell>(m.map((e) => [e, opts.pre!(e, k)]));
+        // 已經站在預站位、而且站了一陣子的人先換一格再回來（之後要一路站到潛地式後的三重暗之戰技，否則中途會被迫刷新）
+        const s = G.p2!, hop = new Map<Entity, number>();
+        m.forEach((e) => { const c = cellUnder(e); if (c && c === goals.get(e) && s.cells[c.idx].stand >= DIVE_HOP) hop.set(e, c.idx); });
+        if (hop.size) rearrange(G, k, (e, c) => !hop.has(e) || c.idx !== hop.get(e), G.t, G.t + 2.5, () => rearrange(G, k, goals, G.t, tS));
+        else rearrange(G, k, goals, G.t, tS);
+        const P = G.player;
+        if (G.cfg.hint && !G.auto && goals.has(P)) G.hints = [{ ...center(goals.get(P)!), r: 1.2, label: P === tg ? '詠唱結束就順時針跑' : '潛地式預站位' }];
+        continue;
+      }
       const [ci, cj] = CORNERS[k];
       const prot = [cellAt(ci, cj === 1 ? 0 : 7)!, cellAt(ci === 1 ? 0 : 7, cj)!];
       const others = m.filter((e) => e !== tg);
@@ -170,7 +199,7 @@ export function dive(G: GameState, t0: number): number {
       const between = (a: number, b: number, x: number): boolean => x >= Math.min(a, b) && x <= Math.max(a, b);
       const homeOnLast = (homeCell.i === to.i && from.i === to.i && between(from.j, to.j, homeCell.j))
         || (homeCell.j === to.j && from.j === to.j && between(from.i, to.i, homeCell.i));
-      const target = (s: number): Vec => (s === 4 && homeOnLast ? home : center(cornerAt(s)));
+      const target = (s: number): Vec => (s === 4 && opts.runEnd ? opts.runEnd(tg, cornerOfCell(homeCell)) : s === 4 && homeOnLast ? home : center(cornerAt(s)));
       let step = 1, sent = 0;
       const go = (): void => {
         if (tg.dead || step > 4 || !G.p2) return;
@@ -185,6 +214,27 @@ export function dive(G: GameState, t0: number): number {
     const P = G.player;
     if (targets.includes(P) && G.cfg.hint && !G.auto) alertMsg(G, '開始跑！沿外圈順時針跑一圈', 2);
   });
+  // 補位：被點的人經過自己的角落格、跑遠到追擊打不到角落格後才出發
+  if (opts.fill) {
+    const fill = opts.fill;
+    at(G, tS, () => tgOf.forEach((tg, k) => {
+      const f = fill(tg, k, cornerMembers(G, k));
+      if (!f) return;
+      const [ci, cj] = CORNERS[k], cc = cellAt(ci, cj)!;
+      let passed = false;
+      const poll = (): void => {
+        if (!G.p2 || f.who.dead || G.t > tS + 9) return;
+        if (cellUnder(tg) === cc) passed = true;
+        if (tg.dead || (passed && dist(tg, center(cc)) > FILL_CLEAR)) {
+          if (isBot(G, f.who)) { f.who.buffs.sprint = G.t + 2; p2Goto(G, f.who, center(f.to)); }
+          else if (G.cfg.hint && !G.auto) G.hints = [{ ...center(f.to), r: 1.2, label: '補位到凸出格' }];
+          return;
+        }
+        at(G, G.t + 0.1, poll);
+      };
+      poll();
+    }));
+  }
   // 追擊：落在 lag 秒前的位置
   fires.forEach((tf, i) => {
     const spots = new Map<Entity, Vec>();
