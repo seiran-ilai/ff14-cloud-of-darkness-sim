@@ -30,14 +30,24 @@ export const spinJumpAt = (t0: number): number => t0 + P3.spin.cast - JUMP_LEAD;
 const spinHit = (p: Vec, a: number, hb?: number): boolean =>
   hitRect(p, BOSS3, a, P3.spin.len, P3.spin.hw * 2, hb) || hitRect(p, BOSS3, a + Math.PI, P3.spin.len, P3.spin.hw * 2, hb);
 
-export function spin(G: GameState, t0: number): number {
+/**
+ * 打法掛勾：inner＝內場 Bot 的處理（取代預設的「每一擊前先算好格子」，從 t0 + 2.1 起；之前先刷新站太久的格子）；
+ * outSide＝外場躲第一擊時站平臺中線的哪一側（-1 北、1 南；預設看自己現在在哪一側）；tip＝詠唱說明。
+ */
+export interface SpinOpts {
+  inner?: (G: GameState, t0: number, dir: 1 | -1, hits: { t: number; a: number }[]) => void;
+  outSide?: (e: Entity) => -1 | 1;
+  tip?: (dir: 1 | -1) => string;
+}
+
+export function spin(G: GameState, t0: number, opts: SpinOpts = {}): number {
   const tag = '迴旋式波動砲';
   seqAdd(G, t0, '迴旋式波動砲');
-  const face = G.rng.chance(0.5) ? Math.PI / 2 : -Math.PI / 2, dir = variant(G, 'spinDir', G.rng.chance(0.5) ? 'cw' : 'ccw') === 'cw' ? 1 : -1;
+  const face = G.rng.chance(0.5) ? Math.PI / 2 : -Math.PI / 2, dir: 1 | -1 = variant(G, 'spinDir', G.rng.chance(0.5) ? 'cw' : 'ccw') === 'cw' ? 1 : -1;
   const hits = [0, 1, 2, 3, 4].map((k) => ({ t: t0 + P3.spin.cast + k * P3.spin.gap, a: face + dir * k * P3.spin.step }));
   const end = hits[4].t;
   at(G, t0, () => {
-    setCast(G, '迴旋式波動砲', P3.spin.cast, `王面向${face > 0 ? '東' : '西'}、${dir > 0 ? '順' : '逆'}時針轉 90°：內場跟著直線一格一格往前補；外場躲完跳躍波動砲後避開黃色直線`);
+    setCast(G, '迴旋式波動砲', P3.spin.cast, `王面向${face > 0 ? '東' : '西'}、${dir > 0 ? '順' : '逆'}時針轉 90°：` + (opts.tip ? opts.tip(dir) : '內場跟著直線一格一格往前補；外場躲完跳躍波動砲後避開黃色直線'));
     say(G, '一群螻蟻，把你們趕盡殺絕！', 3);
     alertMsg(G, `迴旋式：${dir > 0 ? '順時針' : '逆時針'}`, 2.5);
     if (G.p2) G.p2.aura = { kind: 'spin', face, dir, until: end };
@@ -58,15 +68,16 @@ export function spin(G: GameState, t0: number): number {
     if (start.has(G.player)) alertMsg(G, '先刷新格子：迴旋式期間可能沒機會換格', 3, true);
     for (let k = 0; k < 4; k++) rearrange(G, k, (e, c) => !start.has(e) || c.idx !== start.get(e), G.t, t0 + 2);
   });
-  for (let k = 0; k < 4; k++) {
+  if (opts.inner) opts.inner(G, t0, dir, hits);
+  else for (let k = 0; k < 4; k++) {
     const tryPlan = (): void => { if (G.p2 && !dodge(G, k, hz.filter((h) => h.t > G.t + 0.3), G.t) && G.t + 0.4 < hits[0].t - 1) at(G, G.t + 0.4, tryPlan); };
     at(G, t0 + 2.1, tryPlan);
   }
   // 外場：跳躍波動砲打完後，留在平臺中線「自己現在這一側」躲第一擊（不要橫越中線），第一擊過後回原位
   const SAFE_Y = P3.spin.hw + 1.4;
   const outSpot = (e: Entity): Vec => {
-    const s = Math.sign(e.y) || 1;
-    return Math.abs(e.y) >= SAFE_Y ? { x: e.x, y: e.y } : { x: e.x, y: s * SAFE_Y };
+    const s = opts.outSide ? opts.outSide(e) : (Math.sign(e.y) || 1);
+    return Math.abs(e.y) >= SAFE_Y && Math.sign(e.y) === s ? { x: e.x, y: e.y } : { x: e.x, y: s * SAFE_Y };
   };
   at(G, hits[0].t - 0.9, () => {
     SIDES.forEach((side) => outers(G, side).forEach((e) => { if (isBot(G, e) && !e.dead) { e.mt = outSpot(e); e.buffs.sprint = G.t + 2; } }));
@@ -101,7 +112,10 @@ export type JumpOrder = 'frontFirst' | 'sideFirst';
 const FRONT: [number, number][] = [[-1, -1.2], [-1, 1.2], [-2.5, -1.2], [-2.5, 1.2], [-4, -1.2], [-4, 1.2]];
 const SIDE: [number, number][] = [[3, -3.5], [3, 3.5], [1.5, -4], [1.5, 4], [0.5, -4.7], [0.5, 4.7]];
 
-export function jump(G: GameState, t0: number, order?: JumpOrder): number {
+/** 打法掛勾：站位（zone＝這時要站的區：正面區或側面區）、詠唱說明 */
+export interface JumpOpts { spot?: (e: Entity, side: Side, zone: 'front' | 'side') => Vec; tip?: string }
+
+export function jump(G: GameState, t0: number, order?: JumpOrder, opts: JumpOpts = {}): number {
   const tag = '跳躍波動砲';
   const ord: JumpOrder = order ?? variant<JumpOrder>(G, 'jump', G.rng.chance(0.5) ? 'frontFirst' : 'sideFirst');
   seqAdd(G, t0, ord === 'frontFirst' ? '正側跳躍波動砲（小王）' : '側正跳躍波動砲（小王）');
@@ -111,12 +125,12 @@ export function jump(G: GameState, t0: number, order?: JumpOrder): number {
   const faceIn = (side: Side): number => sbFacing(side) + Math.PI;
   const fans = (side: Side, which: 'front' | 'side'): number[] => (which === 'front' ? [faceIn(side)] : [faceIn(side) - Math.PI / 2, faceIn(side) + Math.PI / 2]);
   const first: 'front' | 'side' = ord === 'frontFirst' ? 'front' : 'side', second = first === 'front' ? 'side' : 'front';
-  const spotOf = (_e: Entity, side: Side, zone: 'front' | 'side', i: number): Vec => rel(side, ...(zone === 'front' ? FRONT : SIDE)[i % 6]);
+  const spotOf = (e: Entity, side: Side, zone: 'front' | 'side', i: number): Vec => (opts.spot ? opts.spot(e, side, zone) : rel(side, ...(zone === 'front' ? FRONT : SIDE)[i % 6]));
   const idx = new Map<Entity, number>();
   at(G, t0, () => {
     SIDES.forEach((side) => { const b = G.p2!.sb[side < 0 ? 0 : 1]; b.at = sbAt(side); b.atFace = faceIn(side); });
     const P = G.player;
-    if (zoneE(P) !== 'in') alertMsg(G, ord === 'frontFirst' ? '正側：先躲正面（站兩側），再進正面' : '側正：先躲兩側（站正面），再到兩側', 2.5, true);
+    if (zoneE(P) !== 'in') alertMsg(G, (ord === 'frontFirst' ? '正側：先躲正面（站兩側），再進正面' : '側正：先躲兩側（站正面），再到兩側') + (opts.tip ?? ''), 2.5, true);
     SIDES.forEach((side) => outers(G, side).forEach((e, i) => {
       idx.set(e, i);
       if (isBot(G, e)) { e.mt = spotOf(e, side, second, i); e.buffs.sprint = G.t + 5; }
