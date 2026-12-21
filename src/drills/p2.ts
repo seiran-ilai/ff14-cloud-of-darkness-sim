@@ -12,14 +12,14 @@ import { domain } from '../mechanics/p2/domain';
 import { triple } from '../mechanics/p2/triple';
 import { waveball } from '../mechanics/p2/waveball';
 import { curse } from '../mechanics/p2/curse';
-import { seeds, sbDeluge } from '../mechanics/p2/seeds';
+import { sbDeluge } from '../mechanics/p2/seeds';
 import { type ChargeKind } from '../mechanics/p2/charge';
-import { spin, jump, spinJumpAt } from '../mechanics/p2/spin';
-import { dive, impale, vanish } from '../mechanics/p2/swap';
+import { jump, spinJumpAt } from '../mechanics/p2/spin';
+import { impale, vanish } from '../mechanics/p2/swap';
 import { deluge } from '../mechanics/deluge';
 import { allSettle } from '../mechanics/p2/common';
 import { flowHtml } from './mechinfo';
-import { fearS, thornS, chargeS, swapS, tripleS } from './strat';
+import { fearS, thornS, chargeS, swapS, tripleS, seedsS, spinS, jumpS, diveS, waveball1S } from './strat';
 import { zyArt } from '../mechanics/zy/art';
 
 /**
@@ -42,7 +42,7 @@ export function p3Open(G: GameState, t0: number): number {
   });
   domain(G, tF + 1);
   const last = triple(G, tF + 6);
-  const end = waveball(G, tF + 6, last);
+  const end = waveball1S(G, tF + 6, last);
   allSettle(G, end + 0.3);
   return end;
 }
@@ -53,7 +53,8 @@ export function p3Open(G: GameState, t0: number): number {
  * → 迴旋式＋跳躍波動砲 → 混沌迫近 → 波動球 2 回＋跳躍波動砲＋波動的詛咒 2 回 → 潛地式＋三重暗之戰技（只有分攤）
  * → 恐懼之雲 → 跳躍波動砲 → 分散式／凝聚式（和第一次相反）→ 小王暗之氾濫 → 雲散 → 暗之氾濫（場地恢復）。
  * 回傳暗之氾濫結束的時間（連續模式接 P4）。
- * 子言+MMW（G.strategy＝'zy'）：順序相同，恐懼之雲／荊棘叢生／凝聚式／換位／換位後戰技照子言站位（drills/strat.ts）；
+ * 子言+MMW（G.strategy＝'zy'）：順序相同，恐懼之雲／種子彈／荊棘叢生／凝聚式／分散式／迴旋式／跳躍波動砲／換位／
+ * 換位後戰技／潛地式照子言站位，開場第一次波動球照子言（Dz）分配塔格（drills/strat.ts）；
  * 換位後「波動球 2 回」改成三重暗之戰技＋波動球（子言單檔版的順序），沒有第二次的跳躍波動砲。
  * TODO(確認)：子言打法未確認——波動的詛咒、磔殺、小王暗之氾濫、雲散子言單檔版沒有寫，照イディル改的位置與時間排。
  */
@@ -65,8 +66,7 @@ export function p3Seg(G: GameState, t0: number): number {
   const c1 = curse(G, b, [7, 33, 97]);
   // 種子點名在第一次詛咒（7 秒）放完之後，外場被點的人才不會邊走邊放詛咒
   const c = b + 8;
-  // TODO(確認)：子言打法未確認——種子彈的預站位與補位（子言：B 隊 H1/H2/D1/D2 先站橫向凸出格、外場 MT>H2>D1>D2>D3>D4 放 9 點/3 點）尚未實作，照イディル改
-  seeds(G, c);
+  seedsS(G, c);
   const d = c + 15;
   fearS(G, d);
   const e = d + 8;
@@ -78,9 +78,9 @@ export function p3Seg(G: GameState, t0: number): number {
   const g = f + 10;
   impale(G, g);
   const h = g + 6;
-  const spinEnd = spin(G, h);
+  const spinEnd = spinS(G, h);
   // 外場先躲跳躍波動砲（兩發），接著和內場一起躲迴旋式
-  jump(G, spinJumpAt(h));
+  jumpS(G, spinJumpAt(h));
   // 第一次詛咒最長 97 秒：全部放完才換位（換位前上的詛咒不會留到換位後）
   const i = Math.max(spinEnd + 3.4, c1 + 3);
   swapS(G, i);
@@ -88,13 +88,13 @@ export function p3Seg(G: GameState, t0: number): number {
   const wEnd = zy ? zyArt(G, j) : waveball(G, j, jump(G, j + 1) + 0.5, ['MT', 'H2', 'D1']);
   const c2 = curse(G, j + 8, [25, 56, 104]);
   const k = wEnd + 3;
-  dive(G, k);
+  diveS(G, k);
   // 三重暗之戰技等潛地式被點的人跑完一圈、25 秒的詛咒放完才開始（內場要躲單手球、外場要站位）
   tripleS(G, k + 19, true);
   const l = k + 32;
   fearS(G, l);
   const m = l + 9;
-  jump(G, m);
+  jumpS(G, m);
   const n = m + 10;
   chargeS(G, n, first === 'charge' ? 'spread' : 'charge');
   const o = n + 10;

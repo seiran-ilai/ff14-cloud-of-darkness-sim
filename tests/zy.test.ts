@@ -9,11 +9,6 @@ import { runDemo, seatOf } from './helpers';
 
 const RAND_ALL = `rand:r:5:${CATALOG.map((m) => m.id).join(',')}`;
 
-/**
- * 已知例外（只在隨機練習）：上一個機制把東南角的站位打亂、只隔 1.5 秒就接凝聚式，
- * 坦克來不及換進十字路口格（晚約 0.2 秒）。完整時間軸不會這樣接，先列為例外，見 docs/zy-strategy.md。
- */
-const KNOWN: RegExp[] = [/^seed=630374 300\.8s 凝聚式波動砲 B-(ST|H2)：沒進直線分攤/];
 
 describe('子言+MMW 示範模式自動跑', () => {
   // 單一機制：華容道每個機制＋火光＋神聖，100% 成功、Bot 不被打中
@@ -50,7 +45,7 @@ describe('子言+MMW 示範模式自動跑', () => {
       }
       console.log(`[zy autopilot] ${key.slice(0, 24)}: ${ok}/10${fails.length ? '\n  ' + fails.join('\n  ') : ''}${bots.length ? '\n  ' + bots.slice(0, 10).join('\n  ') : ''}`);
       expect(ok).toBeGreaterThanOrEqual(9);
-      expect(bots.filter((b) => !KNOWN.some((k) => k.test(b)))).toEqual([]);
+      expect(bots).toEqual([]);
     });
   }
 });
