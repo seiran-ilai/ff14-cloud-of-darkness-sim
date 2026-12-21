@@ -189,11 +189,13 @@ export const flowHtml = (steps: string[]): string => `<ol class="flow">${steps.m
 const FIELD: [keyof MechInfo, string][] = [['effect', '效果'], ['tell', '預兆'], ['how', '應對']];
 
 /** 效果／預兆／應對的欄位表（fields 省略＝三欄都要） */
-export const mechDl = (m: MechInfo, fields: (keyof MechInfo)[] = ['effect', 'tell', 'how']): string =>
-  annotate(`<dl class="midl">${FIELD.filter(([k]) => fields.includes(k)).map(([k, label]) => `<dt class="${k}">${label}</dt><dd>${m[k]}</dd>`).join('')}</dl>`);
+const dlRaw = (m: MechInfo, fields: (keyof MechInfo)[]): string =>
+  `<dl class="midl">${FIELD.filter(([k]) => fields.includes(k)).map(([k, label]) => `<dt class="${k}">${label}</dt><dd>${m[k]}</dd>`).join('')}</dl>`;
+/** 一張說明卡（俗稱整張只標第一次） */
+export const mechDl = (m: MechInfo, fields: (keyof MechInfo)[] = ['effect', 'tell', 'how']): string => annotate(dlRaw(m, fields));
 
 /** 一個機制的三欄說明（可展開） */
 export function mechInfoHtml(name: string, open = false): string {
   const m = mechInfo(name);
-  return m ? `<details class="mi"${open ? ' open' : ''}><summary>${annotate(name)}</summary>${mechDl(m)}</details>` : '';
+  return m ? annotate(`<details class="mi"${open ? ' open' : ''}><summary>${name}</summary>${dlRaw(m, ['effect', 'tell', 'how'])}</details>`) : '';
 }

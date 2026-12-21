@@ -16,7 +16,11 @@ describe('招式名稱', () => {
   });
 
   it('說明文字：每段第一次出現加俗稱，同段不重複、不拆開較長的名稱', () => {
-    expect(annotate('<p>火光點名後，火光落下</p><p>火光</p>')).toBe('<p>火光（俗稱核爆）點名後，火光落下</p><p>火光（俗稱核爆）</p>');
+    // 整張說明卡只標第一次
+    expect(annotate('<p>火光點名後，火光落下</p><p>火光</p>')).toBe('<p>火光（俗稱核爆）點名後，火光落下</p><p>火光</p>');
+    // 要和別段一起算時傳同一個集合
+    const seen = new Set<string>();
+    expect(annotate('火光', seen) + annotate('火光', seen)).toBe('火光（俗稱核爆）火光');
     expect(annotate('附魔超勁風之後是超勁風')).toBe('附魔超勁風（俗稱超賦風）之後是超勁風（俗稱飆風）');
     expect(annotate('火光（俗稱核爆）')).toBe('火光（俗稱核爆）');
     expect(annotate('<a href="x" title="火光">連結</a>')).toBe('<a href="x" title="火光">連結</a>');

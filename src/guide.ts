@@ -81,7 +81,7 @@ function renderVariants(k: string): void {
   const cur = pickOf(k);
   box.innerHTML = groupsOf(k).map((g) => {
     const chips = g.opts.map((o) => `<button class="chip" data-vk="${g.key}" data-vv="${o.value}" aria-pressed="${cur[g.key] === o.value}">${o.label}</button>`).join('');
-    const info = g.key === STEP_KEY ? '' : `<div class="gvinfo">${g.opts.map((o) => `<div class="gvopt${cur[g.key] === o.value ? ' sel' : ''}"><b>${o.label}</b><dl class="midl"><dt class="tell">預兆</dt><dd>${annotate(o.tell)}</dd><dt class="how">應對</dt><dd>${annotate(o.how)}</dd></dl></div>`).join('')}</div>`;
+    const info = g.key === STEP_KEY ? '' : `<div class="gvinfo">${g.opts.map((o) => `<div class="gvopt${cur[g.key] === o.value ? ' sel' : ''}"><b>${o.label}</b>${annotate(`<dl class="midl"><dt class="tell">預兆</dt><dd>${o.tell}</dd><dt class="how">應對</dt><dd>${o.how}</dd></dl>`)}</div>`).join('')}</div>`;
     return `<div class="gvrow"><span class="lbl">${g.label}</span><span class="grp">${chips}</span></div>${info}`;
   }).join('');
 }

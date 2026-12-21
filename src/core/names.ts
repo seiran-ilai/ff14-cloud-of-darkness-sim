@@ -1,5 +1,5 @@
 // 招式名稱對照：台服官方譯名（cactbot 收錄）／玩家俗稱。
-// 模擬器一律用官方名；說明文字（說明卡、機制說明、教學頁、docs）每段第一次出現時寫「火光（俗稱核爆）」，
+// 模擬器一律用官方名；說明文字以一整張說明卡／一整個練習說明／一整個流程清單為單位，第一次出現時寫「火光（俗稱核爆）」，
 // 詠唱條、失誤訊息、時間軸等短文字只用官方名。之後的「快速查找」與名詞標示也從這裡取。
 // 來源：cactbot cloud_of_darkness_chaotic.ts（台服譯名）、XIVAPI（英文名、Action ID）。
 
@@ -38,8 +38,8 @@ export const TERMS: Term[] = [
   { official: '荊棘叢生', en: 'Thorny Vine', ids: [40492, 40493] },
   { official: '凝聚式波動砲', common: '凝縮式波動炮', en: 'Chaos-condensed Particle Beam', ids: [40461] },
   { official: '分散式波動砲', en: 'Diffusive-force Particle Beam', ids: [40464] },
-  { official: '正側跳躍波動砲', common: '跳躍波動炮（正擊・側擊）', en: 'Core-lateral Phaser', ids: [40495] },
-  { official: '側正跳躍波動砲', common: '跳躍波動炮（側擊・正擊）', en: 'Lateral-core Phaser', ids: [40496] },
+  { official: '正側跳躍波動砲', common: '跳躍波動炮・正擊側擊', en: 'Core-lateral Phaser', ids: [40495] },
+  { official: '側正跳躍波動砲', common: '跳躍波動炮・側擊正擊', en: 'Lateral-core Phaser', ids: [40496] },
   { official: '跳躍波動砲', en: 'Phaser', ids: [40497] },
   { official: '磔殺', en: 'Excruciate', ids: [40502] },
   { official: '迴旋式波動砲', en: 'Active-pivot Particle Beam', ids: [40467, 40469] },
@@ -84,19 +84,10 @@ function annotatePara(text: string, seen: Set<string>): string {
   });
 }
 
-/** 區塊層級的標籤：每個區塊算一段 */
-const BLOCK = /(<\/?(?:p|li|dd|dt|summary|h[1-6]|div|section|ol|ul|dl|details|td|th|tr)\b[^>]*>)/;
-
 /**
- * 說明文字（HTML 或純文字）：每段第一次出現有俗稱的招式時寫「官方名（俗稱…）」。
- * 標籤內（屬性）不處理。
+ * 說明文字（HTML 或純文字）：整段（一張說明卡、一個練習說明）裡第一次出現有俗稱的招式時寫「官方名（俗稱…）」，
+ * 之後同一招不再標。標籤內（屬性）不處理。seen：要和別的段落一起算「第一次」時傳同一個集合。
  */
-export function annotate(html: string): string {
-  const parts = html.split(BLOCK);
-  let seen = new Set<string>();
-  return parts.map((p) => {
-    if (BLOCK.test(p)) { seen = new Set(); return p; }
-    // 行內標籤（<b> 等）原樣保留，只處理標籤外的文字
-    return p.split(/(<[^>]+>)/).map((x) => (x.startsWith('<') ? x : annotatePara(x, seen))).join('');
-  }).join('');
+export function annotate(html: string, seen: Set<string> = new Set()): string {
+  return html.split(/(<[^>]+>)/).map((x) => (x.startsWith('<') ? x : annotatePara(x, seen))).join('');
 }
