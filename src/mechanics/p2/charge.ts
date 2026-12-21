@@ -42,6 +42,10 @@ const SPREAD_OUT: Record<string, [number, number]> = { MT: [-4, 3], H2: [-4, -3]
 export interface ChargeOpts {
   cell?: (e: Entity) => Cell;
   outer?: (e: Entity, side: -1 | 1, i: number) => Vec;
+  /** 分散式外場站位 */
+  spreadOuter?: (e: Entity, side: -1 | 1) => Vec;
+  /** 分散式詠唱提示 */
+  spreadTip?: string;
   /** 凝聚式內場：換好格子後站在格子裡的哪一點（沒有＝格子中央） */
   point?: (e: Entity, c: Cell) => Vec;
   tip?: string;
@@ -59,7 +63,7 @@ export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind, opts:
   at(G, t0, () => {
     setCast(G, tag, tR - t0, kind === 'charge'
       ? opts.tip ?? '橙黃色蓄能：直線分攤。外場整組到平臺中央；內場角落 3 人站 L 形'
-      : '紫黑色懸浮球：先內場、再外場各一個圓形。內場站待機格中央，外場散開');
+      : opts.spreadTip ?? '紫黑色懸浮球：先內場、再外場各一個圓形。內場站待機格中央，外場散開');
     say(G, kind === 'charge' ? '把你們送入更加幽邃的黑暗之中！' : '全都給我消失吧！', 3);
     if (G.p2) G.p2.aura = { kind, until: tR };
     busy(G, end + 1);
@@ -76,7 +80,7 @@ export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind, opts:
       });
     }
     SIDES.forEach((side) => outers(G, side).forEach((e, i) => {
-      const p = kind === 'charge' ? (opts.outer ? opts.outer(e, side, i) : rel(side, (i % 3) - 1, i < 3 ? -0.8 : 0.8)) : rel(side, ...SPREAD_OUT[roleE(e)]);
+      const p = kind === 'charge' ? (opts.outer ? opts.outer(e, side, i) : rel(side, (i % 3) - 1, i < 3 ? -0.8 : 0.8)) : (opts.spreadOuter ? opts.spreadOuter(e, side) : rel(side, ...SPREAD_OUT[roleE(e)]));
       spot.set(e, p);
       if (isBot(G, e)) outerGo(G, e, p);
     }));

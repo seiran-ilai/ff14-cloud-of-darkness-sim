@@ -1,13 +1,14 @@
 /*
- * 凝縮式／分散式波動砲（子言+MMW）。機制本身（直線分攤、圓形散開、目標的選法與判定）和イディル改共用 mechanics/p2/charge.ts。
- * 凝縮式（子言）：內場四角坦克進十字路口格，同角另外 2 人留在自己的格子、站在斜對角線上（會進同一條光束）；
+ * 凝聚式／分散式波動砲（子言+MMW）。機制本身（直線分攤、圓形散開、目標的選法與判定）和イディル改共用 mechanics/p2/charge.ts。
+ * 凝聚式（子言）：內場四角坦克進十字路口格，同角另外 2 人留在自己的格子、站在斜對角線上（會進同一條光束）；
  *   外場整個聯盟沿東西直線排在 MT 後面。
- * 分散式：TODO(確認)：子言打法未確認——子言單檔版的外場散開位置（間距約 4 m）放不下目前的外場圓形（使用者回饋：外場圓形較大），先沿用イディル改。
+ * 分散式（子言）：內場站自己的待機格中央；外場 MT／H2 平臺內側、D1／D2 平臺外側、D3／D4 平臺中線南北。
+ *   單檔版間距約 4 m，放不下專案的外場圓形（5 m），D3／D4 依同樣的相對位置往外推到環狀地板（core/zyPositions.ts ZY_SPREAD_OUT）。
  */
 import { roleType } from '../../core/constants';
 import type { Vec } from '../../core/constants';
 import { cellAt, cellUnder, cornerOfCell, homeE, roleE, CORNERS, type Cell } from '../../core/p2';
-import { zyChargeOut } from '../../core/zyPositions';
+import { zyChargeOut, zySpreadOut } from '../../core/zyPositions';
 import type { Entity, GameState } from '../../game/state';
 import { chargeOrSpread, type ChargeKind, type ChargeOpts } from '../p2/charge';
 
@@ -34,6 +35,8 @@ export const ZY_CHARGE: ChargeOpts = {
   outer: (e, side) => zyChargeOut(side, roleE(e)),
   tip: '橙黃色蓄能：直線分攤。內場四角坦克進十字路口格、同角 2 人站斜對角線；外場整個聯盟沿東西直線排在 MT 後面',
   label: ['坦克進十字路口格、同角站斜對角線', '沿東西直線排在 MT 後面'],
+  spreadOuter: (e, side) => zySpreadOut(side, roleE(e)),
+  spreadTip: '紫黑色懸浮球：先內場、再外場各一個圓形。內場站待機格中央；外場 MT／H2 平臺內側、D1／D2 外側、D3／D4 往南北出平臺',
 };
 
-export const zyCharge = (G: GameState, t0: number, kind: ChargeKind): number => chargeOrSpread(G, t0, kind, kind === 'charge' ? ZY_CHARGE : {});
+export const zyCharge = (G: GameState, t0: number, kind: ChargeKind): number => chargeOrSpread(G, t0, kind, ZY_CHARGE);
