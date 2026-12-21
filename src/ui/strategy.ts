@@ -15,9 +15,18 @@ export function switchStrategy(session: Session, s: Strategy): void {
   setStrategy(cfg, s, () => true);
   session.startAt = 0;
   saveConfig(cfg);
+  syncUrl(s);
   renderStrategy(session);
   renderTop(session);
   session.newGame();
+}
+
+/** 網址參數跟著換（和教學頁一致：?strategy=zy／idyll），重新整理或分享連結時保持同一套打法 */
+function syncUrl(s: Strategy): void {
+  if (typeof history === 'undefined' || typeof location === 'undefined') return;
+  const u = new URL(location.href);
+  u.searchParams.set('strategy', s);
+  history.replaceState(history.state, '', u.toString());
 }
 
 /** 上方切換、設定裡的切換、頁尾 */

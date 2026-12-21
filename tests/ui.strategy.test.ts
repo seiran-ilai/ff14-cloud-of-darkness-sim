@@ -39,6 +39,8 @@ describe('打法切換（模擬器）', () => {
     ($('#stratSeg [data-v="zy"]') as HTMLButtonElement).click();
     expect($('#stratSeg [aria-pressed="true"]').textContent).toBe('子言+MMW');
     expect($('#setStrat [aria-pressed="true"]').textContent).toBe('子言+MMW');
+    // 網址參數跟著換（和教學頁一致）
+    expect(new URL(location.href).searchParams.get('strategy')).toBe('zy');
     expect(document.querySelector('#drillsTl .drill[aria-pressed="true"]')!.getAttribute('data-k')).toBe('zy:run:one:p3');
     expect([...document.querySelectorAll('#drillsP2 .drill')].every((b) => b.getAttribute('data-k')!.startsWith('zy:'))).toBe(true);
     expect($('#brief').textContent).toContain('子言+MMW');
