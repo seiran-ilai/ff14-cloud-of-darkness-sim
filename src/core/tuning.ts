@@ -284,6 +284,8 @@ export const ZY = {
   fearCrossDeg: [31, 37, 43] as readonly number[],
   /** 荊棘叢生：內場「補師＋坦克」連線，坦克沿橫條跑開，兩人要相距幾公尺才算拉斷（估計，artifact 用 12 m） */
   pairBreak: 12,
-  /** 凝縮式：外場沿東西直線排在 MT 後面（相對 f, r；估計） */
+  /** 凝聚式：外場沿東西直線排在 MT 後面（相對 f, r；估計） */
   chargeOut: { MT: [-4, 0], H2: [-1.5, -1], D1: [-1.5, 1], D2: [1, -1], D3: [1, 1], D4: [3.5, 0] } as Record<string, readonly [number, number]>,
+  /** 火光＋黑暗神聖：沒被點的人晚幾秒才離開王腳下集合點，等火光判定（估計） */
+  holyDelay: 0.6,
 } as const;

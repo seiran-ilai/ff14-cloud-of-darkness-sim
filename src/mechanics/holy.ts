@@ -7,7 +7,7 @@
  */
 import { ALS, partyOf, type Party } from '../core/constants';
 import { dist } from '../core/geometry';
-import { HOLY } from '../core/tuning';
+import { HOLY, ZY } from '../core/tuning';
 import { HOLY_SPOT } from '../core/positions';
 import { at, setCast, seqAdd, type Entity, type GameState } from '../game/state';
 import { good, bad, warn, botHit } from '../game/results';
@@ -31,9 +31,12 @@ export function holy(G: GameState, t0: number): number {
       const s = HOLY_SPOT(e.al, e === bF ? 'ST' : partyOf(e.role));
       e.mt = { x: s.x + G.rng.rnd(-1.2, 1.2), y: s.y + G.rng.rnd(-1, 1) };
     });
+    // flareT 是火光「判定」的時間。比 t0−6 還早（或沒有）＝這次火光還在詠唱、沒被點的人還在王腳下集合：
+    // 子言版此時分兩批走，被點的人先去分攤點，其他人等 ZY.holyDelay 讓火光判定完再走。
+    // 火光剛判定完 6 秒內才開始的黑暗神聖（大家已散開）照原本一起走。
     if (G.strategy === 'zy' && G.extra.flare && (G.extra.flareT ?? -99) < t0 - 6) {
       move((e) => flareTg.includes(e));
-      at(G, G.t + 0.6, () => move((e) => !flareTg.includes(e)));
+      at(G, G.t + ZY.holyDelay, () => move((e) => !flareTg.includes(e)));
     }
     else move();
     const P = G.player;
