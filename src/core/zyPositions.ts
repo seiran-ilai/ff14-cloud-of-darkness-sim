@@ -3,7 +3,7 @@
 import type { Alliance, Role, Vec } from './constants';
 import { ROLES } from './constants';
 import { cellAt, center, rel, type Cell, type Side } from './p2';
-import { ZY } from './tuning';
+import { ZY, P2 } from './tuning';
 
 const key = (al: Alliance, role: Role): string => `${al}-${role}`;
 
@@ -35,9 +35,9 @@ export function zyFearCrossSpot(side: Side, role: Role): Vec {
   return { x: side * R * Math.cos(a), y: (north ? -1 : 1) * R * Math.sin(a) };
 }
 
-/** 凝縮式：四角坦克進十字路口格，同角另外 2 人留在待機格（站在斜對角線上，會進坦克的光束） */
+/** 凝聚式：四角坦克進十字路口格，同角另外 2 人留在待機格（站在斜對角線上，會進坦克的光束） */
 export const ZY_CHARGE_TANK: Record<string, [number, number]> = { 'A-ST': [1, 1], 'C-ST': [6, 1], 'B-MT': [1, 6], 'B-ST': [6, 6] };
-/** 凝縮式：外場沿東西直線排在 MT 後面 */
+/** 凝聚式：外場沿東西直線排在 MT 後面 */
 export const zyChargeOut = (side: Side, role: Role): Vec => { const [f, r] = ZY.chargeOut[role] ?? [0, 0]; return rel(side, f, r); };
 
 /**
@@ -80,10 +80,13 @@ const CORNER_IDX = [0, 5, 15, 10];
 const ARM: Record<number, { H: [number, number]; D: [number, number] }> = {
   0: { H: [1, 0], D: [0, 1] }, 1: { H: [6, 0], D: [7, 1] }, 2: { H: [1, 7], D: [0, 6] }, 3: { H: [6, 7], D: [7, 6] },
 };
-export function zySwapInHome(corner: number, type: 'T' | 'H' | 'D'): Vec {
+export function zySwapInCell(corner: number, type: 'T' | 'H' | 'D'): Cell {
   const c: [number, number] = type === 'T' ? ZY_LOOP[(CORNER_IDX[corner] + 19) % 20] : ARM[corner][type];
-  return center(cellAt(c[0], c[1])!);
+  return cellAt(c[0], c[1])!;
 }
+export const zySwapInHome = (corner: number, type: 'T' | 'H' | 'D'): Vec => center(zySwapInCell(corner, type));
+/** 角落格逆時針側那格（坦克的預站位、潛地式被點的人跑完一圈停的格子） */
+export const zyBehindCell = (corner: number): Cell => zySwapInCell(corner, 'T');
 
 // ---------- 換位後的三重暗之戰技（外場 6 人） ----------
 
@@ -100,3 +103,62 @@ export function zyArtSpot(side: Side, lab: ZyOutLabel, kind: 'L' | 'R' | 'B' | '
   const [f, r] = ART_HALF[lab];
   return rel(side, f, kind === 'L' ? r : -r);
 }
+
+// ---------- 種子彈 ----------
+
+/** 詠唱時的預站位：B 隊 D1／D2／H1／H2 讓到橫向凸出格（直條空出來） */
+export const ZY_SEED_PRE: Record<string, [number, number]> = { 'B-D1': [0, 1], 'B-D2': [7, 1], 'B-H1': [0, 6], 'B-H2': [7, 6] };
+/** 內場放置格（西北 0、東北 1、西南 2、東南 3）：面向平臺的直條中段 */
+export const ZY_SEED_CELL: [number, number][] = [[1, 3], [6, 3], [1, 4], [6, 4]];
+
+// ---------- 跳躍波動砲 ----------
+
+/** 外場南北分組：MT／D1／D3 往北、H2／D2／D4 往南（組內順序決定前後） */
+export const ZY_NORTH = ['MT', 'D1', 'D3'] as const;
+export const ZY_SOUTH = ['H2', 'D2', 'D4'] as const;
+/**
+ * 跳躍波動砲站位（小王在平臺外側 f = P3.jump.f、面向內場）。單檔版：兩側區＝小王往內 2.3±0.8 m、南北 3.9 m；
+ * 正面區＝小王往內 4（北組）／5（南組）m、南北 0.8 m 一格。專案的扇形是 ±45°（單檔版正面 ±40°），
+ * 兩側區的南北距離放寬到 4.4 m（平臺邊緣 5 m 內），才離正面扇形邊界 0.4 m 以上。
+ */
+export function zyJumpSpot(side: Side, role: Role, zone: 'front' | 'side', sbF: number): Vec {
+  const north = (ZY_NORTH as readonly string[]).includes(role);
+  const n = Math.max(0, ((north ? ZY_NORTH : ZY_SOUTH) as readonly string[]).indexOf(role));
+  const ns = north ? -1 : 1;
+  if (zone === 'side') return { x: side * (P2.sbX + sbF - (1.5 + n * 0.8)), y: ns * 4.4 };
+  return { x: side * (P2.sbX + sbF - (north ? 4 : 5)), y: (n - 1) * 0.8 };
+}
+
+// ---------- 分散式波動砲 ----------
+
+/**
+ * 分散式外場（相對 f, r）。單檔版是平臺上 2×3 排開：MT／H2 內側、D1／D2 外側、D3／D4 中間，間距約 4 m。
+ * 專案的外場圓形半徑 5 m（加判定圈要相距 5.5 m 以上），平臺（南北 ±5 m）放不下中間那排，
+ * 所以 D3／D4 照同樣的相對位置（平臺中線南北）往外推到環狀地板上（r ±9.5）。
+ */
+export const ZY_SPREAD_OUT: Record<string, [number, number]> = { MT: [-4, 4], H2: [-4, -4], D1: [4, 4], D2: [4, -4], D3: [0, 9.5], D4: [0, -9.5] };
+export const zySpreadOut = (side: Side, role: Role): Vec => rel(side, ...(ZY_SPREAD_OUT[role] ?? [0, 0]));
+
+// ---------- 迴旋式波動砲 ----------
+
+/**
+ * 迴旋式（順時針）：[座位, 光束前的格子 [i, j, 格內東西偏移], 第一擊後往前補的格子, 移動順序]。
+ * 順序：0＝坦克先到橫向凸出格、1／2／3＝危險區 T → H → D 沿橫條排隊、-1＝安全區 DPS 第一擊後領跑、-2＝不動。
+ * 順時針時西北、東南角是危險區；逆時針左右鏡像（i → 7 − i）並換成對稱的座位（ZY_MIRROR）。
+ */
+export type ZyPivotRow = [string, [number, number, number?], [number, number, number?], number];
+export const ZY_PIVOT_CW: ZyPivotRow[] = [
+  ['C-ST', [7, 1], [7, 1], 0], ['A-ST', [6, 1], [6, 2], 1], ['A-H1', [5, 1, 1.2], [6, 1], 2], ['B-D1', [4, 1], [5, 1, 1.2], 3], ['B-D2', [6, 2], [6, 3], -1], ['C-H1', [6, 0], [6, 0], -2],
+  ['B-MT', [0, 6], [0, 6], 0], ['B-ST', [1, 6], [1, 5], 1], ['B-H2', [2, 6, -1.2], [1, 6], 2], ['B-D4', [3, 6], [2, 6, -1.2], 3], ['B-H1', [1, 5], [1, 4], -1], ['B-D3', [1, 7], [1, 7], -2],
+];
+/** 左右對稱的座位 */
+export const ZY_MIRROR: Record<string, string> = {
+  'A-ST': 'C-ST', 'C-ST': 'A-ST', 'A-H1': 'C-H1', 'C-H1': 'A-H1', 'B-D1': 'B-D2', 'B-D2': 'B-D1',
+  'B-MT': 'B-ST', 'B-ST': 'B-MT', 'B-H1': 'B-H2', 'B-H2': 'B-H1', 'B-D3': 'B-D4', 'B-D4': 'B-D3',
+};
+export function zyPivotPlan(dir: 1 | -1): ZyPivotRow[] {
+  if (dir > 0) return ZY_PIVOT_CW;
+  const m = (c: [number, number, number?]): [number, number, number?] => [7 - c[0], c[1], -(c[2] ?? 0)];
+  return ZY_PIVOT_CW.map(([k, a, b, o]) => [ZY_MIRROR[k], m(a), m(b), o]);
+}
+export const zyPivotPt = (c: [number, number, number?]): Vec => { const p = center(cellAt(c[0], c[1])!); return { x: p.x + (c[2] ?? 0), y: p.y }; };

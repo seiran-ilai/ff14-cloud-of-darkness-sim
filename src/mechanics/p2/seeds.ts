@@ -25,8 +25,8 @@ import { at, setCast, alertMsg, say, seqAdd, type Entity, type GameState } from 
 import { good, bad } from '../../game/results';
 import { isBot } from '../../game/bots';
 import { entIndex, cellGone, cellThorn } from '../../game/p2state';
-import { cornerMembers, sendTo, innerHome } from '../../game/p3plan';
-import { p2Goto } from '../../game/p2nav';
+import { cornerMembers, sendTo, innerHome, rearrange, homeCorner } from '../../game/p3plan';
+import { p2Goto, FORCE_REFRESH } from '../../game/p2nav';
 import { failE, busy, allSettle, SIDES, outers, inners, ringWalk, outerGo } from './common';
 
 /** 原位在外場荊棘上、暫時讓開的人（荊棘叢生結束、荊棘消失時恢復） */
@@ -46,13 +46,28 @@ const SEED_OUT: [number, number][] = [[0, 4.5], [0, -4.5]];
 const SEED_ORDER = ['MT', 'H2', 'D1', 'D2', 'D3', 'D4'];
 const OTHER_OUT: [number, number][] = [[3.5, -1.2], [3.5, 1.2], [1.5, -1.2], [1.5, 1.2]];
 
-export function seeds(G: GameState, t0: number): number {
+/**
+ * 打法掛勾：
+ * pre：詠唱時先站的格子（內場，依座位；沒列的人回座位）。
+ * dbl：同一角落點 2 人時（已依 H > D > T 排好），兩人各放哪一格；回傳 late＝第二個人等第一個人走出角落才出發。
+ */
+export interface SeedOpts {
+  pre?: (e: Entity) => Cell | undefined;
+  dbl?: (two: [Entity, Entity], corner: number, empty: number) => { goals: [Cell, Cell]; late?: boolean };
+  /** 內場放置點相對格子中心往平臺側偏幾公尺（荊棘偏一邊，另一邊留走道，見 game/p2state.ts thornLane） */
+  innerDx?: number;
+
+  tip?: string;
+}
+
+export function seeds(G: GameState, t0: number, opts: SeedOpts = {}): number {
   const tag = '種子彈';
   seqAdd(G, t0, '種子彈（小王）');
   const tM = t0 + P3.seed.cast, tLock = tM + P3.seed.mark - 2, tR = tM + P3.seed.mark;
   const targets: Entity[] = [];
   const spot = new Map<Entity, Vec>();
-  at(G, t0, () => { setCast(G, '種子彈', P3.seed.cast, '外場：被點的人放平臺 3／9 點；內場：放面向平臺的直條中段（同角兩顆時 H>D>T 優先的人補到空角），放完立刻離開那格'); busy(G, tR + 3); });
+  at(G, t0, () => { setCast(G, '種子彈', P3.seed.cast, opts.tip ?? '外場：被點的人放平臺 3／9 點；內場：放面向平臺的直條中段（同角兩顆時 H>D>T 優先的人補到空角），放完立刻離開那格'); busy(G, tR + 3); });
+  const late = new Map<Entity, { cell: Cell; after: Entity }>();
   at(G, tM, () => {
     SIDES.forEach((side) => {
       const outs = outers(G, side), picked = G.rng.shuffle(outs).slice(0, 2);
@@ -68,7 +83,13 @@ export function seeds(G: GameState, t0: number): number {
     full.forEach((k) => { const m = cornerMembers(G, k); if (m.length) goal.set(G.rng.pickOne(m), seedCell(k)); });
     const PRI: Record<string, number> = { heal: 0, dps: 1, tank: 2 };
     const two = G.rng.shuffle(cornerMembers(G, dbl)).slice(0, 2).sort((a, b) => PRI[roleType(roleE(a))] - PRI[roleType(roleE(b))]);
-    if (two.length === 2) {
+    if (two.length === 2 && opts.dbl) {
+      const r = opts.dbl([two[0], two[1]], dbl, empty);
+      goal.set(two[0], r.goals[0]);
+      if (r.late) late.set(two[1], { cell: r.goals[1], after: two[0] });
+      else goal.set(two[1], r.goals[1]);
+    }
+    else if (two.length === 2) {
       // 直條只有一格寬：排前面的人要穿過另一個被點的人才到得了空角時（會卡住），兩人互換目標
       const ca = cellUnder(two[0]), cb = cellUnder(two[1]);
       const via = ca && cellPath(ca, seedCell(empty), (x) => cellGone(G.p2!, x) || cellThorn(G.p2!, x));
@@ -77,9 +98,24 @@ export function seeds(G: GameState, t0: number): number {
       goal.set(two[0], seedCell(empty)); goal.set(two[1], seedCellAlt(dbl));
     }
     else if (two.length === 1) goal.set(two[0], seedCell(dbl));
-    goal.forEach((c, e) => { targets.push(e); spot.set(e, center(c)); });
+    const innerPt = (c: Cell): Vec => { const p = center(c); return opts.innerDx ? { x: p.x + Math.sign(p.x) * opts.innerDx, y: p.y } : p; };
+    goal.forEach((c, e) => { targets.push(e); spot.set(e, innerPt(c)); });
+    late.forEach((v, e) => { targets.push(e); spot.set(e, innerPt(v.cell)); });
     // 讓路：沒被點的 Bot 先離開被點的人要走的格子（放完要立刻離開，放置格旁邊也空著）；被點的 Bot 再走過去
-    sendTo(G, goal, tLock, neighbors);
+    sendTo(G, goal, tLock, (c) => [...neighbors(c), ...[...late.values()].map((v) => v.cell)]);
+    // 放置點不在格子中央：到了格子再站到放置點
+    if (opts.innerDx) at(G, tLock - 1, () => targets.forEach((e) => { if (isBot(G, e) && !e.dead && zoneE(e) === 'in' && spot.has(e) && cellUnder(e) === cellUnder(spot.get(e)!)) e.mt = spot.get(e)!; }));
+    // 第二個人：等第一個人走出這個角落（直條只有一格寬，兩人不能擠在同一格）再走過去
+    late.forEach((v, e) => {
+      const go = (): void => {
+        if (e.dead || G.t > tLock) return;
+        const c = cellUnder(v.after);
+        if (v.after.dead || (c && cornerOfCell(c) !== homeCorner(v.after))) sendTo(G, new Map([[e, v.cell]]), tLock);
+        else at(G, G.t + 0.3, go);
+      };
+      at(G, G.t + 0.3, go);
+    });
+
     targets.forEach((e) => { e.mark = { kind: 'seed', until: tR }; });
     G.ents.forEach((e) => { if (isBot(G, e) && !e.dead && zoneE(e) !== 'in' && spot.has(e)) { e.mt = spot.get(e)!; e.buffs.sprint = G.t + 4; } });
     const P = G.player;
@@ -87,7 +123,18 @@ export function seeds(G: GameState, t0: number): number {
     if (G.cfg.hint && !G.auto && spot.has(P)) G.hints = [{ ...spot.get(P)!, r: 1.2, label: targets.includes(P) ? '放種子' : '離開種子' }];
   });
   // 詠唱中先讓內場都回到自己的角落（點名後才好讓路、走到放置格）
-  innerHome(G, t0 + 0.2, tM - 0.1);
+  if (opts.pre) {
+    const pre = opts.pre;
+    at(G, t0 + 0.2, () => {
+      if (G.p2 && !G.auto && cellUnder(G.player) && pre(G.player) && G.cfg.hint) G.hints = [{ ...center(pre(G.player)!), r: 1, label: '種子彈預站位' }];
+      for (let k = 0; k < 4; k++) {
+        const goals = new Map<Entity, Cell>();
+        cornerMembers(G, k).forEach((e) => goals.set(e, pre(e) ?? cellUnder(homeE(e))!));
+        rearrange(G, k, goals, G.t, tM - 0.1, () => cornerMembers(G, k).forEach((e) => { if (isBot(G, e) && !pre(e)) p2Goto(G, e, homeE(e)); }));
+      }
+    });
+  }
+  else innerHome(G, t0 + 0.2, tM - 0.1);
   const locked = new Map<Entity, Vec>();
   at(G, tLock, () => targets.forEach((e) => {
     if (e.dead) return;
@@ -199,6 +246,13 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
     const P = G.player, l = LURE[roleE(P)];
     if (l && zoneE(P) !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...rel(zoneE(P) as -1 | 1, ...l), r: 1, label: roleE(P) === 'MT' || roleE(P) === 'D1' ? '留在小王腳下' : '站到要誘導的荊棘旁' }];
   });
+  // 打法指定內場連線的人原地不動（例如子言的補師）時：站太久、撐不到判定的人詠唱一開始就先換一格
+  // （否則判定前會被迫刷新格子、走出拉線位置）
+  if (opts.innerPairs) at(G, t0 + 0.1, () => {
+    const s = G.p2!, start = new Map<Entity, number>(), lim = FORCE_REFRESH - (tCheck - G.t) - 1;
+    inners(G).forEach((e) => { const c = cellUnder(e); if (c && s.cells[c.idx].who === G.ents.indexOf(e) && s.cells[c.idx].stand >= lim) start.set(e, c.idx); });
+    if (start.size) for (let k = 0; k < 4; k++) rearrange(G, k, (e, c) => !start.has(e) || c.idx !== start.get(e), G.t, tL - 0.3);
+  });
   at(G, t0, () => {
     setCast(G, '荊棘叢生', P3.thorn.cast, opts.tip ?? '荊棘連線最近的人：外場先站到自己要誘導的荊棘旁（H2／D4 平臺外側角、D2／D3 平臺內側），連線後沿環狀地板拉遠；內場同一側上下兩角各 1 人連線，各跑到直條上下兩端');
     say(G, '生於黑暗之物正在操縱暗之植物……', 3);
@@ -244,6 +298,9 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
       goals.set(eb, pairEnd(west, false));
     });
     at(G, G.t + 0.3, () => sendTo(G, goals, tCheck));
+    // 打法指定了站的點（例如補師站格子中央拉滿距離）：到了格子再站到那一點
+    const pl = plan;
+    if (pl) at(G, tCheck - 1.5, () => pl.goals.forEach((c, e) => { if (isBot(G, e) && !e.dead && cellUnder(e) === c) e.mt = pl.fix(e); }));
     s.links = [
       ...pulls.map((p) => ({ x: p.thorn.x, y: p.thorn.y, a: entIndex(G, p.who), until: tCheck })),
       ...pairs.map(([a, b]) => ({ a: entIndex(G, a), b: entIndex(G, b), until: tCheck })),
