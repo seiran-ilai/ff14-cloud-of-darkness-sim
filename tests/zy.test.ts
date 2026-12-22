@@ -6,7 +6,7 @@ import { mechInfo } from '../src/drills/mechinfo';
 import { defaultConfig, setStrategy, syncStrategy } from '../src/core/config';
 import { baseKey, keyFor, strategyFromUrl, strategyOfKey } from '../src/core/strategy';
 import { makeSession, runDemo, runToEnd, seatOf } from './helpers';
-import { zyFearRingSpot, zyPivotPlan, zySwapInCell } from '../src/core/zyPositions';
+import { ZY_SWAP_PAIRS, zyFearRingSpot, zyPivotPlan, zySpreadOut, zySwapInCell } from '../src/core/zyPositions';
 import { onPlatform } from '../src/core/p2';
 import { hitRing } from '../src/core/hit';
 import { P3 } from '../src/core/tuning';
@@ -89,6 +89,13 @@ describe('子言版站位表（對照 cycleapple 小抄）', () => {
     const at = (k: number, t: 'T' | 'H' | 'D'): string => { const c = zySwapInCell(k, t); return `${c.i},${c.j}`; };
     expect([at(0, 'T'), at(0, 'H'), at(0, 'D')]).toEqual(['1,2', '0,1', '1,0']);
     expect([at(3, 'T'), at(3, 'H'), at(3, 'D')]).toEqual(['6,5', '7,6', '6,7']);
+  });
+  it('換位不動外場 D2～D4；分散式 D3 在東側（以場外為 12 點）、D4 在西側', () => {
+    expect(ZY_SWAP_PAIRS.flat().filter((k) => /-D[234]$/.test(k) && !k.startsWith('B-'))).toEqual([]);
+    // 西平臺面向西時右手（相對東）是北：D3 在北、D4 在南
+    expect(zySpreadOut(-1, 'D3').y).toBeLessThan(0);
+    expect(zySpreadOut(-1, 'D4').y).toBeGreaterThan(0);
+    expect(zySpreadOut(1, 'D3').y).toBeGreaterThan(0);
   });
   it('迴旋式領跑：順時針西南 B-H1／東北 B-D2，逆時針西北 B-D1／東南 B-H2，領跑到十字路口南北側再往前一格', () => {
     const lead = (dir: 1 | -1): string[] => zyPivotPlan(dir).filter((r) => r[3] === -1).map((r) => `${r[0]}:${r[1][0]},${r[1][1]}>${r[2][0]},${r[2][1]}`).sort();
