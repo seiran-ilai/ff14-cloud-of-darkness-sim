@@ -24,6 +24,7 @@ import { draw } from './render';
 import { $, seg } from './ui/dom';
 import { latestCast } from './game/state';
 import { initGlossary, openGlossary } from './ui/glossary';
+import { applyVersion, RELEASE_LABEL } from './core/version';
 
 /** 教學的單元：直接用模擬器的練習項目 key */
 const GROUPS: [string, string[]][] = [
@@ -232,6 +233,8 @@ function frame(now: number): void {
 
 renderPage();
 initGlossary();
+applyVersion();
+document.title = `暗黑之雲機制教學（${RELEASE_LABEL}）`;
 $('openGloss').onclick = () => openGlossary();
 KEYS.forEach(renderVariants);
 renderSeat();

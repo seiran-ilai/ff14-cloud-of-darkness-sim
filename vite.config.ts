@@ -1,8 +1,13 @@
 import { fileURLToPath } from 'node:url';
+import { readFileSync } from 'node:fs';
 import { defineConfig } from 'vitest/config';
+
+/** 版本號（package.json）：建置時注入成 __APP_VERSION__（src/core/version.ts） */
+const pkg = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
 
 export default defineConfig({
   base: './',
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   build: {
     // 兩個頁面：模擬器（index.html）與機制教學（guide.html）
     rollupOptions: {

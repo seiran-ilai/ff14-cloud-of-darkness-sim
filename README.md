@@ -1,6 +1,8 @@
-# 暗黑之雲機制模擬器（測試版）
+# 暗黑之雲機制模擬器（正式版 v1.0.0-beta.1）
 
-> 目前為測試版：機制與數值仍在調整，可能和實戰有出入，歡迎回報。
+> 正式版 v1.0.0-beta.1：機制與數值多為估計，可能和實戰有出入，發現問題歡迎回報（Threads 或 GitHub Issues）。
+>
+> **版本號**：網站只有一個版本（正式版），部署在網站根目錄。版本號寫在 `package.json` 的 `version`，建置時注入（`vite.config.ts` 的 `__APP_VERSION__`，`src/core/version.ts`），頁首與 `<title>` 顯示「正式版 v版本號」。
 
 FF14「滅・暗黑之雲激鬥戰」的機制練習器：P1 開場、P2 魔法陣階段兩條時間軸與單一機制，以及 P3（製作中）。
 在網頁上用鍵盤滑鼠操作角色，有 23 名照攻略跑位的隊友，可看示範、慢動作回放失誤。
@@ -25,7 +27,8 @@ Vite + TypeScript（strict）+ Canvas 2D，沒有 UI 框架。
 - 整理後的機制文件：[`docs/cod-mechanics.md`](docs/cod-mechanics.md)（P1、P2、P4）、[`docs/p2-strategy.md`](docs/p2-strategy.md)（P3 華容道）、[`docs/zy-strategy.md`](docs/zy-strategy.md)（子言+MMW 打法與待確認清單）。打法以標「【攻略處理】」的內容為準。
 - **招式名稱用台服官方譯名**（cactbot 收錄），說明文字每段第一次出現時標註玩家俗稱，例如「火光（俗稱核爆）」；詠唱條、失誤訊息等短文字只用官方名。官方名／俗稱／英文名／Action ID 對照集中在 [`src/core/names.ts`](src/core/names.ts)。
 - **各技能詠唱秒數、AOE 大小、場地尺寸大多是估計值**（攻略與 wiki 都沒寫明），集中在 [`src/core/tuning.ts`](src/core/tuning.ts) 並標「估計」，主要用來練習順序、面向與反應。發現與實戰不符歡迎開 issue。
-- FINAL FANTASY XIV 及相關名稱為 SQUARE ENIX 的商標。本專案為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。
+- © SQUARE ENIX｜FINAL FANTASY XIV 為 SQUARE ENIX 的商標。本工具為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。
+- 圖示：[XIVAPI](https://v2.xivapi.com/)（狀態與玩家技能的遊戲圖示，存在 `public/icons/`、檔名＝Icon ID，執行時不外連；王的技能在遊戲裡都是同一個通用圖示，模擬器改用顏色徽章）。
 - 模擬器製作：[@ilainosu.ffxiv](https://www.threads.net/@ilainosu.ffxiv)（Threads）
 
 ## 指令
@@ -35,7 +38,7 @@ Vite + TypeScript（strict）+ Canvas 2D，沒有 UI 框架。
 ```
 npm install
 npm run dev      # 開發伺服器
-npm test         # Vitest：幾何、示範模式自動跑、legacy 對照、新功能、UI 冒煙測試
+npm test         # Vitest：幾何、示範模式自動跑、legacy 對照、イディル改固定種子對照、名詞標示與圖鑑、UI 冒煙測試
 npm run build    # 型別檢查 + 打包到 dist/
 ```
 
@@ -65,7 +68,7 @@ tests/
 ## 打法
 
 可選 **イディル改**（預設）或 **子言+MMW**：上方「打法」、開始畫面、設定都能切換，網址參數 `?strategy=zy`。
-兩套的階段命名相同（P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地），差別在華容道的處理與火光（俗稱核爆）站位；子言資料沒寫到的部分暫時照イディル改。
+兩套的階段命名相同（P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地），差別在華容道的處理與火光（俗稱核爆）站位；子言的魔法陣階段沿用イディル改，只有火光不同。
 詳見 [`docs/zy-strategy.md`](docs/zy-strategy.md)。練習項目 key 加 `zy:` 前綴就是子言版（例如 `zy:run:one:p3`），程式在 `src/mechanics/zy/`、`src/drills/strat.ts`、`src/drills/zy.ts`。
 
 ## 練習模式
@@ -76,6 +79,8 @@ tests/
 - **機制教學頁**（`guide.html`，模擬器右上「機制教學」）：一整頁往下捲、左側索引（手機是下拉選單）快速跳到指定機制；各階段流程、每個機制的效果／預兆／應對全部展開，動態圖（捲到哪段播哪段）直接播放模擬器的教學示範（照攻略站位的 Bot），可選座位看自己的站位與走位、調速度、換一局。程式在 `src/guide.ts`。
 - **開始方式**：錯誤即停／錯誤不停／教學示範。
 - **手機版**：版面窄到一欄（≤ 720px）自動切換，只能看教學示範（選站位 → 選階段或單一機制 → 看示範），畫面下方有「機制提示」卡（目前詠唱的處理方式、提示、王台詞與這局的提示紀錄）。程式在 `src/ui/mobile.ts`。
+- **名詞標示與圖鑑**：說明文字裡的專有名詞依分類標示（王招式金色螢光筆、小王招式紫色、狀態紅底＋遊戲圖示、玩家技能綠底＋遊戲圖示、站位用語底線），同一張說明卡只標第一次；滑鼠移上去顯示一句話說明，點一下打開「圖鑑」並跳到那一筆（手機點一下先顯示小卡）。圖鑑可用官方名、俗稱、英文名、關鍵字搜尋，分類篩選，顯示效果、目前打法的處理方式與出現階段；模擬器與教學頁都有「圖鑑」按鈕，電腦版快捷鍵 `/`。詞庫在 `src/core/glossary.ts`（和名詞標示共用），畫面在 `src/ui/glossary.ts`。
+- **畫面圖示**：狀態列、隊友頭上的狀態、技能列用遊戲圖示（`public/icons/`）；王與小王的詠唱條分開兩條，招式名前面是顏色徽章（遊戲裡王的技能都是同一個通用圖示）；陰冷擁抱手勢與頭頂點名標記是自繪的（`src/render/hands.ts`、`src/render/marks.ts`）。
 - **機制提示卡**：電腦版在右欄最上面（固定高度，內容在卡片裡捲動）。遊戲畫面寬度小於 760px（較小的電腦螢幕）時，詠唱提示與王台詞不疊在畫面上（避免擋住王的手勢與跑位），只顯示在這張卡。
 
 網址參數 `drill` 也可以用 `run:cont:p1`、`run:one:p3`、`rand:r:3:p3fear,p3spin` 這種格式；子言版加 `zy:` 前綴或另外加 `&strategy=zy`。

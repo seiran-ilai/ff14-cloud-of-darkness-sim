@@ -1,5 +1,6 @@
 // 打法切換（イディル改／子言+MMW）：上方、設定、開始畫面三處都能換；頁尾資料來源跟著換。
 import { saveConfig, setStrategy } from '../core/config';
+import { RELEASE_LABEL } from '../core/version';
 import { STRATEGIES, STRATEGY_NAME, type Strategy } from '../core/strategy';
 import { setInfoStrategy } from '../drills/mechinfo';
 import type { Session } from '../game/session';
@@ -38,7 +39,7 @@ export function renderStrategy(session: Session): void {
   const set = document.getElementById('setStrat');
   if (set) seg(set, STRATEGIES, s, pick, label);
   $('foot').innerHTML = footerHtml(s);
-  document.title = `暗黑之雲模擬器（測試版）・${STRATEGY_NAME[s]}`;
+  document.title = `暗黑之雲模擬器（${RELEASE_LABEL}）・${STRATEGY_NAME[s]}`;
 }
 
 /** 開始畫面的打法切換列 */

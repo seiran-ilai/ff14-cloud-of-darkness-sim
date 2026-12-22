@@ -1,7 +1,7 @@
 {
   "name": "cod-sim",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.0-beta.1",
   "type": "module",
   "description": "FF14 滅・暗黑之雲激鬥戰 機制模擬器",
   "scripts": {
