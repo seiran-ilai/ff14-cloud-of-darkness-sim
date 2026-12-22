@@ -11,7 +11,7 @@ import { getDrill } from './drills';
 import { keyFor, strategyFromUrl, STRATEGIES, STRATEGY_NAME, type Strategy } from './core/strategy';
 import { setStrategy } from './core/config';
 import { footerHtml } from './ui/sources';
-import { annotate } from './core/names';
+import { richText } from './core/glossary';
 import { singles } from './drills/singles';
 import { p3singles } from './drills/p3singles';
 import { mechInfoHtml, setInfoStrategy } from './drills/mechinfo';
@@ -22,6 +22,8 @@ import { newInput } from './game/simulation';
 import { initCanvas, resize } from './render/canvas';
 import { draw } from './render';
 import { $, seg } from './ui/dom';
+import { latestCast } from './game/state';
+import { initGlossary, openGlossary } from './ui/glossary';
 
 /** 教學的單元：直接用模擬器的練習項目 key */
 const GROUPS: [string, string[]][] = [
@@ -81,7 +83,7 @@ function renderVariants(k: string): void {
   const cur = pickOf(k);
   box.innerHTML = groupsOf(k).map((g) => {
     const chips = g.opts.map((o) => `<button class="chip" data-vk="${g.key}" data-vv="${o.value}" aria-pressed="${cur[g.key] === o.value}">${o.label}</button>`).join('');
-    const info = g.key === STEP_KEY ? '' : `<div class="gvinfo">${g.opts.map((o) => `<div class="gvopt${cur[g.key] === o.value ? ' sel' : ''}"><b>${o.label}</b>${annotate(`<dl class="midl"><dt class="tell">預兆</dt><dd>${o.tell}</dd><dt class="how">應對</dt><dd>${o.how}</dd></dl>`)}</div>`).join('')}</div>`;
+    const info = g.key === STEP_KEY ? '' : `<div class="gvinfo">${g.opts.map((o) => `<div class="gvopt${cur[g.key] === o.value ? ' sel' : ''}"><b>${o.label}</b>${richText(`<dl class="midl"><dt class="tell">預兆</dt><dd>${o.tell}</dd><dt class="how">應對</dt><dd>${o.how}</dd></dl>`)}</div>`).join('')}</div>`;
     return `<div class="gvrow"><span class="lbl">${g.label}</span><span class="grp">${chips}</span></div>${info}`;
   }).join('');
 }
@@ -145,7 +147,7 @@ function sectionHtml(k: string): string {
         </div>
       </div>
       <div class="gtext">
-        ${D.brief ? `<div class="btext open">${annotate(D.brief)}</div>` : ''}
+        ${D.brief ? `<div class="btext open">${richText(D.brief)}</div>` : ''}
         ${info.length ? `<div class="mihead"><span>機制說明（效果 → 預兆 → 應對）</span></div><div class="milist">${info.map((n) => mechCard(n, k)).join('')}</div>` : ''}
       </div>
     </div></section>`;
@@ -200,7 +202,7 @@ const put = (el: HTMLElement, h: string): void => { if (lastHtml.get(el) !== h) 
 function updCaption(): void {
   const G = session.G;
   if (!G || !active) return;
-  const c = G.cast && G.state === 'run' && G.t < G.cast.start + G.cast.dur ? G.cast : null;
+  const c = latestCast(G);
   put(q(active, 'gcap'), c
     ? `<div class="gcast"><b>${c.name}</b><span>${Math.max(0, c.start + c.dur - G.t).toFixed(1)}</span></div><i class="gprog"><i style="width:${((G.t - c.start) / c.dur) * 100}%"></i></i>${c.tip ? `<em>${c.tip}</em>` : ''}`
     : '');
@@ -229,6 +231,8 @@ function frame(now: number): void {
 }
 
 renderPage();
+initGlossary();
+$('openGloss').onclick = () => openGlossary();
 KEYS.forEach(renderVariants);
 renderSeat();
 const renderSpeed = (): void => seg($('gSpeed'), SPEEDS, speed, (v) => { speed = +v; renderSpeed(); }, (v) => `${v}x`);

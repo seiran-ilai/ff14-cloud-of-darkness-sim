@@ -22,6 +22,7 @@ import { unlockAudio, play } from './ui/sound';
 import { bindKeyboard } from './input/keyboard';
 import { bindMouse } from './input/mouse';
 import { bindMobile, updTipCard } from './ui/mobile';
+import { initGlossary, isGlossaryOpen, openGlossary } from './ui/glossary';
 
 const cfg = loadConfig();
 // 打法：網址參數 strategy=zy／idyll 優先；練習項目的前綴跟著打法
@@ -41,6 +42,9 @@ bindDrillPicker(session);
 bindSettings(session);
 $('toggleSides').onclick = (e) => { cfg.hideSides = !cfg.hideSides; saveConfig(cfg); applyBig(cfg); (e.target as HTMLElement).blur(); };
 bindKeyboard(session);
+// 圖鑑：快捷鍵 /、上方「圖鑑」按鈕、說明文字裡的標示名詞；打開時遊戲暫停推進
+initGlossary();
+$('openGloss').onclick = (e) => { (e.target as HTMLElement).blur(); openGlossary(); };
 bindMouse(view.cv, input);
 bindMobile(session, () => { renderTop(session); resize(); });
 // 音效只能在使用者互動後啟用
@@ -55,7 +59,7 @@ function frame(now: number): void {
     draw(rp.frame, cfg, { alpha: rp.alpha, fix: rp.check.fix, noHints: true });
   } else {
     const G = session.G;
-    if (G && !G.paused && !session.frozen && !isSettingsOpen()) session.advance(real * cfg.speed * (G.ff ? 2 : 1));
+    if (G && !G.paused && !session.frozen && !isSettingsOpen() && !isGlossaryOpen()) session.advance(real * cfg.speed * (G.ff ? 2 : 1));
     draw(session.G, cfg, { alpha: session.alpha, moveTo: input.moveTo });
     updHUD(session.G, input);
     updTipCard(session.G);

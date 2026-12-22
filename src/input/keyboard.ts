@@ -1,6 +1,7 @@
 // 鍵盤：WASD／方向鍵移動、技能鍵、R 重來、T 示範、F 快轉、Esc 暫停、Enter 結算後再來
 import type { Session } from '../game/session';
 import { isSettingsOpen, handleCaptureKey } from '../ui/settings';
+import { isGlossaryOpen } from '../ui/glossary';
 import { replayActive, stopReplay } from '../ui/replay';
 import { renderOverlay } from '../ui/overlay';
 
@@ -10,7 +11,7 @@ export function bindKeyboard(session: Session): void {
   const { input, cfg } = session;
   window.addEventListener('keydown', (e) => {
     if (handleCaptureKey(cfg, e)) return;
-    if (isSettingsOpen()) return;
+    if (isSettingsOpen() || isGlossaryOpen()) return;
     const t = e.target as HTMLElement | null;
     if (t && t.closest && t.closest('input,select')) return;
     if (MOVE.includes(e.code)) { input.keys.add(e.code); input.moveTo = null; e.preventDefault(); return; }
