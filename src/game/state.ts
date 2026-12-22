@@ -10,15 +10,16 @@ import type { Strategy } from '../core/strategy';
 export type EmbraceType = 'scoop' | 'cover';
 /**
  * 陰冷擁抱手勢文字（依攻略）：上減益時看王的手勢，記住到減益結束。
- * cover＝🫳 右手心向下（撒鹽）、左手在身前；scoop＝🤌 右手心向上（義大利手勢）、左手在身後。
+ * cover＝右手心向下（撒鹽）、左手在身前；scoop＝右手心向上（義大利手勢）、左手在身後。
+ * 手勢圖：畫面上用自繪圖（render/hands.ts），文字不放 emoji（各平台顯示不一）。
  */
-export const EMBRACE_TEXT: Record<EmbraceType, { icon: string; hand: string; other: string; how: string }> = {
-  cover: { icon: '🫳', hand: '右手心向下（撒鹽）', other: '左手在身前', how: '面向場內直走' },
-  scoop: { icon: '🤌', hand: '右手心向上（義大利手勢）', other: '左手在身後', how: '面向場外，手出現後轉身往場內疾跑' },
+export const EMBRACE_TEXT: Record<EmbraceType, { hand: string; other: string; how: string }> = {
+  cover: { hand: '右手心向下（撒鹽）', other: '左手在身前', how: '面向場內直走' },
+  scoop: { hand: '右手心向上（義大利手勢）', other: '左手在身後', how: '面向場外，手出現後轉身往場內疾跑' },
 };
 export const embraceLine = (type: EmbraceType): string => {
   const T = EMBRACE_TEXT[type];
-  return `${T.icon} ${T.hand}・${T.other} → ${T.how}`;
+  return `${T.hand}・${T.other} → ${T.how}`;
 };
 export type BladeMode = 'L' | 'R' | 'B';
 export type StoredKind = 'aero' | 'death';

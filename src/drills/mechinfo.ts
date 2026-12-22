@@ -4,6 +4,7 @@
 import type { Strategy } from '../core/strategy';
 import { ZY_HOW } from './zyinfo';
 import { richText } from '../core/glossary';
+import { handSvg } from '../render/hands';
 
 export interface MechInfo {
   /** 機制效果：這招會做什麼 */
@@ -34,7 +35,7 @@ export const MECH_INFO: Record<string, MechInfo> = {
   // ── P2／P4 魔法陣 ──
   陰冷擁抱: {
     effect: '分兩次各 12 人上「暗之擁抱」減益；結束時在你的位置出現攥魂之手，朝<b>一格長的長方形</b>打出（命中：傷害降低＋5 秒死亡宣告）。剩 1 秒會被加重（移動變慢）。兩次的手勢一定相反。',
-    tell: '<b>上減益（詠唱）時</b>看王的手勢，放招時不會再擺：<br>🫳 右手心向下・左手在身前 ＝ <b>包覆</b>（手從你<b>面前</b>打）<br>🤌 右手心向上・左手在身後 ＝ <b>撈起</b>（手從你<b>背後</b>打）',
+    tell: '<b>上減益（詠唱）時</b>看王的手勢，放招時不會再擺：<br>' + handSvg('cover') + ' 右手心向下・左手在身前 ＝ <b>包覆</b>（手從你<b>面前</b>打）<br>' + handSvg('scoop') + ' 右手心向上・左手在身後 ＝ <b>撈起</b>（手從你<b>背後</b>打）',
     how: '記住自己那批的手勢，減益結束前到外周，讓長方形朝場外打。包覆 → <b>面向場內直走</b>。撈起 → 結束那一刻<b>面向場外</b>，手出現後再轉身往場內（太早轉身，手會出在移動方向）。建議開疾跑。',
   },
   齊射式波動砲: {

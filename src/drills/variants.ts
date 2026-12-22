@@ -1,12 +1,13 @@
 // 有多種樣式的機制：教學頁可以指定樣式播放（state.ts 的 variant），並顯示該樣式的預兆與應對。
 // key 是 G.pick 的名稱；value 是傳給機制的樣式。文字依 docs/cod-mechanics.md、docs/p2-strategy.md 的攻略處理。
 import { EMBRACE_TEXT } from '../game/state';
+import { handSvg } from '../render/hands';
 
 export interface VariantOpt { value: string; label: string; tell: string; how: string }
 export interface VariantGroup { key: string; label: string; opts: VariantOpt[] }
 
 const EMB = (t: 'cover' | 'scoop', label: string, how: string): VariantOpt =>
-  ({ value: t, label, tell: `${EMBRACE_TEXT[t].icon} ${EMBRACE_TEXT[t].hand}・${EMBRACE_TEXT[t].other}`, how });
+  ({ value: t, label, tell: `${handSvg(t)} ${EMBRACE_TEXT[t].hand}・${EMBRACE_TEXT[t].other}`, how });
 
 /** 練習項目 key → 可以選的樣式（可以有好幾組，例如迴旋式的旋轉方向＋跳躍波動砲的順序） */
 export const VARIANTS: Record<string, VariantGroup[]> = {

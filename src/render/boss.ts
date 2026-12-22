@@ -1,4 +1,5 @@
 // 王、暗之刃手臂、心臟與陰冷擁抱手勢、雲之魔刃標示、齊射雲、球、邪眼
+import { drawHand } from './hands';
 import { BOSS, R } from '../core/constants';
 import { fromUV, laneC } from '../core/geometry';
 import { HALF, LANES } from '../core/constants';
@@ -41,11 +42,9 @@ export function drawBoss(c: CanvasRenderingContext2D, G: GameState, cfg: Config)
 export const activePose = (G: GameState): EmbraceType | null =>
   G.poses.filter((p) => G.t >= p.from && G.t <= p.to).sort((a, b) => a.to - b.to)[0]?.type ?? null;
 
-const EMOJI_FONT = '"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif';
-
 /**
  * 陰冷擁抱手勢（依攻略，只在詠唱、上減益時擺出）：
- * 🫳 右手心向下（撒鹽），左手在身前；🤌 右手心向上（義大利手勢），左手在身後。
+ * 右手心向下（撒鹽），左手在身前；右手心向上（義大利手勢），左手在身後。手勢圖是自繪的（render/hands.ts），不用 emoji。
  * inset＝跟隨鏡頭右上角的小窗：只畫圖示，不畫手臂與說明。
  */
 export function drawPose(c: CanvasRenderingContext2D, type: EmbraceType, cfg: Config, inset = false): void {
@@ -60,13 +59,11 @@ export function drawPose(c: CanvasRenderingContext2D, type: EmbraceType, cfg: Co
     c.fillStyle = '#ffd36b'; circle(c, ex, ey, 1.2); c.fill();
     text(c, T.other.replace('在', '・'), ex + 3.6, ey, 12, '#ffd36b', 700);
   }
-  // 手勢圖示，畫在心臟上
-  c.font = `${px(inset ? 64 : 46)}px ${EMOJI_FONT}`;
-  c.textAlign = 'center'; c.textBaseline = 'middle';
-  c.fillText(T.icon, hx, hy);
+  // 手勢圖，畫在心臟上
+  drawHand(c, type, hx, hy, px(inset ? 64 : 46));
   c.restore();
   if (!inset && cfg.text) {
-    text(c, `${T.icon} ${T.hand}`, hx, hy + 4.3, 14, '#ffd36b');
+    text(c, T.hand, hx, hy + 4.3, 14, '#ffd36b');
     text(c, T.other, hx, hy + 6.6, 12, '#ffe6a3', 700);
     text(c, T.how, hx, hy + 8.6, 11.5, '#eadff9', 700);
   }

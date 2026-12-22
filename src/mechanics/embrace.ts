@@ -63,20 +63,20 @@ export function embraceCast(G: GameState, t0: number, durs: number[], opt: Embra
     at(G, apply, () => {
       members.forEach((e) => e.embs.push({ exp: E, type }));
       G.fx.push({ k: 'tether', members, until: G.t + 2 });
-      if (mine) alertMsg(G, `暗之擁抱 ${dur} 秒｜記住：${T.icon} ${T.hand} → ${T.how}`, 3);
+      if (mine) alertMsg(G, `暗之擁抱 ${dur} 秒｜記住：${T.hand} → ${T.how}`, 3);
     });
     // 該去外周時提醒手勢（王放招時不會再擺）
     at(G, E - 8, () => {
       if (!mine) return;
       alertMsg(G, `去外周！你的手勢：${embraceLine(type)}`, 3.2, true);
-      G.embHint = { ...P.spot, r: 1.4, label: `到外周・${T.icon} ${T.how}` };
+      G.embHint = { ...P.spot, r: 1.4, label: `到外周・${T.how}` };
     });
     // Bot：提前 6 秒開疾跑去外周（覆蓋其他機制的跑位）
     at(G, E - 6, () => members.forEach((e) => { if (isBot(G, e)) { e.ov = { ...e.spot, emb: E }; e.buffs.sprint = G.t + 5; } }));
     at(G, E - EMBRACE.warnAt, () => {
       if (!mine) return;
-      alertMsg(G, `攥魂之手即將出現：${T.icon} ${T.how}`, 2.2, true);
-      G.embHint = { ...P.spot, r: 1.4, label: `${T.icon} ${T.how}` };
+      alertMsg(G, `攥魂之手即將出現：${T.how}`, 2.2, true);
+      G.embHint = { ...P.spot, r: 1.4, label: T.how };
     });
     // Bot：結束前 2 秒鎖定正確面向
     at(G, E - 2, () => members.forEach((e) => { if (isBot(G, e)) e.faceLock = embraceFace(type, e); }));
@@ -118,7 +118,7 @@ export function embraceCast(G: GameState, t0: number, durs: number[], opt: Embra
         const m = my as { face: number; H: number; ed: number; outOk: boolean } | null;
         if (!m) bad(G, tag, '減益結束前已陣亡', fix());
         else {
-          good(G, tag, `手勢：${T.icon} ${T.hand}・${T.other}：手出現在你${type === 'scoop' ? '後方' : '前方'}`, fix());
+          good(G, tag, `手勢：${T.hand}・${T.other}：手出現在你${type === 'scoop' ? '後方' : '前方'}`, fix());
           if (m.ed <= EMBRACE.edgeOk) good(G, tag, `在外周處理（離場邊 ${m.ed.toFixed(1)} m）`, fix());
           else bad(G, tag, `離場邊 ${m.ed.toFixed(1)} m，沒有到外周`, fix());
           const ft = `你面向${DIRNAME(m.face)}，手朝${DIRNAME(m.H)}打`;

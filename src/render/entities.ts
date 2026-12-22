@@ -4,7 +4,10 @@ import { dirV } from '../core/geometry';
 import { HIT } from '../core/tuning';
 import type { Entity, RenderState } from '../game/state';
 import { px, text, circle, lerp, lerpAng } from './canvas';
+import { drawIconRow, drawHeadMark } from './marks';
 
+/** 頭頂標記大小（世界單位） */
+const MS = (me: boolean): number => (me ? 1.9 : 1.5);
 const has = (G: RenderState, e: Entity, k: 'sprint' | 'akb' | 'heavy'): boolean => (e.buffs[k] || 0) > G.t;
 
 export function drawEnt(c: CanvasRenderingContext2D, e: Entity, G: RenderState, alpha: number): void {
@@ -67,16 +70,22 @@ export function drawEnt(c: CanvasRenderingContext2D, e: Entity, G: RenderState, 
   if (stunned) {
     for (let i = 0; i < 3; i++) { const a = G.t * 4 + (i * 2 * Math.PI) / 3; c.fillStyle = '#ffe066'; circle(c, x + Math.cos(a) * 1.1, y - r - 0.8 + Math.sin(a) * 0.35, 0.22); c.fill(); }
   }
-  if (e.embs.length) { c.fillStyle = '#c05bff'; circle(c, x - 0.5, y - r - 0.7, 0.4); c.fill(); }
-  if ((e.flareUntil ?? 0) > G.t) { c.fillStyle = '#ff9b3d'; circle(c, x + 0.5, y - r - 0.8, 0.55); c.fill(); }
-  // P3 頭上標記
-  if (e.mark && e.mark.until > G.t) {
-    const col = { seed: '#c05bff', charge: '#ffb84a', spread: '#a46bff', dive: '#ff5d6c', impale: '#ff5d6c' }[e.mark.kind];
-    c.strokeStyle = col; c.fillStyle = col; c.lineWidth = px(2);
-    if (e.mark.kind === 'seed') { circle(c, x, y - r - 1.3, 0.55); c.fill(); }
-    else if (e.mark.kind === 'spread') { circle(c, x, y, r + 1.2); c.stroke(); }
-    else { circle(c, x, y - r - 1.3, 0.7); c.stroke(); circle(c, x, y - r - 1.3, 0.25); c.fill(); }
+  // 頭上的狀態：遊戲狀態小圖示（暗之擁抱、波動的詛咒、加重、石化）
+  const st: number[] = [];
+  if (e.embs.length) st.push(214242);
+  if (e.curse && e.curse > G.t) st.push(215284);
+  if (heavy) st.push(215002);
+  if (stone) st.push(215001);
+  const ih = me ? 1.5 : 1.15;
+  if (st.length && !e.dead) drawIconRow(c, st, x, y - r - 0.35, ih);
+  // 頭頂點名標記（自繪）：火光、種子彈、凝聚式、分散式、潛地式、磔殺
+  const mk = (e.flareUntil ?? 0) > G.t ? 'flare' : e.mark && e.mark.until > G.t ? e.mark.kind : null;
+  if (mk && !e.dead) {
+    if (mk === 'spread') { c.strokeStyle = '#a46bff'; c.lineWidth = px(2); circle(c, x, y, r + 1.2); c.stroke(); }
+    drawHeadMark(c, mk, x, y - r - 0.5 - (st.length ? ih + 0.2 : 0) - MS(me) / 2, MS(me), G.t);
   }
+  // 頭上圖示與標記占用的高度（自己的文字往上讓）
+  const stack = (st.length && !e.dead ? ih + 0.2 : 0) + (mk && !e.dead ? MS(me) + 0.2 : 0);
   if (e.curse && e.curse > G.t) { c.fillStyle = '#7a2a9c'; c.beginPath(); c.moveTo(x, y); c.arc(x, y, r + 0.8, e.face - Math.PI / 2 - 0.26, e.face - Math.PI / 2 + 0.26); c.closePath(); c.fill(); }
   if (G.extra.holy && e.role[0] === 'H') { c.strokeStyle = '#f2c94c'; c.lineWidth = px(2); circle(c, x, y, r + 0.9); c.stroke(); }
   if (G.extra.beam && Object.values(G.extra.beam).includes(e) && G.cast && G.cast.name === '連射式波動砲') {
@@ -87,9 +96,9 @@ export function drawEnt(c: CanvasRenderingContext2D, e: Entity, G: RenderState, 
   if (me) {
     // 自己的暗之擁抱倒數顯示在頭上
     const emb = e.embs.slice().sort((a, b) => a.exp - b.exp)[0];
-    if (emb && emb.exp - G.t <= 10) text(c, (emb.exp - G.t).toFixed(1), x, y - 3.9, 13, emb.exp - G.t <= 5 ? '#ff9aa4' : '#e2c6ff');
-    if (e.curse && e.curse - G.t <= 10 && e.curse > G.t) text(c, `詛 ${(e.curse - G.t).toFixed(1)}`, x, y - 3.9, 13, e.curse - G.t <= 3 ? '#ff9aa4' : '#e2c6ff');
-    text(c, stone ? '石化' : '你', x, y - 2.5, 13, stone ? '#cfcfcf' : '#fff');
+    if (emb && emb.exp - G.t <= 10) text(c, (emb.exp - G.t).toFixed(1), x, y - 3.9 - stack, 13, emb.exp - G.t <= 5 ? '#ff9aa4' : '#e2c6ff');
+    if (e.curse && e.curse - G.t <= 10 && e.curse > G.t) text(c, `詛 ${(e.curse - G.t).toFixed(1)}`, x, y - 3.9 - stack, 13, e.curse - G.t <= 3 ? '#ff9aa4' : '#e2c6ff');
+    text(c, stone ? '石化' : '你', x, y - 2.5 - stack, 13, stone ? '#cfcfcf' : '#fff');
   }
   c.restore();
 }
