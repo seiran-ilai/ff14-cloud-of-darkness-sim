@@ -90,7 +90,9 @@ export function p3Seg(G: GameState, t0: number): number {
   const k = wEnd + 3;
   diveS(G, k);
   // 三重暗之戰技等潛地式被點的人跑完一圈、25 秒的詛咒放完才開始（內場要躲單手球、外場要站位）
-  tripleS(G, k + 19, true);
+  // 躲完回座位：內場躲單手球時換到別的格子，不搬回來的話，下一個恐懼之雲要從亂掉的格子出發，
+  // 一整角的人要排隊穿過交叉格，常常來不及到位
+  allSettle(G, tripleS(G, k + 19, true) + 0.3);
   const l = k + 32;
   fearS(G, l);
   const m = l + 9;
