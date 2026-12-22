@@ -211,6 +211,35 @@ export function searchGlossary(q: string, cat?: TermCat | 'all'): Gloss[] {
 /** 說明文字：俗稱標註（names.ts annotate）＋名詞標示，同一段只標第一次 */
 export const richText = (html: string): string => markTerms(annotate(html));
 
+const BLOCK_TAG = /^<(p|ol|ul|li|div|dl|dt|dd|details|summary|h[1-6]|table|section|hr|br)\b/i;
+const VOID_TAG = /^<(br|hr|img|input|wbr)\b/i;
+
+/**
+ * 說明卡（.btext 是直向 flex、.flow li 是兩欄格線）：先把「沒包在段落裡的文字」和流程項目的內容各包一層 span，
+ * 再加名詞標示；不然每個標示和文字片段都會被排成獨立一行，流程項目多出的那塊還會塞進編號欄。
+ */
+export function wrapLoose(html: string): string {
+  const flow = html.replace(/<ol class="flow">([\s\S]*?)<\/ol>/g, (_, inner: string) =>
+    `<ol class="flow">${inner.replace(/<li>/g, '<li><span>').replace(/<\/li>/g, '</span></li>')}</ol>`);
+  let out = '', buf = '', depth = 0, inBuf = false;
+  const flush = (): void => { if (buf.trim()) out += `<span class="bline">${buf}</span>`; else out += buf; buf = ''; };
+  for (const tok of flow.split(/(<[^>]+>)/)) {
+    if (!tok) continue;
+    const isTag = tok.startsWith('<'), close = tok.startsWith('</'), isVoid = isTag && (VOID_TAG.test(tok) || tok.endsWith('/>'));
+    if (depth === 0 && !close) {
+      if (isTag && BLOCK_TAG.test(tok)) { flush(); inBuf = false; out += tok; if (!isVoid) depth++; continue; }
+      inBuf = true;
+    }
+    if (isTag && !isVoid) depth += close ? -1 : 1;
+    if (inBuf) buf += tok; else out += tok;
+  }
+  flush();
+  return out;
+}
+
+/** 說明卡用：包好再標示 */
+export const richBlock = (html: string): string => richText(wrapLoose(html));
+
 /** 文字裡第一個出現的招式（王／小王招式、狀態）：時間軸列表的分類徽章用 */
 export function glossIn(text: string): Gloss | undefined {
   for (const m of text.matchAll(SURFACE_RE)) {

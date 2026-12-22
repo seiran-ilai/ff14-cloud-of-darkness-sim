@@ -11,7 +11,7 @@ import { getDrill } from './drills';
 import { keyFor, strategyFromUrl, STRATEGIES, STRATEGY_NAME, type Strategy } from './core/strategy';
 import { setStrategy } from './core/config';
 import { footerHtml } from './ui/sources';
-import { richText } from './core/glossary';
+import { richText, richBlock } from './core/glossary';
 import { singles } from './drills/singles';
 import { p3singles } from './drills/p3singles';
 import { mechInfoHtml, setInfoStrategy } from './drills/mechinfo';
@@ -148,7 +148,7 @@ function sectionHtml(k: string): string {
         </div>
       </div>
       <div class="gtext">
-        ${D.brief ? `<div class="btext open">${richText(D.brief)}</div>` : ''}
+        ${D.brief ? `<div class="btext open">${richBlock(D.brief)}</div>` : ''}
         ${info.length ? `<div class="mihead"><span>機制說明（效果 → 預兆 → 應對）</span></div><div class="milist">${info.map((n) => mechCard(n, k)).join('')}</div>` : ''}
       </div>
     </div></section>`;
