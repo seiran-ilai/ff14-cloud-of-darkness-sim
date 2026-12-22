@@ -1,21 +1,31 @@
 // イディル改固定種子對照：子言版共用的程式（p3plan、p2nav、p2state、mechanics/p2）改動後，イディル改的結果要和基準完全相同。
 // 基準檔 tests/fixtures/idyll-baseline.json 由 zy-strategy 分支（23d9f08，加入子言版之後、這輪修改之前）產生；
 // p4-volley 分支刻意改了「接暗之刃的齊射式」站位（全員擠到最靠中央的安全格排一直線）後重產，只有 run:cont:p1 #10 的最後位置不同。
+// p3-bots 分支修 P3 一整角 Bot 一起失誤（刷新格子跨到別角、種子彈後的客人沒人搬、換格每步等滿 0.7 秒）後重產，P3 的局從華容道開始位置都不同，成敗不變；同時指紋加上中途兩個時間點的位置。
 // 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { CATALOG } from '../src/drills/catalog';
-import { runDemo, seatOf } from './helpers';
+import { DT, makeSession, seatOf } from './helpers';
 
 const FILE = fileURLToPath(new URL('./fixtures/idyll-baseline.json', import.meta.url));
 
-/** 一局的指紋：成功與否、失誤、Bot 失誤數、結束時間、所有人最後的位置 */
+/** 一局的指紋：成功與否、失誤、Bot 失誤數、結束時間、所有人最後的位置，
+ *  再加上全程 1/3、2/3 處（取整秒）所有人的位置：只看最後位置的話，中段（華容道、回到鑽石場地）的改變常常看不出來 */
 function fingerprint(key: string, i: number, seed: number): string {
   const { al, role } = seatOf(i);
-  const r = runDemo(key, al, role, seed);
-  const pos = r.G.ents.map((e) => `${e.x.toFixed(3)},${e.y.toFixed(3)}${e.dead ? 'x' : ''}`).join(' ');
-  return `${r.ok ? 'ok' : 'ng'}|${r.fails.join('/')}|bot${r.botFails.length}|t${r.t.toFixed(3)}|${pos}`;
+  const s = makeSession(key, al, role);
+  const G = s.newGame(true, seed);
+  const posOf = (): string => G.ents.map((e) => `${e.x.toFixed(3)},${e.y.toFixed(3)}${e.dead ? 'x' : ''}`).join(' ');
+  // 每秒記一次位置（單項練習只有 20 秒上下），跑完再挑中途的兩個
+  const snaps: string[] = [];
+  for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) {
+    s.step(DT);
+    if (G.t >= snaps.length + 1) snaps.push(posOf());
+  }
+  const mid = [1, 2].map((q) => Math.floor((snaps.length * q) / 3)).filter((k) => k > 0).map((k) => `@${k}s ${snaps[k - 1]}`);
+  return [`${G.result?.ok ? 'ok' : 'ng'}`, G.fails.join('/'), `bot${G.botFails.length}`, `t${G.t.toFixed(3)}`, posOf(), ...mid].join('|');
 }
 
 const CASES: [string, number, number][] = [
