@@ -88,7 +88,8 @@ export function tl2Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   (k1 === 'aero' ? aero : death)(G, t0 + 19.5, 5);
   enhance(G, t0 + 29.2, k2);
   beam(G, t0 + 32);
-  volley(G, t0 + 66.3);
+  // 接暗之刃：最後全員擠到最靠中央的安全格排一直線（不要散到菱形尖端，暗之刃往哪邊都走得到）
+  volley(G, t0 + 66.3, { stack: true });
   // 攻略：約第 3 發時開始詠唱暗之刃（t0+7.5）
   bladeRelease(G, t0 + 75, m, k2);
   flare(G, t0 + 87);
