@@ -28,10 +28,12 @@ describe('イディル改固定種子結果與基準相同', () => {
   it(`${CASES.length} 局`, () => {
     const got: Record<string, string> = {};
     CASES.forEach(([key, i, seed]) => { got[`${key.slice(0, 40)} #${i} seed=${seed}`] = fingerprint(key, i, seed); });
-    if (process.env.UPDATE_BASELINE || !existsSync(FILE)) {
+    // 只有明確要求（UPDATE_BASELINE=1）才重寫基準檔；平時基準檔不見了就判失敗，免得悄悄產生新基準
+    if (process.env.UPDATE_BASELINE === '1') {
       writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n');
       return;
     }
+    expect(existsSync(FILE), `找不到基準檔 ${FILE}；要重建請用 UPDATE_BASELINE=1 執行`).toBe(true);
     const base = JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, string>;
     expect(Object.keys(got)).toEqual(Object.keys(base));
     const diff = Object.keys(base).filter((k) => base[k] !== got[k]).map((k) => `${k}\n  基準：${base[k].slice(0, 160)}\n  現在：${got[k].slice(0, 160)}`);
