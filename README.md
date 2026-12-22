@@ -62,7 +62,7 @@ tests/
 
 ## 截圖／除錯網址參數（只在 `npm run dev`）
 
-`/?drill=tl1&seed=7&t=40&auto=1&cam=follow` 會用示範模式直接快轉到 40 秒並停住。
+`/?drill=tl1&seed=7&t=40&auto=1&cam=follow` 會用示範模式直接快轉到 40 秒並停住；加 `&gloss=關鍵字` 會打開圖鑑並搜尋。
 `drill` 可用 `tl1`、`tl2`、`embrace`、`volley`、`death`、`aero`、`blade`、`flareholy`、`petrify`、`beam`，以及 P3 華容道的 `p2open`、`p2grid`（程式裡沿用 p2 命名），P1 開場是 `opener`。
 
 ## 打法

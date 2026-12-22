@@ -1,5 +1,6 @@
 // 開發模式除錯介面：window.__sim（API 與 legacy 相同，方便在 console 操作）
 import { BOSS, partyOf, roleType } from './core/constants';
+import { openGlossary } from './ui/glossary';
 import { toUV, laneOf } from './core/geometry';
 import { FLARE_SPOT, HOLY_SPOT, POCKET, beamDir } from './core/positions';
 import { DRILLS } from './drills';
@@ -46,4 +47,11 @@ function freezeFromUrl(session: Session): void {
   session.frozen = true;
   session.alpha = 1;
   document.getElementById('ov')!.hidden = (G.state as string) !== 'end';
+  // &gloss=關鍵字：打開圖鑑並搜尋（截圖用）
+  if (q.has('gloss')) {
+    openGlossary();
+    const inp = document.getElementById('glossQ') as HTMLInputElement;
+    inp.value = q.get('gloss')!;
+    inp.dispatchEvent(new Event('input'));
+  }
 }
