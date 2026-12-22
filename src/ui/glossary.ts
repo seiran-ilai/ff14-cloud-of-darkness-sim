@@ -8,6 +8,10 @@ import { CAT_NAME, GLOSSARY, glossById, iconSrc, richText, searchGlossary, type 
 import { getInfoStrategy, mechInfo } from '../drills/mechinfo';
 import { STRATEGY_NAME } from '../core/strategy';
 
+/** 快捷鍵「/」暫停的條件（模擬器：設定視窗開著或正在改鍵）；教學頁沒有設定視窗，不設 */
+let keyGuard: () => boolean = () => false;
+export function setGlossaryKeyGuard(fn: () => boolean): void { keyGuard = fn; }
+
 const FILTERS: (TermCat | 'all')[] = ['all', 'boss', 'add', 'status', 'skill', 'pos'];
 let cat: TermCat | 'all' = 'all';
 let onOpen: (() => void) | null = null;
@@ -169,7 +173,7 @@ export function initGlossary(opts: { opened?: () => void } = {}): void {
     const typing = !!t?.closest?.('input,textarea,select,[contenteditable="true"]');
     if (e.key === 'Escape' && isGlossaryOpen()) { e.preventDefault(); e.stopImmediatePropagation(); closeGlossary(); return; }
     if (e.key === 'Enter' && t?.classList?.contains('tm')) { openGlossary(t.dataset.t); return; }
-    if (e.key === '/' && !typing && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); if (isGlossaryOpen()) closeGlossary(); else openGlossary(); }
+    if (e.key === '/' && !typing && !keyGuard() && !e.ctrlKey && !e.metaKey && !e.altKey) { e.preventDefault(); e.stopImmediatePropagation(); if (isGlossaryOpen()) closeGlossary(); else openGlossary(); }
   }, true);
 }
 

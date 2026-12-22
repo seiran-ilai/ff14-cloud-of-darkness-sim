@@ -162,4 +162,12 @@ describe('UI 冒煙測試', () => {
     expect(gl.hidden).toBe(true);
     expect(document.getElementById('ov')!.querySelector('h2')?.textContent).not.toBe('暫停');
   });
+
+  it('圖鑑：設定視窗開著或正在改鍵時，/ 不開圖鑑', () => {
+    const modal = document.getElementById('modal')!, gl = (): HTMLElement | null => document.getElementById('gloss');
+    modal.hidden = false;
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true }));
+    expect(gl()?.hidden ?? true).toBe(true);
+    modal.hidden = true;
+  });
 });

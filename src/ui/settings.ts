@@ -21,6 +21,9 @@ export function applyBig(cfg: Config): void {
 let capturing = -1;
 
 /** 設定或操作說明開著：遊戲暫停推進 */
+/** 「設定與按鍵」正在等使用者按新按鍵 */
+export const isCapturingKey = (): boolean => capturing >= 0;
+
 export const isSettingsOpen = (): boolean => !$('modal').hidden || !$('help').hidden;
 
 function onoff(cfg: Config, el: HTMLElement, key: 'auto' | 'hint' | 'text' | 'tele' | 'cdReset' | 'sound'): void {

@@ -16,13 +16,13 @@ import { renderBar, bindBar } from './ui/actionbar';
 import { renderBrief } from './ui/brief';
 import { renderOverlay } from './ui/overlay';
 import { renderTop, renderStats, bindDrillPicker } from './ui/topbar';
-import { bindSettings, isSettingsOpen, applyBig } from './ui/settings';
+import { bindSettings, isSettingsOpen, isCapturingKey, applyBig } from './ui/settings';
 import { replayActive, replayFrame, stopReplay } from './ui/replay';
 import { unlockAudio, play } from './ui/sound';
 import { bindKeyboard } from './input/keyboard';
 import { bindMouse } from './input/mouse';
 import { bindMobile, updTipCard } from './ui/mobile';
-import { initGlossary, isGlossaryOpen, openGlossary } from './ui/glossary';
+import { initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from './ui/glossary';
 import { applyVersion } from './core/version';
 
 const cfg = loadConfig();
@@ -45,6 +45,7 @@ $('toggleSides').onclick = (e) => { cfg.hideSides = !cfg.hideSides; saveConfig(c
 bindKeyboard(session);
 // 圖鑑：快捷鍵 /、上方「圖鑑」按鈕、說明文字裡的標示名詞；打開時遊戲暫停推進
 initGlossary();
+setGlossaryKeyGuard(() => isSettingsOpen() || isCapturingKey());
 applyVersion();
 $('openGloss').onclick = (e) => { (e.target as HTMLElement).blur(); openGlossary(); };
 bindMouse(view.cv, input);
