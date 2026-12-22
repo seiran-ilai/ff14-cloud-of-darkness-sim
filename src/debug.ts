@@ -5,7 +5,7 @@ import { toUV, laneOf } from './core/geometry';
 import { FLARE_SPOT, HOLY_SPOT, POCKET, beamDir } from './core/positions';
 import { DRILLS } from './drills';
 import { keyFor, strategyFromUrl, strategyOfKey } from './core/strategy';
-import { setInfoStrategy } from './drills/mechinfo';
+import { renderStrategy } from './ui/strategy';
 import { inLanes } from './mechanics/volley';
 import type { Session } from './game/session';
 import type { Vec } from './core/constants';
@@ -35,7 +35,7 @@ function freezeFromUrl(session: Session): void {
   if (!q.has('t')) return;
   const cfg = session.cfg;
   // 打法：&strategy=zy 或 drill 直接寫 zy: 前綴
-  if (q.get('drill')) { const st = strategyFromUrl(location.search); cfg.drill = st ? keyFor(st, q.get('drill')!) : q.get('drill')!; cfg.strategy = strategyOfKey(cfg.drill); setInfoStrategy(cfg.strategy); }
+  if (q.get('drill')) { const st = strategyFromUrl(location.search); cfg.drill = st ? keyFor(st, q.get('drill')!) : q.get('drill')!; cfg.strategy = strategyOfKey(cfg.drill); renderStrategy(session); }
   if (q.get('cam')) cfg.cam = q.get('cam') as typeof cfg.cam;
   if (q.get('al')) cfg.al = q.get('al') as typeof cfg.al;
   if (q.get('role')) cfg.role = q.get('role') as typeof cfg.role;
