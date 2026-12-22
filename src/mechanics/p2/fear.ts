@@ -15,7 +15,7 @@ import { hitRing, hitLine } from '../../core/hit';
 import { at, setCast, alertMsg, say, seqAdd, variant, type Entity, type Fix, type GameState } from '../../game/state';
 import { good } from '../../game/results';
 import { isBot } from '../../game/bots';
-import { cornerMembers, zoneCells, rearrange, cellSafePoint } from '../../game/p3plan';
+import { cornerMembers, curCorner, zoneCells, rearrange, cellSafePoint } from '../../game/p3plan';
 import { failE, busy, allSettle, SIDES, outers, BOSS3, ringWalk, outerGo } from './common';
 
 export type FearKind = 'ring' | 'cross';
@@ -92,19 +92,23 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
     const spot = (c: Cell): Vec | null => cellSafePoint(c, (p) => hitBy(kind, p, HIT + 0.2));
     const safeCell = (c: Cell): boolean => !!spot(c);
     for (let k = 0; k < 4; k++) {
+      // 站在這個角落、座位在別角落的人（例如種子彈補位到隔壁角、還沒回去）：座位那一角搬不到他，
+      // 這一角要把他一起搬到安全格，不然他占著的格子會讓整角排不出來
+      const members = cornerMembers(G, k);
+      const guests = G.ents.filter((e) => !e.dead && isBot(G, e) && zoneE(e) === 'in' && cellUnder(e) && curCorner(e) === k && !members.includes(e));
       // Bot：任何有安全站點的格子都行（用最少步數），到了再站到格子裡的安全點；玩家的建議格用最短路徑分配
       // 打法指定了每個人的格子（而且都安全）：照指定換格；否則任何安全格都行
       const fixed = opts.inner ? new Map(cornerMembers(G, k).map((e) => [e, opts.inner!(e, kind) ?? cellUnder(homeE(e))!] as [Entity, Cell])) : null;
       // 指定格被同角落的別人佔著（例如刷新、躲戰技後站亂了）時來不及互換，改成任何安全格
       const taken = (e: Entity, c: Cell): boolean => cornerMembers(G, k).some((o) => o !== e && cellUnder(o) === c);
       // 指定格不在這個角落（被荊棘隔在別的角落的人）也改成任何安全格
-      const useFixed = !!fixed && [...fixed.values()].every((c) => c && safeCell(c) && cornerOfCell(c) === k) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size
+      const useFixed = !!fixed && !guests.length && [...fixed.values()].every((c) => c && safeCell(c) && cornerOfCell(c) === k) && new Set([...fixed.values()].map((c) => c.idx)).size === fixed.size
         && [...fixed].every(([e, c]) => cellUnder(e) === c || !taken(e, c));
       const goals = useFixed ? fixed! : assignSafe(G, k, safeCell);
-      rearrange(G, k, useFixed ? fixed! : (_e, c) => safeCell(c), G.t, tR - 0.2, () => cornerMembers(G, k).forEach((e) => {
-        const c = cellUnder(e), p = c && spot(c);
-        if (p && isBot(G, e)) e.mt = p;
-      }));
+      rearrange(G, k, useFixed ? fixed! : (_e, c) => safeCell(c), G.t, tR - 0.2, () => [...cornerMembers(G, k), ...guests].forEach((e) => {
+        const c = cellUnder(e), p = c && cornerOfCell(c) === k && spot(c);
+        if (p && isBot(G, e) && !e.dead) e.mt = p;
+      }), undefined, guests);
       const mine = goals.get(G.player), mp = mine && spot(mine);
       if (mp && G.cfg.hint && !G.auto) G.hints = [{ ...mp, r: 0.8, label: kind === 'cross' ? '格子外半邊' : '格子靠王那一半' }];
     }

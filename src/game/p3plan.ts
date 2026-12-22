@@ -105,6 +105,7 @@ export function rearrange(G: GameState, k: number, goals: Map<Entity, Cell> | ((
         }
       }
     }
+    const movers: { e: Entity; to: number }[] = [];
     if (found) {
       // 回推整條路，從頭取「互不影響」的幾步同時走：每人一步、不走進這一輪別人剛離開的格子
       const moves: { who: number; to: number; from: number }[] = [];
@@ -121,9 +122,15 @@ export function rearrange(G: GameState, k: number, goals: Map<Entity, Cell> | ((
         const e = bots[m.who];
         e.buffs.sprint = Math.max(e.buffs.sprint ?? 0, G.t + 2);
         p2Goto(G, e, center(CELLS[m.to]));
+        movers.push({ e, to: m.to });
       }
     }
-    at(G, G.t + P3.stepDt, tick);
+    // 這一步的人都完全走進新格子就馬上排下一步（不必等滿 stepDt）：
+    // 一整角要排隊穿過交叉格時，每步都等滿會差半秒來不及（例如三重暗之戰技兩擊之間只有 3 秒）
+    const tNext = G.t + P3.stepDt;
+    const arrived = (): boolean => movers.length > 0 && movers.every(({ e, to }) => e.dead || cellsTouching(e).every((c) => c.idx === to));
+    const wait = (): void => { if (G.t >= tNext - 1e-6 || arrived()) tick(); else at(G, Math.min(tNext, G.t + 0.1), wait); };
+    at(G, G.t + 0.3, wait);
   };
   at(G, t0, tick);
 }
@@ -209,7 +216,9 @@ function returnGuests(G: GameState, guests: Map<Entity, Cell>, until: number): v
   const g = [...guests.keys()];
   const want = (e: Entity, c: Cell): boolean => guests.has(e) || !path.has(c.idx);
   let left = 4;
-  const go = (): void => { if (--left > 0) return; guests.forEach((to, e) => { if (isBot(G, e) && !e.dead) { e.buffs.sprint = G.t + 3; p2Goto(G, e, center(to)); } }); };
+  // 下一個機制已經開始（例如種子彈接恐懼之雲）就不送了：那時各角落的規劃已經換成躲招，客人照躲招的規劃走
+  const b0 = s.busyUntil;
+  const go = (): void => { if (--left > 0 || s.busyUntil > b0) return; guests.forEach((to, e) => { if (isBot(G, e) && !e.dead) { e.buffs.sprint = G.t + 3; p2Goto(G, e, center(to)); } }); };
   for (let k = 0; k < 4; k++) rearrange(G, k, want, G.t, until, go, undefined, g.filter((e) => curCorner(e) === k));
   // 有角落一直排不好就時間到了也先走
   at(G, Math.min(until, G.t + 3), () => { if (left > 0) { left = 1; go(); } });
