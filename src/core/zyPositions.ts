@@ -86,9 +86,9 @@ export const ZY_LOOP: [number, number][] = (() => {
   return a;
 })();
 const CORNER_IDX = [0, 5, 15, 10];
-/** 換位後內場站位（潛地式的預站位）：T 站角落格逆時針側的路口格、H 站縱向凸出格、D 站橫向凸出格 */
+/** 換位後內場站位（潛地式的預站位）：T 站角落格逆時針側的直條格、H 站橫向凸出格、D 站縱向凸出格 */
 const ARM: Record<number, { H: [number, number]; D: [number, number] }> = {
-  0: { H: [1, 0], D: [0, 1] }, 1: { H: [6, 0], D: [7, 1] }, 2: { H: [1, 7], D: [0, 6] }, 3: { H: [6, 7], D: [7, 6] },
+  0: { H: [0, 1], D: [1, 0] }, 1: { H: [7, 1], D: [6, 0] }, 2: { H: [0, 6], D: [1, 7] }, 3: { H: [7, 6], D: [6, 7] },
 };
 export function zySwapInCell(corner: number, type: 'T' | 'H' | 'D'): Cell {
   const c: [number, number] = type === 'T' ? ZY_LOOP[(CORNER_IDX[corner] + 19) % 20] : ARM[corner][type];

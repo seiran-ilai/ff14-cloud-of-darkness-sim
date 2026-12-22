@@ -133,8 +133,8 @@ export interface DiveOpts {
   fill?: (tg: Entity, k: number, members: Entity[]) => { who: Entity; to: Cell } | null;
   tip?: string;
 }
-/** 預站位：已經在那格站超過幾秒的人先換一格再回來 */
-const DIVE_HOP = 8;
+/** 預站位：已經在那格站超過幾秒的人先換一格再回來（子言版 D 的預站位就是自己的待機格，從前一招就站著，門檻放低） */
+const DIVE_HOP = 3;
 /** 被點的人離角落格中心多遠後補位的人才出發（追擊落在 lag 秒前的位置：約 1 秒的跑速＋圓形半徑） */
 const FILL_CLEAR = 7.5;
 
@@ -162,11 +162,14 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
       tg.mark = { kind: 'dive', until: end };
       if (opts.pre) {
         const goals = new Map<Entity, Cell>(m.map((e) => [e, opts.pre!(e, k)]));
-        // 已經站在預站位、而且站了一陣子的人先換一格再回來（之後要一路站到潛地式後的三重暗之戰技，否則中途會被迫刷新）
+        // 已經站在預站位、而且站了一陣子的人：其他人先就位，他再換一格再回來（之後要一路站到潛地式後的三重暗之戰技，否則中途會被迫刷新）。
+        // 先就位再換格：換格時其他人不動（當障礙物），不會把整角的人打亂
         const s = G.p2!, hop = new Map<Entity, number>();
         m.forEach((e) => { const c = cellUnder(e); if (c && c === goals.get(e) && s.cells[c.idx].stand >= DIVE_HOP) hop.set(e, c.idx); });
-        if (hop.size) rearrange(G, k, (e, c) => !hop.has(e) || c.idx !== hop.get(e), G.t, G.t + 2.5, () => rearrange(G, k, goals, G.t, tS));
-        else rearrange(G, k, goals, G.t, tS);
+        const still = new Set(m.filter((e) => !hop.has(e)));
+        if (hop.size) {
+          rearrange(G, k, goals, G.t, tS, () => rearrange(G, k, (e, c) => !hop.has(e) || c.idx !== hop.get(e), G.t, Math.min(G.t + 2.5, tS), () => rearrange(G, k, goals, G.t, tS), still));
+        } else rearrange(G, k, goals, G.t, tS);
         const P = G.player;
         if (G.cfg.hint && !G.auto && goals.has(P)) G.hints = [{ ...center(goals.get(P)!), r: 1.2, label: P === tg ? '詠唱結束就順時針跑' : '潛地式預站位' }];
         continue;
