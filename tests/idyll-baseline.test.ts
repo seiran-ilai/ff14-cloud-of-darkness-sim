@@ -1,0 +1,40 @@
+// イディル改固定種子對照：子言版共用的程式（p3plan、p2nav、p2state、mechanics/p2）改動後，イディル改的結果要和基準完全相同。
+// 基準檔 tests/fixtures/idyll-baseline.json 由 zy-strategy 分支（23d9f08，加入子言版之後、這輪修改之前）產生。
+// 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
+import { describe, it, expect } from 'vitest';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { CATALOG } from '../src/drills/catalog';
+import { runDemo, seatOf } from './helpers';
+
+const FILE = fileURLToPath(new URL('./fixtures/idyll-baseline.json', import.meta.url));
+
+/** 一局的指紋：成功與否、失誤、Bot 失誤數、結束時間、所有人最後的位置 */
+function fingerprint(key: string, i: number, seed: number): string {
+  const { al, role } = seatOf(i);
+  const r = runDemo(key, al, role, seed);
+  const pos = r.G.ents.map((e) => `${e.x.toFixed(3)},${e.y.toFixed(3)}${e.dead ? 'x' : ''}`).join(' ');
+  return `${r.ok ? 'ok' : 'ng'}|${r.fails.join('/')}|bot${r.botFails.length}|t${r.t.toFixed(3)}|${pos}`;
+}
+
+const CASES: [string, number, number][] = [
+  ...[0, 1, 2].map((k): [string, number, number] => ['run:cont:p1', k * 5, 2000 + k * 104729]),
+  ...[0, 1, 2, 3].map((k): [string, number, number] => ['run:one:p3', k * 7 + 1, 2000 + k * 104729]),
+  ...CATALOG.filter((m) => m.phase === 'p3').map((m, k): [string, number, number] => [m.id, k * 5 + 2, 3000 + k * 7919]),
+  [`rand:r:5:${CATALOG.map((m) => m.id).join(',')}`, 3, 424242],
+];
+
+describe('イディル改固定種子結果與基準相同', () => {
+  it(`${CASES.length} 局`, () => {
+    const got: Record<string, string> = {};
+    CASES.forEach(([key, i, seed]) => { got[`${key.slice(0, 40)} #${i} seed=${seed}`] = fingerprint(key, i, seed); });
+    if (process.env.UPDATE_BASELINE || !existsSync(FILE)) {
+      writeFileSync(FILE, JSON.stringify(got, null, 1) + '\n');
+      return;
+    }
+    const base = JSON.parse(readFileSync(FILE, 'utf8')) as Record<string, string>;
+    expect(Object.keys(got)).toEqual(Object.keys(base));
+    const diff = Object.keys(base).filter((k) => base[k] !== got[k]).map((k) => `${k}\n  基準：${base[k].slice(0, 160)}\n  現在：${got[k].slice(0, 160)}`);
+    expect(diff).toEqual([]);
+  });
+});

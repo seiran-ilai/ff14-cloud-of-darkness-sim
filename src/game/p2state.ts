@@ -72,6 +72,16 @@ export function createP2(): P2State {
 export const cellGone = (s: P2State, c: Cell): boolean => s.cells[c.idx].goneUntil !== null;
 /** 格子被荊棘佔用 */
 export const cellThorn = (s: P2State, c: Cell): boolean => s.thorns.some((t) => t.cell === c.idx);
+
+/** 正在走進（或站在）荊棘格的人：荊棘格後面那一格（路徑上的下一格）；沒有就是 undefined */
+export function thornExit(s: P2State, e: Entity): number | undefined {
+  const n = e.nav;
+  if (!n) return undefined;
+  const th = n.next ?? cellUnder(e)?.idx;
+  if (th === undefined || !cellThorn(s, CELLS[th])) return undefined;
+  const i = n.path.indexOf(th);
+  return i >= 0 ? n.path[i + 1] : undefined;
+}
 /** 荊棘偏離格子中央多少以上，另一側才留得出走道 */
 const LANE_MIN_OFF = 1.2;
 /** 走道離格子中央多遠（離格子邊 0.6 m，判定圈不會碰到格子外） */
@@ -130,7 +140,8 @@ export function updateGrid(G: GameState, dt: number): void {
   // 預約：預約者的中心已經進到格子裡（之後由「站在上面」接手），或已經不需要，就取消
   s.reserve.forEach((k, idx) => {
     const e = G.ents[k];
-    if (e.dead || cellUnder(e)?.idx === idx || e.nav?.next !== idx) s.reserve.delete(idx);
+    // 穿過荊棘格的人連荊棘格後面那一格一起預約（p2nav.ts），走出荊棘格前都保留，避免停在荊棘格裡
+    if (e.dead || cellUnder(e)?.idx === idx || (e.nav?.next !== idx && thornExit(s, e) !== idx)) s.reserve.delete(idx);
   });
 }
 

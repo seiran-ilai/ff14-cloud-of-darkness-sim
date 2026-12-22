@@ -81,6 +81,8 @@ export function navTarget(G: GameState, e: Entity, tg: Vec): Vec {
   if (canEnter(G, e, next, next.idx === nav.goal, nav.path.slice(2))) {
     nav.next = next.idx;
     G.p2!.reserve.set(next.idx, entIndex(G, e));
+    // 走進荊棘格：下一格（rest[0]）一起預約，免得穿過去時被別人占走、停在荊棘格裡超過 crowdGone 掉下去
+    if (cellThorn(G.p2!, next) && nav.path.length > 2) G.p2!.reserve.set(nav.path[2], entIndex(G, e));
     return pt(next);
   }
   return c;
