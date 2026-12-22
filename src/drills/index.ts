@@ -23,6 +23,7 @@ export function makeWeakDrill(keys: string[]): Drill {
     name: '弱點練習',
     sub: list.map((k) => singles[k].name).join('・'),
     brief: '把最常失誤的機制串在一起練。' + flowHtml(list.map((k) => singles[k].name)),
+    card: { lead: '把最常失誤的機制串在一起練。', flow: list.map((k) => singles[k].name) },
     info: [...new Set(list.flatMap((k) => singles[k].info ?? []))],
     setup(G) {
       G.tl = list.length > 1;

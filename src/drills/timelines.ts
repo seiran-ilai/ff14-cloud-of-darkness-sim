@@ -1,6 +1,6 @@
 // P1 開場與魔法陣階段的兩種時間軸（P2 第一次、P4 第二次魔法陣用另一套；docs 第 1、2、4 節）。各機制起點秒數為估計。
 // 每段都是 seg(G, t0) → 結束時間，可以單獨練，也可以串成連續模式（drills/run.ts）。
-import type { BladeMode, Drill, GameState, StoredKind } from '../game/state';
+import type { BladeMode, BriefCard, Drill, GameState, StoredKind } from '../game/state';
 import { seqAdd, setCast, alertMsg } from '../game/state';
 import { embraceCast } from '../mechanics/embrace';
 import { volley } from '../mechanics/volley';
@@ -103,11 +103,46 @@ export const TL1_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '�
 export const TL2_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '超勁風／極死', '附魔超勁風／附魔極死', '連射式波動砲', '齊射式波動砲', '暗之刃＋存的超勁風／極死', '火光'])
   + '<p class="bnote">陰冷擁抱的減益 51／107 與 50／57 秒。</p>';
 
+/** 說明卡（ui/briefcard.ts）：P1 開場、時間軸 1、時間軸 2、P2／P4 魔法陣階段 */
+const EMBRACE_TODO = '陰冷擁抱的減益會穿插在其他機制之間結束，先記住自己那批的手勢。';
+const TL1_MORE = '時間軸 1 的陰冷擁抱減益是 40／56／99／111 秒。';
+const TL2_MORE = '時間軸 2 的陰冷擁抱減益是 51／107 與 50／57 秒。';
+export const OPENER_CARD: BriefCard = {
+  lead: '場地是大圓形。王連放 3 次暗之刃，接著暗之大氾濫把場地變成鑽石形魔法陣。',
+  todo: { all: ['單手舉刀：走到王<b>沒握刀那側</b>的前方。', '雙手舉刀：退到地面中央正方形的<b>北角</b>。', '暗之大氾濫詠唱時，站到不會消失的地板上。'] },
+  more: ['3 次暗之刃的攻擊方式不會重複。'],
+  flow: ['暗之刃', '暗之刃', '暗之刃', '暗之大氾濫'],
+};
+export const TL1_CARD: BriefCard = {
+  lead: '鑽石形魔法陣的時間軸 1：火光和黑暗神聖在前段，超石化在後段。',
+  todo: { all: [EMBRACE_TODO, '暗之刃之後聽台詞，記住存的是超勁風還是極死。', '超石化判定時，面向<b>沒有邪眼</b>的那一側。'] },
+  more: [TL1_MORE],
+  flow: ['陰冷擁抱', '齊射式波動砲', '火光', '黑暗神聖', '暗之刃', '附魔超勁風／附魔極死', '超石化', '暗之刃', '超勁風／極死', '齊射式波動砲', '極死／超勁風'],
+};
+export const TL2_CARD: BriefCard = {
+  lead: '鑽石形魔法陣的時間軸 2：連射式波動砲在中段，最後是火光。',
+  todo: { all: [EMBRACE_TODO, '連射式波動砲：<b>坦克站最前</b>，其他人排在後面。', '接暗之刃的齊射式波動砲：最後全員擠到<b>最靠場中央的安全格</b>。'] },
+  more: [TL2_MORE],
+  flow: ['陰冷擁抱', '齊射式波動砲', '超勁風／極死', '附魔超勁風／附魔極死', '連射式波動砲', '齊射式波動砲', '暗之刃', '超勁風／極死', '火光'],
+};
+/** 階段練習的 P2（兩套時間軸隨機一套）與 P4（另一套） */
+export const P2_PHASE_CARD: BriefCard = {
+  lead: '鑽石形魔法陣。兩套時間軸隨機出一套，P4 用另一套。',
+  todo: { all: [EMBRACE_TODO, '暗之刃之後聽台詞，記住存的是超勁風還是極死。', '接暗之刃的齊射式波動砲：最後全員擠到<b>最靠場中央的安全格</b>。'] },
+  more: [TL1_MORE, TL2_MORE],
+};
+export const P4_PHASE_CARD: BriefCard = {
+  lead: '回到鑽石形魔法陣，用 P2 沒用到的另一套時間軸。單獨練時隨機一套。',
+  todo: { all: ['最後是<b>暗之大氾濫</b>，這次是強制團滅，不是暗之氾濫。'] },
+  more: [TL1_MORE, TL2_MORE],
+};
+
 export const opener: Drill = {
   tl: true,
   name: 'P1 開場',
   sub: '暗之刃×3 → 暗之大氾濫',
   brief: OPENER_BRIEF,
+  card: OPENER_CARD,
   info: PHASE_MECHS.p1,
   setup(G) {
     const end = p1Seg(G, 0);
@@ -120,6 +155,7 @@ export const tl1: Drill = {
   name: 'P2 時間軸 1',
   sub: '火光 → 神聖 → 刃 → 超賦 → 石化',
   brief: TL1_BRIEF,
+  card: TL1_CARD,
   info: PHASE_MECHS.tl1,
   setup(G) { tl1Seg(G, 0); },
 };
@@ -129,6 +165,7 @@ export const tl2: Drill = {
   name: 'P2 時間軸 2',
   sub: '超勁風／極死 → 超賦 → 連射 → 火光',
   brief: TL2_BRIEF,
+  card: TL2_CARD,
   info: PHASE_MECHS.tl2,
   setup(G) { tl2Seg(G, 0); },
 };

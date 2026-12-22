@@ -31,8 +31,8 @@ describe('招式名稱', () => {
     Object.keys(MECH_INFO).forEach((k) => expect(k).not.toMatch(old));
     Object.values(MECH_INFO).forEach((m) => [m.effect, m.tell, m.how].forEach((s) => expect(s).not.toMatch(old)));
     CATALOG.forEach((m) => expect(m.name).not.toMatch(old));
-    ['run:cont:p1', 'zy:run:cont:p1', 'flareholy', 'aero'].forEach((k) => expect(getDrill(k).name + getDrill(k).brief).not.toMatch(old));
-    expect(mechInfoHtml('火光')).toContain('<summary>火光（俗稱核爆）</summary>');
+    ['run:cont:p1', 'zy:run:cont:p1', 'flareholy', 'aero'].forEach((k) => expect(getDrill(k).name + getDrill(k).brief + JSON.stringify(getDrill(k).card)).not.toMatch(old));
+    expect(mechInfoHtml('火光')).toContain('<summary>火光<span class="tcom">（俗稱核爆）</span></summary>');
     expect(MECH_INFO['火光']).toBeDefined();
     expect(MECH_INFO['超勁風']).toBeDefined();
     // 對照表：官方名不重複

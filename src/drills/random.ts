@@ -30,6 +30,10 @@ export function makeRandDrill(o: RandOpts): Drill {
     sub: `${o.repeat ? '可重複' : '不重複'}・${o.ids.length} 種機制`,
     brief: `從選的機制隨機抽、一個接一個出（${o.repeat ? '可以重複' : '不重複，用完就提前結束'}），練換機制時的快速反應；不同場地的機制會瞬間切換場地。`
       + `<p class="bnote">${names.length} 種機制：${names.join('、')}</p>`,
+    card: {
+      lead: '從選的機制隨機抽，一個接一個出。練換機制時的快速反應。',
+      more: [o.repeat ? '同一個機制可以重複出現。' : '機制不重複，用完就提前結束。', '不同場地的機制會瞬間切換場地。', `這次有 ${names.length} 種機制：${names.join('、')}。`],
+    },
     info: [...new Set(o.ids.flatMap((id) => (id === 'p1blade' ? ['暗之刃'] : singles[id]?.info ?? P3_INFO[id]?.info ?? [])))],
     setup(G) {
       const limit = o.mins * 60;

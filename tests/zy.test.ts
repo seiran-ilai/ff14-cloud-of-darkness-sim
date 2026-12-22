@@ -184,8 +184,8 @@ describe('打法切換', () => {
     expect(getDrill('zy:run:one:p3').strategy).toBe('zy');
     expect(getDrill('run:one:p3').strategy).toBeUndefined();
     expect(getDrill('zy:run:one:p3').name).toBe(getDrill('run:one:p3').name);
-    expect(getDrill('zy:run:one:p3').brief).toContain('補師＋坦克');
-    expect(getDrill('run:one:p3').brief).not.toContain('子言');
+    expect(JSON.stringify(getDrill('zy:run:one:p3').card)).toContain('補師不動，坦克沿橫條跑開');
+    expect(JSON.stringify(getDrill('run:one:p3').card)).not.toContain('子言');
   });
 
   it('設定：切換打法時練習項目跟著換，舊設定視為イディル改', () => {

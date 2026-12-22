@@ -1,18 +1,82 @@
 // 子言+MMW 打法的練習項目：key 加上前綴 zy:（例如 zy:run:one:p3、zy:p3fear）。
-// 時間軸、機制目錄和イディル改共用（drills/p2.ts、catalog.ts 依 G.strategy 選處理方式），這裡只換說明文字。
+// 時間軸、機制目錄和イディル改共用（drills/p2.ts、catalog.ts 依 G.strategy 選處理方式），這裡只換說明卡。
 // 階段命名兩套相同：P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地（第二次魔法陣）。
-import type { Drill } from '../game/state';
-import { P3_BRIEF } from './p2';
-import { flowHtml } from './mechinfo';
+import type { BriefCard, Drill } from '../game/state';
+import { P3_CARD, P3_DROP, P3_GRID, P3_FLOW, P3_GROUPS, P3_SIM } from './p2';
+import { FEAR_TELL, TRIPLE_ORDER, SEED_LEAVE, DIVE_AFTER, CHARGE_TELL } from './p3singles';
+import { PHASE_CARD, parseRun, PHASES, runCard } from './run';
 
-export const ZY_P3_BRIEF = '<ul class="bpts"><li>分組：內場 12 人（B 隊伍＋A／C 的 ST、H1）、西平臺 A、東平臺 C（和イディル改相同）。</li>'
-  + '<li>內場每格只能站 1 人，連續站 45 秒會消失：平時在自己的區域換格刷新。</li>'
-  + '<li>華容道的站位照子言：塔格分配、恐懼之雲、種子彈、荊棘叢生內場連線（補師＋坦克）、凝聚式／分散式、迴旋式（T→H→D 排隊）、跳躍波動砲（南北分組）、換位（固定換北側兩角）、換位後的戰技＋塔、潛地式。</li>'
-  + '<li>波動的詛咒到時間面向場外放扇形；小王暗之氾濫由坦克插言打斷；磔殺、雲散照イディル改。</li>'
-  + '<li>換位：詠唱時內場四角站在縱向凸出格的人進十字路口格（換線站位）；模擬器固定換北側兩角（實戰依落點，不一定是北側）。</li></ul>'
-  + flowHtml(['深暗領域', '三重暗之戰技＋波動球（踩塔）', '恐懼之雲（子言站位）', '波動的詛咒', '種子彈（B 隊先讓到橫向凸出格）→ 恐懼之雲', '荊棘叢生（補師＋坦克連線）＋小王暗之氾濫',
-    '凝聚式／分散式波動砲', '磔殺', '迴旋式（T→H→D 排隊）＋跳躍波動砲（南北分組）', '混沌迫近（換北側兩角）', '三重暗之戰技＋波動球（換位後）＋波動的詛咒 2 回', '潛地式波動砲（坦克補位）＋三重暗之戰技',
-    '恐懼之雲 → 跳躍波動砲', '分散式／凝聚式（和第一次相反）', '小王暗之氾濫 → 雲散 → 暗之氾濫']);
+/** 混沌迫近：模擬器和實戰不同的地方 */
+const SWAP_SIM = '混沌迫近固定換北側兩角。實戰依當下落點，不一定是北側。';
+
+/** 單一階段・P3 華容道（子言+MMW）：規格 3.1 */
+export const ZY_P3_CARD: BriefCard = {
+  lead: '場地變成井字格。內場 12 人在格子上換格躲招，外場 12 人在東西兩側的平臺打小王。',
+  todo: {
+    all: [P3_DROP],
+    in: [P3_GRID, '荊棘叢生連線時，<b>補師不動，坦克沿橫條跑開</b>把線拉斷。'],
+    out: ['波動的詛咒快結束時，<b>面向場外</b>。扇形打到人就算失誤。', '小王詠唱暗之氾濫時，外場坦克用<b>插言</b>打斷。'],
+  },
+  flow: P3_FLOW,
+  more: [...P3_GROUPS,
+    '子言+MMW 和イディル改不同的地方：恐懼之雲、種子彈、荊棘叢生、凝聚式波動砲、迴旋式波動砲、跳躍波動砲、混沌迫近、潛地式波動砲的站位。各招怎麼站，看下方「機制說明」的「應對」。',
+    '混沌迫近詠唱時，內場四角站在縱向凸出格的人進十字路口格。'],
+  sim: [SWAP_SIM, P3_SIM],
+};
+
+/** 魔法陣階段（P1、P2、P4 和單一機制）：子言只有火光不同 */
+const ZY_FIELD_MORE = '子言+MMW 的魔法陣階段和イディル改只差在火光：沒被點的人到王腳下集合。';
+
+/** 子言版的 P3 單一機制卡（只列和イディル改不同的；其他照用 P3_CARDS） */
+const ZY_P3_CARDS: Record<string, BriefCard> = {
+  p2open: {
+    lead: '進入華容道：深暗領域之後，小王放三重暗之戰技，王同時放波動球。',
+    todo: { all: [P3_DROP], in: ['單手球：靠那一側的人換到打不到的格子。', 'B 隊 H1／H2／D1／D2 先選最近的塔格。'], out: [TRIPLE_ORDER, '踩塔：MT／D1／D3 踩 12／9 點，H2／D2／D4 踩 6／3 點。'] },
+    flow: ['暗之大氾濫', '深暗領域', '三重暗之戰技', '波動球'],
+    more: P3_GROUPS,
+  },
+  p3tower: {
+    lead: '小王連打 3 擊，王同時放波動球。三擊處理完再踩塔。',
+    todo: { all: [TRIPLE_ORDER], in: ['B 隊 H1／H2／D1／D2 先選最近的塔格。', '同角另外 2 人踩剩下的塔格。'], out: ['第一次踩塔：MT／D1／D3 踩 12／9 點，H2／D2／D4 踩 6／3 點。', '換位後：原內組踩 12／9 點，原外組踩 6／3 點。'] },
+    flow: ['三重暗之戰技', '波動球'],
+  },
+  p3fear: {
+    lead: '王放環形或十字的恐懼之雲，打中會恐怖 6 秒。',
+    todo: { all: [FEAR_TELL], in: ['環形：站在凸出格的人<b>退到十字路口格</b>。', '十字：B 隊 H1／H2／D1／D2 去橫向凸出格，四角坦克進<b>十字路口格</b>。'], out: ['環形：站在平臺<b>靠內場那一側</b>。', '十字：沿環狀地板到斜角。MT／D1／D3 往北，H2／D2／D4 往南。'] },
+  },
+  p3seed: {
+    lead: '種子彈點名放圓形，炸完留下荊棘。接著荊棘叢生連線，要拉遠才會斷。',
+    todo: { all: [SEED_LEAVE], in: ['詠唱時 B 隊 H1／H2／D1／D2 先讓到<b>橫向凸出格</b>。', '荊棘連線時，<b>補師不動，坦克沿橫條跑開</b>。'], out: ['被點的 2 人依 MT＞H2＞D1＞D2＞D3＞D4 排，前者放 9 點、後者放 3 點。', '連線後沿環狀地板拉遠，把線拉斷。'] },
+    flow: ['種子彈', '荊棘叢生'],
+  },
+  p3charge: {
+    lead: '凝聚式和分散式波動砲隨機出一種，看王身上的特效分辨。',
+    todo: { all: CHARGE_TELL, in: ['凝聚式：每角 3 人沿<b>斜對角線</b>排成一列。'], out: ['凝聚式：整個聯盟沿東西直線<b>排在 MT 後面</b>。'] },
+  },
+  p3spin: {
+    lead: '內場處理迴旋式波動砲，外場同時處理跳躍波動砲。',
+    todo: { in: ['看王周圍的箭頭：<b>橘色是順時針</b>，藍色是逆時針。', '危險角 3 人依 <b>T → H → D</b> 走到安全區排隊。', '確認前一人離開，再進下一格。'], out: ['MT／D1／D3 往北，H2／D2／D4 往南。', '正側：先站兩側，再進正面。', '側正：先站正面，再到兩側。'] },
+  },
+  p3swap: {
+    lead: '混沌迫近讓兩個內場角落和外場的 MT／H2／D1 換位。',
+    todo: { all: ['換位後<b>坦克要挑釁</b>。'], in: ['詠唱時站在縱向凸出格的人進<b>十字路口格</b>。'], out: ['詠唱時平臺外側站 MT／H2／D1，內側站 D2／D3／D4。'] },
+    sim: [SWAP_SIM],
+  },
+  p3dive: {
+    lead: '內場每角點 1 人，追著他連放圓形。被點的人跑完一圈，接著是三重暗之戰技。',
+    todo: { in: ['詠唱時 T 站逆時針側那格，H 站橫向凸出格，D 站縱向凸出格。', '被點的人<b>順時針跑一圈</b>，停在原本 T 那格。', '同角坦克等被點的人跑遠，再補到他的凸出格。'] },
+    more: [DIVE_AFTER],
+  },
+};
+
+/** 子言版的單一機制卡（魔法陣）：火光不同 */
+const ZY_FIELD_CARDS: Record<string, BriefCard> = {
+  flareholy: {
+    lead: '每個隊伍點 1 人放火光，接著 6 名補師放黑暗神聖分攤。',
+    todo: { all: ['沒被點的人到<b>王腳下</b>集合。', '被點的人去角落：<b>A 西、B 南、C 東</b>。', '黑暗神聖：A／B／C 由西到東分三處，<b>前排 MT 組、後排 ST 組</b>。'] },
+    flow: ['火光', '黑暗神聖'],
+  },
+};
 
 /** 子言版按鈕小字（只列和イディル改不同的） */
 const ZY_SUB: Record<string, string> = {
@@ -25,15 +89,24 @@ const ZY_SUB: Record<string, string> = {
   p3tower: 'B 隊 H/D 先選近的塔格',
 };
 
-/** 魔法陣階段（P2、P4）的說明：子言沿用イディル改，只有火光不同 */
-export const ZY_FIELD_NOTE = '<p class="bnote">子言的魔法陣階段沿用イディル改，只有火光不同（沒被點的人到王腳下集合）。</p>';
+/** 魔法陣的卡：加一條「子言只差在火光」 */
+const withField = (c: BriefCard): BriefCard => ({ ...c, more: [...(c.more ?? []), ZY_FIELD_MORE] });
+/** 階段卡：華容道整張換成子言版，其他階段加火光那一條 */
+const zyPhase = (c: BriefCard): BriefCard => (c === P3_CARD ? ZY_P3_CARD : withField(c));
 
-/** 把イディル改的練習項目包成子言版：打法、說明文字 */
+/** 子言版的說明卡（有對應的子言卡就整張換掉，不用字串替換） */
+function zyCard(d: Drill, base: string): BriefCard | undefined {
+  if (!d.card) return undefined;
+  const run = parseRun(base);
+  if (run) return runCard(run.mode === 'cont' ? PHASES.slice(PHASES.indexOf(run.start)) : [run.start], (p) => zyPhase(PHASE_CARD[p]));
+  const p3 = ZY_P3_CARDS[base];
+  if (p3) return { ...p3, sim: [...(p3.sim ?? []), P3_SIM] };
+  if (ZY_FIELD_CARDS[base]) return withField(ZY_FIELD_CARDS[base]);
+  if (d.group === 'p2') return d.card;
+  return withField(d.card);
+}
+
+/** 把イディル改的練習項目包成子言版：打法、說明卡 */
 export function zyDrill(d: Drill, base: string): Drill {
-  return {
-    ...d,
-    strategy: 'zy',
-    sub: ZY_SUB[base] ?? d.sub,
-    brief: d.brief.includes(P3_BRIEF) ? d.brief.split(P3_BRIEF).join(ZY_P3_BRIEF) + (d.tl && /P2|P4|魔法陣/.test(d.name) ? ZY_FIELD_NOTE : '') : d.group === 'p2' || !d.brief ? d.brief : ZY_FIELD_NOTE + d.brief,
-  };
+  return { ...d, strategy: 'zy', sub: ZY_SUB[base] ?? d.sub, card: zyCard(d, base) };
 }
