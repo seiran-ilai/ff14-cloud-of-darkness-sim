@@ -45,8 +45,6 @@ export function zyFearRingSpot(side: Side, role: Role): Vec {
   return { x: side * ZY.fearRingX, y: -ZY.fearRingY + (k * 2 * ZY.fearRingY) / (ZY_RING_ORDER.length - 1) };
 }
 
-/** 凝聚式：四角坦克進十字路口格，同角另外 2 人留在待機格（站在斜對角線上，會進坦克的光束） */
-export const ZY_CHARGE_TANK: Record<string, [number, number]> = { 'A-ST': [1, 1], 'C-ST': [6, 1], 'B-MT': [1, 6], 'B-ST': [6, 6] };
 /** 凝聚式：外場沿東西直線排在 MT 後面 */
 export const zyChargeOut = (side: Side, role: Role): Vec => { const [f, r] = ZY.chargeOut[role] ?? [0, 0]; return rel(side, f, r); };
 
@@ -73,6 +71,12 @@ export const ZY_SWAP_PAIRS: [string, string][] = [
   ['A-MT', 'A-ST'], ['A-H2', 'A-H1'], ['A-D1', 'B-D1'],
   ['C-MT', 'C-ST'], ['C-H2', 'C-H1'], ['C-D1', 'B-D2'],
 ];
+/**
+ * 混沌迫近詠唱時內場的換線站位（cycleapple 小抄 tiles-*-swap）：站在縱向凸出格的人（A/C H1、B D3/D4）進十字路口格，
+ * 坦克（十字路口旁橫向往中間 1 格）和 B 隊 H/D（直向往中間 1 格）留在待機格。四個角落都站。
+ */
+export const ZY_SWAP_IN: Record<string, [number, number]> = { 'A-H1': [1, 1], 'C-H1': [6, 1], 'B-D3': [1, 6], 'B-D4': [6, 6] };
+export const zySwapInPre = (al: Alliance, role: Role): Cell | undefined => { const c = ZY_SWAP_IN[key(al, role)]; return c ? cellAt(c[0], c[1]) : undefined; };
 /** 混沌迫近詠唱時外場的誘導站位：平臺外側 MT／H2／D1、內側 D2／D3／D4（相對 f, r；估計） */
 export const zySwapOutPre = (side: Side, role: Role): Vec => { const [f, r] = ZY.swapOut[role] ?? [0, 0]; return rel(side, f, r); };
 

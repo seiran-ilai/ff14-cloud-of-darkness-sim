@@ -62,8 +62,9 @@ function swapPairs(north: boolean): [Seat, Seat][] {
  * 換位的打法差異（打法不同時可以換掉）：
  * pairs：座位對座位（'A-MT' 形式）；home：換位後的站位（回傳 undefined＝照座位）；tip：詠唱說明；
  * outerPre：詠唱時外場的誘導站位（例如子言：平臺外側 MT／H2／D1、內側 D2／D3／D4；沒有＝留在原地）。
+ * innerPre：詠唱時內場的換線站位（回傳 undefined＝回自己的待機格；沒有這個選項＝留在原地）。
  */
-export interface SwapOpts { pairs?: [string, string][]; home?: (e: Entity) => Vec | undefined; tip?: string; outerPre?: (e: Entity, side: -1 | 1) => Vec }
+export interface SwapOpts { pairs?: [string, string][]; home?: (e: Entity) => Vec | undefined; tip?: string; outerPre?: (e: Entity, side: -1 | 1) => Vec; innerPre?: (e: Entity) => Cell | undefined }
 
 const parseSeat = (k: string): Seat => { const [al, role] = k.split('-'); return { al: al as Alliance, role: role as Role }; };
 
@@ -80,9 +81,20 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
       const P = G.player, z = zoneE(P);
       if (z !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...opts.outerPre(P, z), r: 1, label: '換位誘導站位' }];
     }
+    if (opts.innerPre) {
+      // 四個角落都站（實戰被換的角落依落點而定）；換位會把所有人直接送到新座位，所以詠唱結束前站好就好
+      for (let k = 0; k < 4; k++) {
+        const m = cornerMembers(G, k);
+        if (!m.length) continue;
+        const goals = new Map<Entity, Cell>(m.map((e) => [e, opts.innerPre!(e) ?? cellUnder(homeE(e))!]));
+        rearrange(G, k, goals, G.t, tR);
+        const P = G.player;
+        if (G.cfg.hint && !G.auto && goals.has(P)) G.hints = [{ ...center(goals.get(P)!), r: 1.2, label: '換線站位' }];
+      }
+    }
   });
   at(G, tR, () => {
-    if (opts.outerPre) G.hints = G.hints.filter((h) => h.label !== '換位誘導站位');
+    if (opts.outerPre || opts.innerPre) G.hints = G.hints.filter((h) => h.label !== '換位誘導站位' && h.label !== '換線站位');
     const s = G.p2!;
     const holder = new Map<string, Entity>();
     G.ents.forEach((e) => holder.set(seatKey(seatOf(e)), e));
