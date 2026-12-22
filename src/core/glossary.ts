@@ -71,7 +71,7 @@ const ACTION_META: Record<string, { cat: 'boss' | 'add'; badge: string; short: s
 
 /** 小王的暗之氾濫（可打斷）：和王的暗之氾濫同名，另外一筆 */
 const ADD_FLOOD: Gloss = {
-  id: 'add-flood', cat: 'add', name: '暗之氾濫（小王）', en: 'Flood of Darkness', badge: '斷', alias: ['小王暗之氾濫', '小王的暗之氾濫'], keys: ['打斷', '插言'],
+  id: 'add-flood', cat: 'add', name: '暗之氾濫（小王）', en: 'Flood of Darkness', badge: '斷', alias: ['小王暗之氾濫', '小王的暗之氾濫', '暗之氾濫（小王，打斷）'], keys: ['打斷', '插言'],
   short: '小王的全場 AOE＋持續傷害，外場 MT 用插言打斷。', mech: '暗之氾濫（小王）', phases: ['P3'],
 };
 

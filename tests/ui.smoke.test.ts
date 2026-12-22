@@ -118,4 +118,48 @@ describe('UI 冒煙測試', () => {
     frames(60 * 6);
     expect(document.getElementById('castN')!.textContent).toBe('超石化');
   });
+  it('圖示：狀態列、技能列、時間軸徽章、詠唱條徽章', () => {
+    expect(document.querySelectorAll('#bar .slot img').length).toBe(5);
+    expect(document.querySelector<HTMLImageElement>('#bar .slot[data-i="0"] img')!.getAttribute('src')).toBe('icons/104.png');
+    expect(document.querySelectorAll('#seq .seql .gbadge, #seq .seql .gicon').length).toBe(document.querySelectorAll('#seq li').length);
+    expect(document.getElementById('castB')!.querySelector('.gbadge')).not.toBeNull();
+    // 大字提示和詠唱條在同一欄（詠唱條下方），不疊在畫面中間
+    expect(document.getElementById('alert')!.parentElement!.id).toBe('hudTop');
+  });
+
+  it('名詞標示：說明卡有標示，點一下打開圖鑑並跳到那一筆', () => {
+    const tm = document.querySelector<HTMLElement>('#brief .tm-boss')!;
+    expect(tm).not.toBeNull();
+    // jsdom 沒有 matchMedia（當成觸控）：第一次點顯示小卡，第二次點打開圖鑑
+    tm.click();
+    expect(document.getElementById('tmTip')!.hidden).toBe(false);
+    expect(document.getElementById('tmTip')!.textContent).toContain(tm.textContent!.trim());
+    tm.click();
+    const gl = document.getElementById('gloss')!;
+    expect(gl.hidden).toBe(false);
+    expect(document.querySelector('#glossList .glitem.hl')!.getAttribute('data-id')).toBe(tm.dataset.t);
+    (document.getElementById('glossClose') as HTMLButtonElement).click();
+    expect(gl.hidden).toBe(true);
+  });
+
+  it('圖鑑：快捷鍵 /、搜尋、分類篩選、Esc 關閉', () => {
+    document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true }));
+    const gl = document.getElementById('gloss')!;
+    expect(gl.hidden).toBe(false);
+    const q = document.getElementById('glossQ') as HTMLInputElement;
+    q.value = '核爆';
+    q.dispatchEvent(new Event('input'));
+    expect(document.querySelector('#glossList .glitem b')!.textContent).toBe('火光');
+    q.value = '';
+    q.dispatchEvent(new Event('input'));
+    (document.querySelector('#glossF [data-f="status"]') as HTMLButtonElement).click();
+    const items = [...document.querySelectorAll('#glossList .glitem')];
+    expect(items.length).toBeGreaterThan(5);
+    expect(items.every((x) => x.querySelector('.gcat')!.textContent === '狀態')).toBe(true);
+    expect(items.every((x) => x.querySelector('img.gicon'))).toBe(true);
+    (document.querySelector('#glossF [data-f="all"]') as HTMLButtonElement).click();
+    q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));
+    expect(gl.hidden).toBe(true);
+    expect(document.getElementById('ov')!.querySelector('h2')?.textContent).not.toBe('暫停');
+  });
 });
