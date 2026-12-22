@@ -13,7 +13,7 @@ import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
 export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
   const rand = parseRand(baseKey(session.cfg.drill));
-  let h = `<h3>${rand ? '隨機練習' : D.group === 'p2' ? 'P3 華容道（數值多為估計）' : D.tl ? '目前練習' : '單一機制'}<span class="bstrat">${STRATEGY_NAME[session.cfg.strategy]}</span></h3><h4>${D.name}</h4>`;
+  let h = `<h2>${rand ? '隨機練習' : D.group === 'p2' ? 'P3 華容道（數值多為估計）' : D.tl ? '目前練習' : '單一機制'}<span class="bstrat">${STRATEGY_NAME[session.cfg.strategy]}</span></h2><h3>${D.name}</h3>`;
   if (D.brief) h += `<div class="btext" id="bText">${annotate(D.brief)}</div><button class="linkbtn" id="bMore" hidden>看完整流程</button>`;
   if (rand) h += randPanelHtml(rand, session.cfg);
   // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開
@@ -36,7 +36,7 @@ export function renderBrief(session: Session): void {
   sc.hidden = !(D.tl && G);
   if (D.tl && G) {
     const canStart = !baseKey(session.cfg.drill).startsWith('weak:');
-    let t = `<h3>時間軸</h3>`;
+    let t = `<h2>時間軸</h2>`;
     if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面由 Bot 照攻略代打）。'}${session.startAt > 0 ? `目前從 <b>${fmtT(session.startAt)}</b> 開始　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
     t += `<ul class="seq" id="seq">${G.seq.map((s, i) => {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');

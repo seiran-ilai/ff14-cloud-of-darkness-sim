@@ -29,7 +29,7 @@ function renderWeak(session: Session): void {
   // 全部有失誤的機制：錯最多的在上面；清單固定高度、內部捲動
   const w = worstMechs(99);
   const keys = [...new Set(w.slice(0, 3).map((m) => singleForMech(m.mech)).filter((k): k is string => !!k))];
-  $('weak').innerHTML = `<h3>常錯機制${w.length ? `（${w.length}）` : ''}</h3>${w.length
+  $('weak').innerHTML = `<h2>常錯機制${w.length ? `（${w.length}）` : ''}</h2>${w.length
     ? `<div class="weakhead"><span>機制</span><span>失誤</span><span>成功率</span></div>
        <ul class="weaklist">${w.map((m) => `<li><span class="wn" title="${m.mech}">${m.mech}</span><b>${m.all - m.ok}</b>
          <span class="wr"><i style="width:${Math.round(m.rate * 100)}%"></i><em>${Math.round(m.rate * 100)}%</em></span></li>`).join('')}</ul>

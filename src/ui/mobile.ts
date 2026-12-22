@@ -46,7 +46,7 @@ export function updTipCard(G: GameState | null): void {
   if (casting && G.cast!.tip) push(`<b>${G.cast!.name}</b>：${G.cast!.tip}`);
   const alert = G.alert && G.t < G.alert.until ? G.alert : null;
   const line = G.line && G.t < G.line.until ? G.line.text : '';
-  let h = '<h3>機制提示</h3>';
+  let h = '<h2>機制提示</h2>';
   if (G.state !== 'run') h += `<p class="muted">${G.state === 'end' ? (G.auto ? '示範結束。' : '這局結束。') : (isMobile() ? '按「教學示範」開始，' : '開始後') + '這裡會顯示每個機制的處理方式。'}</p>`;
   else {
     if (casting) {
