@@ -35,6 +35,16 @@ export function zyFearCrossSpot(side: Side, role: Role): Vec {
   return { x: side * R * Math.cos(a), y: (north ? -1 : 1) * R * Math.sin(a) };
 }
 
+/**
+ * 恐懼之雲環形（甜甜圈）：外場站平臺靠內場那一側（環形內緣 17 m＋判定圈以內；平臺內緣 |x| 12.6 m），
+ * 由北到南 MT、D1、D3、D2、H2、D4（子言單檔版的相對順序），間距照平臺南北寬度平均排開。
+ */
+const ZY_RING_ORDER: Role[] = ['MT', 'D1', 'D3', 'D2', 'H2', 'D4'];
+export function zyFearRingSpot(side: Side, role: Role): Vec {
+  const k = Math.max(0, ZY_RING_ORDER.indexOf(role));
+  return { x: side * ZY.fearRingX, y: -ZY.fearRingY + (k * 2 * ZY.fearRingY) / (ZY_RING_ORDER.length - 1) };
+}
+
 /** 凝聚式：四角坦克進十字路口格，同角另外 2 人留在待機格（站在斜對角線上，會進坦克的光束） */
 export const ZY_CHARGE_TANK: Record<string, [number, number]> = { 'A-ST': [1, 1], 'C-ST': [6, 1], 'B-MT': [1, 6], 'B-ST': [6, 6] };
 /** 凝聚式：外場沿東西直線排在 MT 後面 */

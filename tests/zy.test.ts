@@ -5,7 +5,12 @@ import { CATALOG } from '../src/drills/catalog';
 import { mechInfo } from '../src/drills/mechinfo';
 import { defaultConfig, setStrategy, syncStrategy } from '../src/core/config';
 import { baseKey, keyFor, strategyFromUrl, strategyOfKey } from '../src/core/strategy';
-import { runDemo, seatOf } from './helpers';
+import { makeSession, runDemo, runToEnd, seatOf } from './helpers';
+import { zyFearRingSpot } from '../src/core/zyPositions';
+import { onPlatform } from '../src/core/p2';
+import { hitRing } from '../src/core/hit';
+import { P3 } from '../src/core/tuning';
+import { BOSS3 } from '../src/mechanics/p2/common';
 
 const RAND_ALL = `rand:r:5:${CATALOG.map((m) => m.id).join(',')}`;
 
@@ -48,6 +53,35 @@ describe('子言+MMW 示範模式自動跑', () => {
       expect(bots).toEqual([]);
     });
   }
+});
+
+describe('子言版恐懼之雲・環形（甜甜圈）外場', () => {
+  it('外場 6 人站平臺靠內場那一側，環形打不到，由北到南 MT、D1、D3、D2、H2、D4', () => {
+    ([-1, 1] as const).forEach((side) => {
+      const ys = (['MT', 'D1', 'D3', 'D2', 'H2', 'D4'] as const).map((r) => {
+        const p = zyFearRingSpot(side, r);
+        expect(onPlatform(p)).toBe(side);
+        expect(hitRing(p, BOSS3, P3.fear.r0, P3.fear.r1)).toBe(false);
+        return p.y;
+      });
+      ys.slice(1).forEach((y, i) => expect(y).toBeGreaterThan(ys[i] + 1.2));
+    });
+  });
+
+  it('指定環形：示範模式外場座位全部零失誤（Bot 也不被打中）', () => {
+    const fails: string[] = [], bots: string[] = [];
+    (['MT', 'H2', 'D1', 'D2', 'D3', 'D4'] as const).forEach((role, i) => {
+      const al = i % 2 ? 'C' : 'A';
+      const s = makeSession('zy:p3fear', al, role);
+      s.pick = { fear: 'ring' };
+      const G = s.newGame(true, 5100 + i * 31);
+      runToEnd(s, G);
+      if (!G.result?.ok) fails.push(`${al}-${role}: ${G.fails.join(' / ')}`);
+      G.botFails.forEach((b) => bots.push(`${b.tag} ${b.who}：${b.why}`));
+    });
+    expect(fails).toEqual([]);
+    expect(bots).toEqual([]);
+  });
 });
 
 describe('打法切換', () => {
