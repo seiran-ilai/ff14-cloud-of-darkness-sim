@@ -18,13 +18,6 @@ import { hitRing } from '../src/core/hit';
 import { P3 } from '../src/core/tuning';
 import { BOSS3 } from '../src/mechanics/p2/common';
 
-/**
- * 已知例外（和イディル改共用的 P4 魔法陣時間軸）：齊射式後緊接暗之刃＋超賦，Bot 齊射時躲到東邊角尖（x≈26.6），
- * 暗之刃的安全區在西邊（約 41 m），4.5 秒詠唱內走不到。P3 站位調整讓亂數順序改變後才在這個種子出現；
- * イディル改 40 個種子沒有重現。見 docs/zy-strategy.md「已知例外」。
- */
-const KNOWN: RegExp[] = [/^seed=735103 539\.0s 暗之刃（超賦） C-D3：被暗之刃打中$/];
-
 const RAND_ALL = `rand:r:5:${CATALOG.map((m) => m.id).join(',')}`;
 
 
@@ -63,7 +56,7 @@ describe('子言+MMW 示範模式自動跑', () => {
       }
       console.log(`[zy autopilot] ${key.slice(0, 24)}: ${ok}/10${fails.length ? '\n  ' + fails.join('\n  ') : ''}${bots.length ? '\n  ' + bots.slice(0, 10).join('\n  ') : ''}`);
       expect(ok).toBeGreaterThanOrEqual(9);
-      expect(bots.filter((b) => !KNOWN.some((k) => k.test(b)))).toEqual([]);
+      expect(bots).toEqual([]);
     });
   }
 });

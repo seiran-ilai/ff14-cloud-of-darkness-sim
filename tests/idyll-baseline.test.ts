@@ -1,5 +1,6 @@
 // イディル改固定種子對照：子言版共用的程式（p3plan、p2nav、p2state、mechanics/p2）改動後，イディル改的結果要和基準完全相同。
-// 基準檔 tests/fixtures/idyll-baseline.json 由 zy-strategy 分支（23d9f08，加入子言版之後、這輪修改之前）產生。
+// 基準檔 tests/fixtures/idyll-baseline.json 由 zy-strategy 分支（23d9f08，加入子言版之後、這輪修改之前）產生；
+// p4-volley 分支刻意改了「接暗之刃的齊射式」站位（全員擠到最靠中央的安全格排一直線）後重產，只有 run:cont:p1 #10 的最後位置不同。
 // 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
