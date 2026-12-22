@@ -7,13 +7,12 @@
  * 換位後（座位改變）沒有子言的表，內場改用自動找安全格。
  */
 import type { Entity, GameState } from '../../game/state';
-import { roleE } from '../../core/p2';
-import { zyFearCell, zyFearCrossSpot, zyFearRingSpot } from '../../core/zyPositions';
+import { zyFearCell, zyFearCrossSpot, zyFearRingSpot, zyOutRole } from '../../core/zyPositions';
 import { fear, type FearKind, type FearOpts } from '../p2/fear';
 
 export const ZY_FEAR: FearOpts = {
   inner: (e: Entity, kind: FearKind) => (e.seat || e.seatHome ? undefined : zyFearCell(kind, e.al, e.role)),
-  outer: (e: Entity, side: -1 | 1, kind: FearKind) => (kind === 'cross' ? zyFearCrossSpot(side, roleE(e)) : zyFearRingSpot(side, roleE(e))),
+  outer: (e: Entity, side: -1 | 1, kind: FearKind) => (kind === 'cross' ? zyFearCrossSpot(side, zyOutRole(e)) : zyFearRingSpot(side, zyOutRole(e))),
   tip: (kind: FearKind) => (kind === 'ring'
     ? '王身邊環形暗雲 → 甜甜圈：內場站在凸出格的人退到十字路口格；外場站平臺靠內場那一側（北到南 MT/D1/D3/D2/H2/D4）'
     : '王身邊方形暗雲 → 十字：內場 B 隊 H1/H2/D1/D2 去橫向凸出格、四角坦克進十字路口格；外場沿環狀地板到斜角（MT/D1/D3 北、H2/D2/D4 南）'),

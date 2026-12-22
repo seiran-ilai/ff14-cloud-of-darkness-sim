@@ -1,8 +1,8 @@
 // 子言+MMW 打法的站位（bilibili BV1KMPVeSEbr 與 cycleapple 小抄「子言+MMW」資料，經 claude.ai 單檔版整理）。
 // 座標是示意圖目測，屬估計。場地與機制尺寸和イディル改共用（core/p2.ts、tuning.ts）。
 import type { Alliance, Role, Vec } from './constants';
-import { ROLES } from './constants';
-import { cellAt, center, rel, type Cell, type Side } from './p2';
+import { ROLES, roleType } from './constants';
+import { cellAt, center, rel, zoneOf, type Cell, type Seated, type Side } from './p2';
 import { ZY, P2 } from './tuning';
 
 const key = (al: Alliance, role: Role): string => `${al}-${role}`;
@@ -65,22 +65,36 @@ export const ZY_OUT_LABEL_TEXT: Record<ZyOutLabel, string> = { iT: '原內 T', i
 
 /**
  * 換位的座位配對（座位對座位）：A 隊 MT／H2／D1 和西北角（A ST／H1、B D1）互換，C 隊 MT／H2／D1 和東北角（C ST／H1、B D2）互換；
- * 南側兩角與外場 D2～D4 不動。換位後外場的人坐「原外的座位」：原內 T＝MT、原內 H＝H2、原內 D＝D1。
+ * 南側兩角與外場 D2～D4 不動。
+ * 小抄 postswap-tiles-northwest-wc／aoe-spread：換進角落的 D 站縱向凸出格（原 A-H1 的座位）、H 站十字路口直向往中間那格（原 B-D1 的座位），
+ * 所以不是同職能互換：MT↔ST、H2↔B 隊 D、D1↔H1。換到外場的人站位照本人職能（zyOutRole），不照座位。
  */
 export const ZY_SWAP_PAIRS: [string, string][] = [
-  ['A-MT', 'A-ST'], ['A-H2', 'A-H1'], ['A-D1', 'B-D1'],
-  ['C-MT', 'C-ST'], ['C-H2', 'C-H1'], ['C-D1', 'B-D2'],
+  ['A-MT', 'A-ST'], ['A-H2', 'B-D1'], ['A-D1', 'A-H1'],
+  ['C-MT', 'C-ST'], ['C-H2', 'B-D2'], ['C-D1', 'C-H1'],
 ];
+
+/**
+ * 外場站位用的職能：換位後從格子出來、坐在 MT／H2／D1 座位的人，照本人職能補進 MT（坦克）／H2（補師）／D1（DPS）的位置；
+ * 其他人（含換位前）照座位。
+ */
+export function zyOutRole(e: Seated): Role {
+  const s = e.seat ?? e;
+  if (e.seat && zoneOf(e.al, e.role) === 'in' && (s.role === 'MT' || s.role === 'H2' || s.role === 'D1')) {
+    return ({ tank: 'MT', heal: 'H2', dps: 'D1' } as const)[roleType(e.role)];
+  }
+  return s.role;
+}
 /**
  * 混沌迫近詠唱時內場的換線站位（cycleapple 小抄 tiles-*-swap）：站在縱向凸出格的人（A/C H1、B D3/D4）進十字路口格，
  * 坦克（十字路口旁橫向往中間 1 格）和 B 隊 H/D（直向往中間 1 格）留在待機格。四個角落都站。
  */
 export const ZY_SWAP_IN: Record<string, [number, number]> = { 'A-H1': [1, 1], 'C-H1': [6, 1], 'B-D3': [1, 6], 'B-D4': [6, 6] };
 export const zySwapInPre = (al: Alliance, role: Role): Cell | undefined => { const c = ZY_SWAP_IN[key(al, role)]; return c ? cellAt(c[0], c[1]) : undefined; };
-/** 混沌迫近詠唱時外場的誘導站位：平臺外側 MT／H2／D1、內側 D2／D3／D4（相對 f, r；估計） */
-export const zySwapOutPre = (side: Side, role: Role): Vec => { const [f, r] = ZY.swapOut[role] ?? [0, 0]; return rel(side, f, r); };
+/** 混沌迫近詠唱時外場的誘導站位：平臺外側 MT／H2／D1、內側 D2／D3／D4；南北是絕對方位（兩個平臺都是 D1／D2 在北），估計 */
+export const zySwapOutPre = (side: Side, role: Role): Vec => { const [f, y] = ZY.swapOut[role] ?? [0, 0]; return { x: rel(side, f, 0).x, y }; };
 
-/** 換位後外場：座位職能 → 身分 */
+/** 換位後外場：站位職能（zyOutRole）→ 身分 */
 export const zyOutLabel = (seatRole: Role): ZyOutLabel => (({ MT: 'iT', H2: 'iH', D1: 'iD', D2: 'D2', D3: 'D3', D4: 'D4' } as Record<string, ZyOutLabel>)[seatRole] ?? 'D2');
 
 /** 井字外圈（順時針，從西北角落格開始） */

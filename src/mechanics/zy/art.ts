@@ -12,14 +12,14 @@
  */
 import { WAVEBALL } from '../../core/tuning';
 import type { Vec } from '../../core/constants';
-import { rel, roleE, type Side } from '../../core/p2';
-import { zyArtSpot, zyOutLabel } from '../../core/zyPositions';
+import { rel, type Side } from '../../core/p2';
+import { zyArtSpot, zyOutLabel, zyOutRole } from '../../core/zyPositions';
 import type { Entity, GameState } from '../../game/state';
 import type { TripleKind } from '../../game/p2state';
 import { triple, type TripleSpotFn } from '../p2/triple';
 import { waveball, type WaveballOpts } from '../p2/waveball';
 
-export const zyTripleSpot: TripleSpotFn = (e: Entity, side: Side, kind: TripleKind): Vec => zyArtSpot(side, zyOutLabel(roleE(e)), kind);
+export const zyTripleSpot: TripleSpotFn = (e: Entity, side: Side, kind: TripleKind): Vec => zyArtSpot(side, zyOutLabel(zyOutRole(e)), kind);
 
 export const ZY_WAVE2: WaveballOpts = {
   // [原內組, 原外組]：前後一對＝12／6 點，左右一對＝9／3 點（rel 的 r 負方向＝面向場外的左手邊＝9 點）

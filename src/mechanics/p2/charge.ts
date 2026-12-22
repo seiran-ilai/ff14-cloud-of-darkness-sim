@@ -41,6 +41,8 @@ const SPREAD_OUT: Record<string, [number, number]> = { MT: [-4, 3], H2: [-4, -3]
 /** 打法不同時可以換掉的部分（預設照イディル改）：凝聚式內場的格子、外場站位、詠唱提示 */
 export interface ChargeOpts {
   cell?: (e: Entity) => Cell;
+  /** 凝聚式內場：整個角落一起分配格子（例如誰離得近誰進十字路口格）；沒有＝每人用 cell */
+  corner?: (members: Entity[]) => Map<Entity, Cell>;
   outer?: (e: Entity, side: -1 | 1, i: number) => Vec;
   /** 分散式外場站位 */
   spreadOuter?: (e: Entity, side: -1 | 1) => Vec;
@@ -69,10 +71,13 @@ export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind, opts:
     busy(G, end + 1);
   });
   // Bot 反應後就位
+  const picked = new Map<Entity, Cell>();
   at(G, t0 + 0.8, () => {
     for (let k = 0; k < 4; k++) {
       const goals = new Map<Entity, Cell>();
-      cornerMembers(G, k).forEach((e) => goals.set(e, kind === 'charge' ? cellOf(e) : cellUnder(homeE(e))!));
+      const m = cornerMembers(G, k);
+      if (kind === 'charge' && opts.corner) opts.corner(m).forEach((c, e) => { goals.set(e, c); picked.set(e, c); });
+      m.forEach((e) => { if (!goals.has(e)) goals.set(e, kind === 'charge' ? cellOf(e) : cellUnder(homeE(e))!); });
       rearrange(G, k, goals, G.t, tR - 0.3, () => {
         // 分散式：站到格子正中央（拉開距離）
         if (kind === 'spread') cornerMembers(G, k).forEach((e) => { if (isBot(G, e)) e.mt = center(cellUnder(homeE(e))!); });
@@ -84,7 +89,8 @@ export function chargeOrSpread(G: GameState, t0: number, kind: ChargeKind, opts:
       spot.set(e, p);
       if (isBot(G, e)) outerGo(G, e, p);
     }));
-    inners(G).forEach((e) => spot.set(e, kind === 'charge' ? (opts.point ? opts.point(e, cellOf(e)) : center(cellOf(e))) : center(cellUnder(homeE(e))!)));
+    const cellFor = (e: Entity): Cell => picked.get(e) ?? cellOf(e);
+    inners(G).forEach((e) => spot.set(e, kind === 'charge' ? (opts.point ? opts.point(e, cellFor(e)) : center(cellFor(e))) : center(cellUnder(homeE(e))!)));
     const P = G.player;
     if (G.cfg.hint && !G.auto && spot.has(P)) G.hints = [{ ...spot.get(P)!, r: 1.1, label: kind === 'charge' ? '分攤' : '散開' }];
   });

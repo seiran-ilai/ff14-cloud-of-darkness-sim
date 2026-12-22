@@ -1,16 +1,17 @@
 /*
  * 潛地式波動砲（子言+MMW）。點名、追擊、判定和イディル改共用 mechanics/p2/swap.ts，只換站位：
- * 詠唱時每角 T 站角落格逆時針側那格、H 站橫向凸出格、D 站縱向凸出格（換位後的身分照座位，core/zyPositions.ts zySwapInCell）。
+ * 詠唱時每角 T 站角落格逆時針側那格、H 站橫向凸出格、D 站縱向凸出格（照本人職能，core/zyPositions.ts zySwapInCell）。
  * 被點的人順時針跑一圈，停在原本 T 的那格；同角坦克等被點的人跑遠後補到被點的人原本的凸出格。T 自己被點就跑完回原位。
  * T 的格子在外圈上：前一角被點的人跑過來之前，T 已經補位離開（前一角的人約 2 秒後才到）。
  */
 import { roleType } from '../../core/constants';
-import { center, roleE } from '../../core/p2';
+import { center } from '../../core/p2';
 import { zySwapInCell, zyBehindCell } from '../../core/zyPositions';
 import type { Entity, GameState } from '../../game/state';
 import { dive, type DiveOpts } from '../p2/swap';
 
-const typeOf = (e: Entity): 'T' | 'H' | 'D' => ({ tank: 'T', heal: 'H', dps: 'D' } as const)[roleType(roleE(e))];
+// 換位不是同職能互換（core/zyPositions.ts ZY_SWAP_PAIRS）：照本人職能，不照座位
+const typeOf = (e: Entity): 'T' | 'H' | 'D' => ({ tank: 'T', heal: 'H', dps: 'D' } as const)[roleType(e.role)];
 
 export const ZY_DIVE: DiveOpts = {
   pre: (e, k) => zySwapInCell(k, typeOf(e)),

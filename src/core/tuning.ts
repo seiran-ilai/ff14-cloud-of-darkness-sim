@@ -291,6 +291,9 @@ export const ZY = {
   chargeOut: { MT: [-4, 0], H2: [-1.5, -1], D1: [-1.5, 1], D2: [1, -1], D3: [1, 1], D4: [3.5, 0] } as Record<string, readonly [number, number]>,
   /** 火光＋黑暗神聖：沒被點的人晚幾秒才離開王腳下集合點，等火光判定（估計） */
   holyDelay: 0.6,
-  /** 混沌迫近：外場誘導站位（相對 f, r；估計）——平臺外側 MT／H2／D1、內側 D2／D3／D4 */
-  swapOut: { MT: [3.5, -2.5], H2: [3.5, 0], D1: [3.5, 2.5], D2: [-4, -2.5], D3: [-4, 0], D4: [-4, 2.5] } as Record<string, readonly [number, number]>,
+  /**
+   * 混沌迫近：外場誘導站位 [f（往場外）, y（絕對南北，北為負）]；估計。平臺外側 MT／H2／D1、內側 D2／D3／D4。
+   * 小抄 platform-west-swap／platform-east-swap 都是真北朝上：兩個平臺都是 D1 北、MT 中、H2 南，D2 北、D3 中、D4 南（不左右鏡像）。
+   */
+  swapOut: { MT: [3.5, 0], H2: [3.5, 2.5], D1: [3.5, -2.5], D2: [-4, -2.5], D3: [-4, 0], D4: [-4, 2.5] } as Record<string, readonly [number, number]>,
 } as const;

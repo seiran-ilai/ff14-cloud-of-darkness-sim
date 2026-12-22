@@ -3,13 +3,12 @@
  * MT／D1／D3 往北、H2／D2／D4 往南；正側＝先站兩側、第一發後進正面；側正相反（core/zyPositions.ts zyJumpSpot）。
  */
 import { P3 } from '../../core/tuning';
-import { roleE } from '../../core/p2';
-import { zyJumpSpot } from '../../core/zyPositions';
+import { zyJumpSpot, zyOutRole } from '../../core/zyPositions';
 import type { GameState } from '../../game/state';
 import { jump, type JumpOpts, type JumpOrder } from '../p2/spin';
 
 export const ZY_JUMP: JumpOpts = {
-  spot: (e, side, zone) => zyJumpSpot(side, roleE(e), zone, P3.jump.f),
+  spot: (e, side, zone) => zyJumpSpot(side, zyOutRole(e), zone, P3.jump.f),
   tip: '（MT／D1／D3 北、H2／D2／D4 南）',
 };
 

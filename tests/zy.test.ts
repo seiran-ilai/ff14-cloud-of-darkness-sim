@@ -7,7 +7,9 @@ import { defaultConfig, setStrategy, syncStrategy } from '../src/core/config';
 import { baseKey, keyFor, strategyFromUrl, strategyOfKey } from '../src/core/strategy';
 import { makeSession, runDemo, runToEnd, seatOf } from './helpers';
 import { ZY_SWAP_PAIRS, zyFearRingSpot, zyPivotPlan, zySpreadOut, zySwapInCell, zySwapInPre } from '../src/core/zyPositions';
-import { cellAt, center, onPlatform, rel } from '../src/core/p2';
+import { cellAt, cellUnder, center, onPlatform, rel, zoneE } from '../src/core/p2';
+import { roleType } from '../src/core/constants';
+import { zyOutLabel, zyOutRole, zySwapOutPre } from '../src/core/zyPositions';
 import { zyChargeCell } from '../src/mechanics/zy/charge';
 import { ZY_WAVE2 } from '../src/mechanics/zy/art';
 import { WAVEBALL } from '../src/core/tuning';
@@ -120,6 +122,18 @@ describe('子言版站位表（對照 cycleapple 小抄）', () => {
     expect(lead(1)).toEqual(['B-D2:6,2>6,3', 'B-H1:1,5>1,4']);
     expect(lead(-1)).toEqual(['B-D1:1,2>1,3', 'B-H2:6,5>6,4']);
   });
+  it('換位前外場誘導（platform-west-swap／east-swap，真北朝上）：外側 D1 北、MT 中、H2 南；內側 D2 北、D3 中、D4 南，兩平臺不鏡像', () => {
+    ([-1, 1] as const).forEach((side) => {
+      const p = (r: 'MT' | 'H2' | 'D1' | 'D2' | 'D3' | 'D4'): { x: number; y: number } => zySwapOutPre(side, r);
+      expect(p('D1').y).toBeLessThan(p('MT').y);
+      expect(p('MT').y).toBeLessThan(p('H2').y);
+      expect(p('D2').y).toBeLessThan(p('D3').y);
+      expect(p('D3').y).toBeLessThan(p('D4').y);
+      expect(Math.abs(p('MT').x)).toBeGreaterThan(Math.abs(p('D3').x)); // 外側離場中心較遠
+      expect(onPlatform(p('D1'))).toBe(side);
+      expect(onPlatform(p('D4'))).toBe(side);
+    });
+  });
   it('換位前內場換線（tiles-*-swap）：縱向凸出格的人進十字路口格，其他人留在待機格', () => {
     const c = (al: 'A' | 'B' | 'C', role: 'ST' | 'MT' | 'H1' | 'H2' | 'D1' | 'D2' | 'D3' | 'D4'): string => { const x = zySwapInPre(al, role); return x ? `${x.i},${x.j}` : '-'; };
     expect([c('A', 'H1'), c('C', 'H1'), c('B', 'D3'), c('B', 'D4')]).toEqual(['1,1', '6,1', '1,6', '6,6']);
@@ -131,6 +145,22 @@ describe('子言版站位表（對照 cycleapple 小抄）', () => {
     expect([c('C', 'ST'), c('B', 'D2'), c('C', 'H1')]).toEqual(['5,1', '6,1', '6,0']);
     expect([c('B', 'MT'), c('B', 'H1'), c('B', 'D3')]).toEqual(['2,6', '1,6', '1,7']);
     expect([c('B', 'ST'), c('B', 'H2'), c('B', 'D4')]).toEqual(['5,6', '6,6', '6,7']);
+  });
+  it('換位後西北角（postswap-tiles-northwest-wc／aoe-spread）：縱向凸出格 D、路口直向往中間那格 H、路口旁那格 T；外場照本人職能', () => {
+    const s = makeSession('zy:p3swap', 'A', 'MT');
+    const G = s.newGame(true, 7);
+    G.state = 'run';
+    while (G.t < 8.6 && G.state === 'run') s.step(1 / 120); // 換位在 6.5 秒、眩暈 2 秒
+    const who = (i: number, j: number): string => {
+      const e = G.ents.find((x) => !x.dead && cellUnder(x)?.i === i && cellUnder(x)?.j === j);
+      return e ? `${e.al}-${e.role}:${roleType(e.role)}` : '-';
+    };
+    expect([who(1, 0), who(1, 2), who(2, 1)]).toEqual(['A-D1:dps', 'A-H2:heal', 'A-MT:tank']);
+    expect([who(6, 0), who(6, 2), who(5, 1)]).toEqual(['C-D1:dps', 'C-H2:heal', 'C-MT:tank']);
+    // 換到外場的原內場：坦克＝原內 T、補師＝原內 H、DPS＝原內 D（不照座位）
+    const lab = (al: string, role: string): string => { const e = G.ents.find((x) => x.al === al && x.role === role)!; expect(zoneE(e)).not.toBe('in'); return zyOutLabel(zyOutRole(e)); };
+    expect([lab('A', 'ST'), lab('A', 'H1'), lab('B', 'D1'), lab('C', 'ST'), lab('C', 'H1'), lab('B', 'D2')]).toEqual(['iT', 'iH', 'iD', 'iT', 'iH', 'iD']);
+    expect(lab('A', 'D2')).toBe('D2');
   });
   it('換位後外場踩塔（postswap-platform-towers）：原內組 12／9 點（西平臺＝西／南、東平臺＝東／北）', () => {
     const D = WAVEBALL.outerD;
