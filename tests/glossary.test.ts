@@ -106,4 +106,16 @@ describe('說明卡版面與俗稱括號', () => {
     expect(annotate('火光（俗稱核爆）')).toBe('火光（俗稱核爆）');
     expect(annotate('火光站好')).toBe('火光（俗稱核爆）站好');
   });
+  it('句尾看整句：後面緊接粗體等行內標記仍算句中；句號、區塊結束算句尾', async () => {
+    const { annotate } = await import('../src/core/names');
+    expect(annotate('火光（先躲）<b>再站好</b>')).toBe('火光（俗稱核爆；先躲）<b>再站好</b>');
+    expect(annotate('<li>火光（每隊伍點 1 人）</li><li>下一項</li>')).toBe('<li>火光（俗稱核爆）：每隊伍點 1 人</li><li>下一項</li>');
+    expect(annotate('火光（每隊伍點 1 人）。之後散開')).toBe('火光（俗稱核爆）：每隊伍點 1 人。之後散開');
+    expect(annotate('火光（每隊伍點 1 人）<b></b>')).toBe('火光（俗稱核爆）：每隊伍點 1 人<b></b>');
+  });
+  it('黑暗神聖的預兆不再括號套括號', async () => {
+    const { mechInfoHtml } = await import('../src/drills/mechinfo');
+    const txt = mechInfoHtml('黑暗神聖').replace(/<[^>]+>/g, '');
+    expect(txt).not.toMatch(/（[^）]*（/);
+  });
 });

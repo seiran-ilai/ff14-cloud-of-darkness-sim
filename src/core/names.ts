@@ -77,8 +77,12 @@ const commonOf = new Map(WITH_COMMON.map((t) => [t.official, t.common!]));
 /**
  * 一段文字：有俗稱的官方名第一次出現時加「（俗稱…）」（已經標過的不重複標）。
  * 官方名後面本來就有一組括號時不疊兩組括號：括號在句尾 →「官方名（俗稱…）：括號內容」；在句中 →「官方名（俗稱…；括號內容）」。
+ * 句尾＝後面（跨過粗體等行內標記，到段落、項目等區塊結束為止）沒有字，或緊接句號／分號等斷句標點。
+ * after：這段文字後面、同一個區塊裡的純文字（annotate 算好傳進來）。
  */
-function annotatePara(text: string, seen: Set<string>): string {
+const BLOCK_RE = /^<\/?(p|li|ol|ul|dl|dt|dd|div|br|h[1-6]|summary|details|section|tr|td|th)\b/i;
+
+function annotatePara(text: string, seen: Set<string>, after = ''): string {
   return text.replace(COMMON_RE, (all: string, m: string, paren: string | undefined, off: number, whole: string) => {
     if (seen.has(m)) return all;
     if (paren?.startsWith('（俗稱')) { seen.add(m); return all; }
@@ -87,7 +91,7 @@ function annotatePara(text: string, seen: Set<string>): string {
     const tag = `俗稱${commonOf.get(m)}`;
     if (!paren) return `${m}（${tag}）`;
     const inner = paren.slice(1, -1);
-    const atEnd = !whole.slice(off + all.length).trim();
+    const atEnd = /^\s*([。！？；]|$)/.test(whole.slice(off + all.length) + after);
     return atEnd ? `${m}（${tag}）：${inner}` : `${m}（${tag}；${inner}）`;
   });
 }
@@ -97,5 +101,17 @@ function annotatePara(text: string, seen: Set<string>): string {
  * 之後同一招不再標。標籤內（屬性）不處理。seen：要和別的段落一起算「第一次」時傳同一個集合。
  */
 export function annotate(html: string, seen: Set<string> = new Set()): string {
-  return html.split(/(<[^>]+>)/).map((x) => (x.startsWith('<') ? x : annotatePara(x, seen))).join('');
+  const parts = html.split(/(<[^>]+>)/);
+  // 這段文字後面、同一個區塊裡的純文字（遇到段落、項目、換行等區塊標記就停）
+  const afterOf = (i: number): string => {
+    let s = '';
+    for (let k = i + 1; k < parts.length; k++) {
+      const x = parts[k];
+      if (x.startsWith('<')) { if (BLOCK_RE.test(x)) break; continue; }
+      s += x;
+      if (s.trim()) break;
+    }
+    return s;
+  };
+  return parts.map((x, i) => (x.startsWith('<') ? x : annotatePara(x, seen, afterOf(i)))).join('');
 }

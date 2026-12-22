@@ -50,7 +50,7 @@ export const MECH_INFO: Record<string, MechInfo> = {
   },
   黑暗神聖: {
     effect: '點 6 名補師，放可分攤的圓形 AOE。',
-    tell: '補師頭上出現分攤標記（火光之後立刻詠唱）。',
+    tell: '火光之後立刻詠唱，補師頭上出現分攤標記。',
     how: '依 A／B／C 由西到東分三處，<b>前排 MT 組、後排 ST 組</b>，進自己小隊的分攤圈。',
   },
   連射式波動砲: {
