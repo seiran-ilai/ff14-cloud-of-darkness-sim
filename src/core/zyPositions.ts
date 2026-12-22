@@ -153,7 +153,7 @@ export const zySpreadOut = (side: Side, role: Role): Vec => rel(side, ...(ZY_SPR
 
 /**
  * 迴旋式（順時針）：[座位, 光束前的格子 [i, j, 格內東西偏移], 第一擊後往前補的格子, 移動順序]。
- * 順序：0＝坦克先到橫向凸出格、1／2／3＝危險區 T → H → D 沿橫條排隊、-1＝安全區 DPS 第一擊後領跑、-2＝不動。
+ * 順序：0＝坦克先到橫向凸出格、1／2／3＝危險區 T → H → D 沿橫條排隊、-1＝安全區站在直條上那格的人（補師或 DPS）第一擊後領跑、-2＝不動。
  * 順時針時西北、東南角是危險區；逆時針左右鏡像（i → 7 − i）並換成對稱的座位（ZY_MIRROR）。
  */
 export type ZyPivotRow = [string, [number, number, number?], [number, number, number?], number];

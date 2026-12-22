@@ -6,7 +6,7 @@ import { mechInfo } from '../src/drills/mechinfo';
 import { defaultConfig, setStrategy, syncStrategy } from '../src/core/config';
 import { baseKey, keyFor, strategyFromUrl, strategyOfKey } from '../src/core/strategy';
 import { makeSession, runDemo, runToEnd, seatOf } from './helpers';
-import { zyFearRingSpot } from '../src/core/zyPositions';
+import { zyFearRingSpot, zyPivotPlan, zySwapInCell } from '../src/core/zyPositions';
 import { onPlatform } from '../src/core/p2';
 import { hitRing } from '../src/core/hit';
 import { P3 } from '../src/core/tuning';
@@ -81,6 +81,19 @@ describe('子言版恐懼之雲・環形（甜甜圈）外場', () => {
     });
     expect(fails).toEqual([]);
     expect(bots).toEqual([]);
+  });
+});
+
+describe('子言版站位表（對照 cycleapple 小抄）', () => {
+  it('潛地式預站位：T 角落格逆時針側的直條格、H 橫向凸出格、D 縱向凸出格', () => {
+    const at = (k: number, t: 'T' | 'H' | 'D'): string => { const c = zySwapInCell(k, t); return `${c.i},${c.j}`; };
+    expect([at(0, 'T'), at(0, 'H'), at(0, 'D')]).toEqual(['1,2', '0,1', '1,0']);
+    expect([at(3, 'T'), at(3, 'H'), at(3, 'D')]).toEqual(['6,5', '7,6', '6,7']);
+  });
+  it('迴旋式領跑：順時針西南 B-H1／東北 B-D2，逆時針西北 B-D1／東南 B-H2，領跑到十字路口南北側再往前一格', () => {
+    const lead = (dir: 1 | -1): string[] => zyPivotPlan(dir).filter((r) => r[3] === -1).map((r) => `${r[0]}:${r[1][0]},${r[1][1]}>${r[2][0]},${r[2][1]}`).sort();
+    expect(lead(1)).toEqual(['B-D2:6,2>6,3', 'B-H1:1,5>1,4']);
+    expect(lead(-1)).toEqual(['B-D1:1,2>1,3', 'B-H2:6,5>6,4']);
   });
 });
 
