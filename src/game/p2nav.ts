@@ -2,7 +2,7 @@
 // - 只沿格子中心走（不會斜切掉下去），要進下一格前先站到目前格中心，確認下一格沒人、沒被預約才進去。
 // - 要停在某格（終點）時，如果那格還在別人要經過的路上，就等對方先過。
 // - 平時站太久（隨機 20～32 秒）就到旁邊沒人的格子站一下再回來，刷新站立時間。
-import { CELLS, cellUnder, cellsTouching, cellPath, neighbors, center, homeE, type Cell } from '../core/p2';
+import { CELLS, cellUnder, cellsTouching, cellPath, neighbors, center, cornerOfCell, homeE, type Cell } from '../core/p2';
 import type { Vec } from '../core/constants';
 import { cellThorn, cellBlocked, thornLane, entIndex, p2Walkable } from './p2state';
 import { P2 } from '../core/tuning';
@@ -117,7 +117,10 @@ export function p2Refresh(G: GameState, e: Entity): void {
     // 機制進行中被迫換格：要回到機制指定的位置
     r.stay = !forced;
     // 優先不進交叉格（攻略：只是更新地板時不要進交叉口）；機制中避開有預兆的格子
-    const opts = neighbors(cur).filter((n) => canEnter(G, e, n, true) && (hard || !dangerNear(G, center(n))))
+    // 只在自己角落裡換格（兩角相鄰的格子會互通；跨過去就不算那個角落的人，角落的換格規劃搬不到他，
+    // 還會占住隔壁角的塔格／安全格）。被隔在別角落的人可以在現在的角落裡換，或往自己角落走
+    const okCorner = (n: Cell): boolean => cornerOfCell(n) === cornerOfCell(homeCell) || cornerOfCell(n) === cornerOfCell(cur);
+    const opts = neighbors(cur).filter((n) => okCorner(n) && canEnter(G, e, n, true) && (hard || !dangerNear(G, center(n))))
       .sort((a, b) => Number(a.cross) - Number(b.cross));
     if (!opts.length) return;
     r.cell = opts[0].idx;
