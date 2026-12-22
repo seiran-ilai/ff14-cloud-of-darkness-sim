@@ -24,7 +24,7 @@ import { isBot } from '../../game/bots';
 import { entIndex } from '../../game/p2state';
 import { p2Goto } from '../../game/p2nav';
 import { cornerMembers, rearrange, innerHome } from '../../game/p3plan';
-import { failE, busy, outerSettle, SIDES, outers } from './common';
+import { failE, busy, outerSettle, outerGo, SIDES, outers } from './common';
 
 type Seat = { al: Alliance; role: Role };
 const seatKey = (s: Seat): string => `${s.al}-${s.role}`;
@@ -60,9 +60,10 @@ function swapPairs(north: boolean): [Seat, Seat][] {
 
 /**
  * 換位的打法差異（打法不同時可以換掉）：
- * pairs：座位對座位（'A-MT' 形式）；home：換位後的站位（回傳 undefined＝照座位）；tip：詠唱說明。
+ * pairs：座位對座位（'A-MT' 形式）；home：換位後的站位（回傳 undefined＝照座位）；tip：詠唱說明；
+ * outerPre：詠唱時外場的誘導站位（例如子言：平臺外側 MT／H2／D1、內側 D2／D3／D4；沒有＝留在原地）。
  */
-export interface SwapOpts { pairs?: [string, string][]; home?: (e: Entity) => Vec | undefined; tip?: string }
+export interface SwapOpts { pairs?: [string, string][]; home?: (e: Entity) => Vec | undefined; tip?: string; outerPre?: (e: Entity, side: -1 | 1) => Vec }
 
 const parseSeat = (k: string): Seat => { const [al, role] = k.split('-'); return { al: al as Alliance, role: role as Role }; };
 
@@ -74,8 +75,14 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
   at(G, t0, () => {
     setCast(G, '混沌迫近', P3.swap.cast, opts.tip ?? `換位：外場 MT／H2／D1 換到另一側的${north ? '北' : '南'}端角落（A 隊→東、C 隊→西），那兩個角落的人換到另一側平臺；D2／D3／D4 東西互換；換位後坦克記得挑釁`);
     busy(G, tR + 3);
+    if (opts.outerPre) {
+      SIDES.forEach((side) => outers(G, side).forEach((e) => { if (isBot(G, e)) outerGo(G, e, opts.outerPre!(e, side)); }));
+      const P = G.player, z = zoneE(P);
+      if (z !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...opts.outerPre(P, z), r: 1, label: '換位誘導站位' }];
+    }
   });
   at(G, tR, () => {
+    if (opts.outerPre) G.hints = G.hints.filter((h) => h.label !== '換位誘導站位');
     const s = G.p2!;
     const holder = new Map<string, Entity>();
     G.ents.forEach((e) => holder.set(seatKey(seatOf(e)), e));

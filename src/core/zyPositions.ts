@@ -73,6 +73,9 @@ export const ZY_SWAP_PAIRS: [string, string][] = [
   ['A-MT', 'A-ST'], ['A-H2', 'A-H1'], ['A-D1', 'B-D1'],
   ['C-MT', 'C-ST'], ['C-H2', 'C-H1'], ['C-D1', 'B-D2'],
 ];
+/** 混沌迫近詠唱時外場的誘導站位：平臺外側 MT／H2／D1、內側 D2／D3／D4（相對 f, r；估計） */
+export const zySwapOutPre = (side: Side, role: Role): Vec => { const [f, r] = ZY.swapOut[role] ?? [0, 0]; return rel(side, f, r); };
+
 /** 換位後外場：座位職能 → 身分 */
 export const zyOutLabel = (seatRole: Role): ZyOutLabel => (({ MT: 'iT', H2: 'iH', D1: 'iD', D2: 'D2', D3: 'D3', D4: 'D4' } as Record<string, ZyOutLabel>)[seatRole] ?? 'D2');
 

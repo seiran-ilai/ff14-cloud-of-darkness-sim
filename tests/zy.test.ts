@@ -7,7 +7,7 @@ import { defaultConfig, setStrategy, syncStrategy } from '../src/core/config';
 import { baseKey, keyFor, strategyFromUrl, strategyOfKey } from '../src/core/strategy';
 import { makeSession, runDemo, runToEnd, seatOf } from './helpers';
 import { ZY_SWAP_PAIRS, zyFearRingSpot, zyPivotPlan, zySpreadOut, zySwapInCell } from '../src/core/zyPositions';
-import { onPlatform } from '../src/core/p2';
+import { cellAt, center, onPlatform } from '../src/core/p2';
 import { hitRing } from '../src/core/hit';
 import { P3 } from '../src/core/tuning';
 import { BOSS3 } from '../src/mechanics/p2/common';
@@ -66,6 +66,13 @@ describe('子言版恐懼之雲・環形（甜甜圈）外場', () => {
       });
       ys.slice(1).forEach((y, i) => expect(y).toBeGreaterThan(ys[i] + 1.2));
     });
+  });
+
+  it('環形範圍和實戰截圖一致：內場凸出格在範圍內、十字路口格安全、平臺內緣安全', () => {
+    const hit = (i: number, j: number): boolean => hitRing(center(cellAt(i, j)!), BOSS3, P3.fear.r0, P3.fear.r1);
+    [[1, 0], [0, 1], [6, 0], [7, 6], [1, 7]].forEach(([i, j]) => expect(hit(i, j)).toBe(true));
+    [[1, 1], [6, 1], [1, 6], [6, 6]].forEach(([i, j]) => expect(hit(i, j)).toBe(false));
+    expect(hitRing({ x: -12.6, y: 4.2 }, BOSS3, P3.fear.r0, P3.fear.r1)).toBe(false);
   });
 
   it('指定環形：示範模式外場座位全部零失誤（Bot 也不被打中）', () => {

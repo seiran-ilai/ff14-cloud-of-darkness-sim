@@ -8,7 +8,8 @@ import { flowHtml } from './mechinfo';
 export const ZY_P3_BRIEF = '<ul class="bpts"><li>分組：內場 12 人（B 隊伍＋A／C 的 ST、H1）、西平臺 A、東平臺 C（和イディル改相同）。</li>'
   + '<li>內場每格只能站 1 人，連續站 45 秒會消失：平時在自己的區域換格刷新。</li>'
   + '<li>華容道的站位照子言：塔格分配、恐懼之雲、種子彈、荊棘叢生內場連線（補師＋坦克）、凝聚式／分散式、迴旋式（T→H→D 排隊）、跳躍波動砲（南北分組）、換位（固定換北側兩角）、換位後的戰技＋塔、潛地式。</li>'
-  + '<li>波動的詛咒、磔殺、小王暗之氾濫、雲散：子言資料沒有寫到，暫時照イディル改（待確認）。</li></ul>'
+  + '<li>波動的詛咒到時間面向場外放扇形；小王暗之氾濫由坦克插言打斷；磔殺、雲散照イディル改。</li>'
+  + '<li>換位：模擬器固定換北側兩角（實戰依落點，不一定是北側）。</li></ul>'
   + flowHtml(['深暗領域', '三重暗之戰技＋波動球（踩塔）', '恐懼之雲（子言站位）', '波動的詛咒', '種子彈（B 隊先讓到橫向凸出格）→ 恐懼之雲', '荊棘叢生（補師＋坦克連線）＋小王暗之氾濫',
     '凝聚式／分散式波動砲', '磔殺', '迴旋式（T→H→D 排隊）＋跳躍波動砲（南北分組）', '混沌迫近（換北側兩角）', '三重暗之戰技＋波動球（換位後）＋波動的詛咒 2 回', '潛地式波動砲（坦克補位）＋三重暗之戰技',
     '恐懼之雲 → 跳躍波動砲', '分散式／凝聚式（和第一次相反）', '小王暗之氾濫 → 雲散 → 暗之氾濫']);
@@ -24,12 +25,15 @@ const ZY_SUB: Record<string, string> = {
   p3tower: 'B 隊 H/D 先選近的塔格',
 };
 
+/** 魔法陣階段（P2、P4）的說明：子言沿用イディル改，只有火光不同 */
+export const ZY_FIELD_NOTE = '<p class="bnote">子言的魔法陣階段沿用イディル改，只有火光不同（沒被點的人到王腳下集合）。</p>';
+
 /** 把イディル改的練習項目包成子言版：打法、說明文字 */
 export function zyDrill(d: Drill, base: string): Drill {
   return {
     ...d,
     strategy: 'zy',
     sub: ZY_SUB[base] ?? d.sub,
-    brief: d.brief.split(P3_BRIEF).join(ZY_P3_BRIEF),
+    brief: d.brief.includes(P3_BRIEF) ? d.brief.split(P3_BRIEF).join(ZY_P3_BRIEF) + (d.tl && /P2|P4|魔法陣/.test(d.name) ? ZY_FIELD_NOTE : '') : d.group === 'p2' || !d.brief ? d.brief : ZY_FIELD_NOTE + d.brief,
   };
 }
