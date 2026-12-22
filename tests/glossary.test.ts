@@ -10,15 +10,14 @@ const ids = (html: string): string[] => [...html.matchAll(/data-t="([^"]+)"/g)].
 const cls = (html: string, name: string): string | undefined => new RegExp(`<span class="tm (tm-[a-z]+)" data-t="[^"]+" tabindex="0">(?:<img[^>]*>)?${name}</span>`).exec(html)?.[1];
 
 describe('名詞標示', () => {
-  it('依分類加上不同標示：王招式、小王招式、狀態（含圖示）、玩家技能（含圖示）、站位用語', () => {
+  it('依分類加上 class（小卡用，不帶樣式）；內文不放圖示', () => {
     const h = markTerms('火光之後是三重暗之戰技，身上有暗之擁抱，用插言打斷，站十字路口格');
     expect(cls(h, '火光')).toBe('tm-boss');
     expect(cls(h, '三重暗之戰技')).toBe('tm-add');
     expect(cls(h, '暗之擁抱')).toBe('tm-status');
     expect(cls(h, '插言')).toBe('tm-skill');
     expect(cls(h, '十字路口格')).toBe('tm-pos');
-    expect(h).toContain('<img class="tmi" src="icons/214242.png"');
-    expect(h).toContain('<img class="tmi" src="icons/808.png"');
+    expect(h).not.toContain('<img');
   });
 
   it('同一段只標第一次；俗稱和官方名算同一個', () => {
@@ -36,8 +35,9 @@ describe('名詞標示', () => {
     expect(markTerms('<a title="火光">x</a>')).toBe('<a title="火光">x</a>');
     // 摘要不標，內文第一次出現才標
     const mi = mechInfoHtml('火光');
-    expect(mi).toContain('<summary>火光（俗稱核爆）</summary>');
-    expect(mi).toMatch(/<\/summary>.*class="tm tm-/s);
+    expect(mi).toContain('<summary>火光<span class="tcom">（俗稱核爆）</span></summary>');
+    // 內文第一次出現就標（重點 <b> 裡的不標）
+    expect(mechInfoHtml('超賦')).toMatch(/<\/summary>.*class="tm tm-/s);
   });
 
   it('時間軸徽章：取文字裡第一個招式', () => {
@@ -92,12 +92,16 @@ describe('圖示檔', () => {
 });
 
 describe('說明卡版面與俗稱括號', () => {
-  it('流程項目和沒包段落的文字先包 span，再加標示', async () => {
+  it('舊格式說明：沒包段落的文字先包 span 再加標示；流程項目不再額外包（.flow li 已經不是 grid）', async () => {
     const { wrapLoose, richBlock } = await import('../src/core/glossary');
-    expect(wrapLoose('<ol class="flow"><li>先<b>A</b>再B</li></ol>')).toBe('<ol class="flow"><li><span>先<b>A</b>再B</span></li></ol>');
+    expect(wrapLoose('<ol class="flow"><li>先<b>A</b>再B</li></ol>')).toBe('<ol class="flow"><li>先<b>A</b>再B</li></ol>');
     expect(wrapLoose('開頭<b>粗</b>字<p>段落</p>結尾')).toBe('<span class="bline">開頭<b>粗</b>字</span><p>段落</p><span class="bline">結尾</span>');
     const h = richBlock('<ol class="flow"><li>三重暗之戰技：記住順序</li></ol>');
-    expect(h).toMatch(/^<ol class="flow"><li><span><span class="tm /);
+    expect(h).toMatch(/^<ol class="flow"><li><span class="tm /);
+  });
+  it('重點（<b>）裡的字不疊名詞標示', async () => {
+    const { markTerms } = await import('../src/core/glossary');
+    expect(markTerms('<b>火光</b>之後')).not.toContain('class="tm');
   });
   it('官方名後面已經有括號：不疊兩組括號', async () => {
     const { annotate } = await import('../src/core/names');

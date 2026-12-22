@@ -199,6 +199,25 @@ export interface GameState {
 /** 渲染只需要的部分狀態（回放時用錄下來的影格組出同樣的形狀） */
 export type RenderState = Pick<GameState, 't' | 'ents' | 'player' | 'tele' | 'fx' | 'extra' | 'poses' | 'stored' | 'hints' | 'embHint' | 'cast' | 'round' | 'p2'>;
 
+/**
+ * 說明卡（ui/briefcard.ts 繪製）：由上到下 L1 一句話 → L2 你的位置 → L3 先記住 → L4 流程 → L5 收合的細節／模擬器說明。
+ * 每個字串是一句或一條（可以有 <b> 重點），不要自己包 <p>／<li>。
+ */
+export interface BriefCard {
+  /** L1：這段練習的場地和目標，1～2 句 */
+  lead: string;
+  /** L3：每條一句；顯示時合併 all＋你那一區（內場 in／外場 out），取前 3 條 */
+  todo?: { all?: string[]; in?: string[]; out?: string[] };
+  /** L4：只放招式官方名（每列一招）；階段練習（右欄有時間軸）不顯示 */
+  flow?: string[];
+  /** L5a：分組與打法細節（收合） */
+  more?: string[];
+  /** L5b：模擬器和實戰不同的地方、估計值（收合、灰字） */
+  sim?: string[];
+  /** 連續練習：每個階段一張子卡（用 .bhead 分段） */
+  parts?: { head: string; card: BriefCard }[];
+}
+
 export interface Drill {
   tl?: boolean;
   /** 練習項目分組（畫面上的按鈕列）：P1／P2 時間軸／P2 單一機制／P3（'p2'） */
@@ -207,7 +226,10 @@ export interface Drill {
   strategy?: Strategy;
   name: string;
   sub: string;
+  /** 舊格式說明（沒有 card 時才顯示） */
   brief: string;
+  /** 說明卡（有就取代 brief） */
+  card?: BriefCard;
   /** 說明卡「機制說明」要列的機制（drills/mechinfo.ts 的名稱） */
   info?: string[];
   setup(G: GameState): void;

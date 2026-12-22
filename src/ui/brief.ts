@@ -10,12 +10,15 @@ import { badgeHtml } from './glossary';
 import { randPanelHtml, bindRandPanel } from './randpanel';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
+import { renderCard } from './briefcard';
 
 export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
   const rand = parseRand(baseKey(session.cfg.drill));
-  let h = `<h2>${rand ? '隨機練習' : D.group === 'p2' ? 'P3 華容道（數值多為估計）' : D.tl ? '目前練習' : '單一機制'}<span class="bstrat">${STRATEGY_NAME[session.cfg.strategy]}</span></h2><h3>${D.name}</h3>`;
-  if (D.brief) h += `<div class="btext" id="bText">${richBlock(D.brief)}</div><button class="linkbtn" id="bMore" hidden>看完整流程</button>`;
+  let h = `<h2>${rand ? '隨機練習' : D.group === 'p2' ? 'P3 華容道' : D.tl ? '目前練習' : '單一機制'}<span class="bstrat">${STRATEGY_NAME[session.cfg.strategy]}</span></h2><h3>${D.name}</h3>`;
+  // 說明卡：有 card 就照五層繪製（右欄有時間軸時不列流程）；沒有才用舊格式
+  if (D.card) h += `<div class="btext" id="bText">${renderCard(D.card, session.cfg, !!D.tl)}</div>`;
+  else if (D.brief) h += `<div class="btext" id="bText">${richBlock(D.brief)}</div>`;
   if (rand) h += randPanelHtml(rand, session.cfg);
   // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開
   const info = (D.info ?? []).filter((n) => mechInfo(n));
@@ -26,12 +29,6 @@ export function renderBrief(session: Session): void {
   }
   if (G && G.auto) h += `<div class="row"><span class="muted">教學示範中…</span><button class="btn ghost sm" id="bRe">${isMobile() ? '停止示範' : '自己練（R）'}</button></div>`;
   $('brief').innerHTML = h;
-  // 流程太長就先收起來，按鈕展開
-  const bt = document.getElementById('bText'), more = document.getElementById('bMore');
-  if (bt && more && bt.scrollHeight > bt.clientHeight + 4) {
-    more.hidden = false;
-    more.onclick = () => { const open = bt.classList.toggle('open'); more.textContent = open ? '收起流程' : '看完整流程'; };
-  }
   // 時間軸：獨立一張卡片，固定高度、內部捲動（打到哪會自動捲過去）
   const sc = $('seqCard');
   sc.hidden = !(D.tl && G);

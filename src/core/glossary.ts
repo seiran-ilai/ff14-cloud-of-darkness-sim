@@ -159,13 +159,15 @@ const SURFACE_RE = new RegExp([...SURFACE.keys()].sort((a, b) => b.length - a.le
 
 export const iconSrc = (icon: number): string => `icons/${icon}.png`;
 
-/** 標示內不再標示的標籤（摘要、連結、按鈕、按鍵、已經標示過的名詞） */
-const SKIP_TAGS = new Set(['summary', 'a', 'button', 'kbd', 'textarea', 'script', 'style', 'select', 'option']);
+/** 標示內不再標示的標籤（摘要、連結、按鈕、按鍵；重點 <b>／<strong> 裡的字不疊名詞標示） */
+const SKIP_TAGS = new Set(['summary', 'a', 'button', 'kbd', 'textarea', 'script', 'style', 'select', 'option', 'b', 'strong']);
 
-/** 一個名詞的標示 HTML */
+/**
+ * 一個名詞的標示 HTML：只有灰色點狀底線（styles/glossary.css .tm），內文不放圖示（圖示會撐高行距）。
+ * 分類 class（tm-boss 等）留著給名詞小卡用，不帶樣式；圖示由小卡自己從 g.icon 取。
+ */
 export function termHtml(g: Gloss, text: string): string {
-  const img = g.icon ? `<img class="tmi" src="${iconSrc(g.icon)}" alt="" aria-hidden="true">` : '';
-  return `<span class="tm tm-${g.cat}" data-t="${g.id}" tabindex="0">${img}${text}</span>`;
+  return `<span class="tm tm-${g.cat}" data-t="${g.id}" tabindex="0">${text}</span>`;
 }
 
 /**
@@ -180,7 +182,8 @@ export function markTerms(html: string, seen: Set<string> = new Set()): string {
       if (m) {
         const tag = m[2].toLowerCase(), close = m[1] === '/';
         if (SKIP_TAGS.has(tag) && !x.endsWith('/>')) skip += close ? -1 : 1;
-        if (tag === 'span' && !close && /class="tm[ "]/.test(x)) inTm++;
+        // 已經標過的名詞、俗稱括號（.tcom）裡都不再標
+        if (tag === 'span' && !close && /class="(tm|tcom)[ "]/.test(x)) inTm++;
         else if (tag === 'span' && close && inTm) inTm--;
       }
       return x;
@@ -208,19 +211,21 @@ export function searchGlossary(q: string, cat?: TermCat | 'all'): Gloss[] {
   });
 }
 
+/** 俗稱括號「（俗稱…）」包成灰字（.tcom）：降低，不是另一種強調。括號裡還有別的說明（有「；」）就不包 */
+export const tcomWrap = (html: string): string => html.replace(/（俗稱[^（）；<>]*）/g, (s) => `<span class="tcom">${s}</span>`);
+
 /** 說明文字：俗稱標註（names.ts annotate）＋名詞標示，同一段只標第一次 */
-export const richText = (html: string): string => markTerms(annotate(html));
+export const richText = (html: string): string => markTerms(tcomWrap(annotate(html)));
 
 const BLOCK_TAG = /^<(p|ol|ul|li|div|dl|dt|dd|details|summary|h[1-6]|table|section|hr|br)\b/i;
 const VOID_TAG = /^<(br|hr|img|input|wbr)\b/i;
 
 /**
- * 說明卡（.btext 是直向 flex、.flow li 是兩欄格線）：先把「沒包在段落裡的文字」和流程項目的內容各包一層 span，
- * 再加名詞標示；不然每個標示和文字片段都會被排成獨立一行，流程項目多出的那塊還會塞進編號欄。
+ * 舊格式說明（沒有 card 的練習）：把「沒包在段落裡的文字」包一層 span 再加名詞標示。
+ * .btext 已經改成 block，這裡只剩保險作用（說明卡的文字由 ui/briefcard.ts 直接包進 <p>／<li>）。
  */
 export function wrapLoose(html: string): string {
-  const flow = html.replace(/<ol class="flow">([\s\S]*?)<\/ol>/g, (_, inner: string) =>
-    `<ol class="flow">${inner.replace(/<li>/g, '<li><span>').replace(/<\/li>/g, '</span></li>')}</ol>`);
+  const flow = html;
   let out = '', buf = '', depth = 0, inBuf = false;
   const flush = (): void => { if (buf.trim()) out += `<span class="bline">${buf}</span>`; else out += buf; buf = ''; };
   for (const tok of flow.split(/(<[^>]+>)/)) {

@@ -24,6 +24,7 @@ import { draw } from './render';
 import { $, seg } from './ui/dom';
 import { latestCast } from './game/state';
 import { initGlossary, openGlossary } from './ui/glossary';
+import { renderCard } from './ui/briefcard';
 import { applyVersion, RELEASE_LABEL } from './core/version';
 
 /** 教學的單元：直接用模擬器的練習項目 key */
@@ -148,7 +149,7 @@ function sectionHtml(k: string): string {
         </div>
       </div>
       <div class="gtext">
-        ${D.brief ? `<div class="btext open">${richBlock(D.brief)}</div>` : ''}
+        ${D.card ? `<div class="btext gbtext">${renderCard(D.card, cfg, !!D.tl, false)}</div>` : D.brief ? `<div class="btext">${richBlock(D.brief)}</div>` : ''}
         ${info.length ? `<div class="mihead"><span>機制說明（效果 → 預兆 → 應對）</span></div><div class="milist">${info.map((n) => mechCard(n, k)).join('')}</div>` : ''}
       </div>
     </div></section>`;
@@ -182,6 +183,9 @@ function renderSeat(): void {
   KEYS.forEach((k) => {
     const why = unrelated(k, cfg.al, cfg.role);
     q(k, 'gwhy').textContent = why ? `・你的座位：${why}` : '';
+    // 說明卡的「你的位置」「先記住」跟著座位換
+    const card = D_(k).card, bt = sec(k).querySelector('.gbtext');
+    if (card && bt) bt.innerHTML = renderCard(card, cfg, !!D_(k).tl, false);
     document.querySelector(`#gnav [data-k="${k}"]`)?.classList.toggle('dim', !!why);
   });
 }

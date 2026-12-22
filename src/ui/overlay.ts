@@ -10,6 +10,7 @@ import type { Session } from '../game/session';
 import { $ } from './dom';
 import { stratRowHtml, bindStratRow } from './strategy';
 import { richBlock } from '../core/glossary';
+import { renderCardLite } from './briefcard';
 import { startReplay } from './replay';
 import { isMobile } from './mobile';
 
@@ -22,8 +23,10 @@ const MODE_NOTE: Record<Config['failMode'], string> = {
 function howTo(session: Session, c: Check): string {
   const m = mechInfo(mechName(c.tag));
   if (m) return mechDl(m, ['tell', 'how']);
+  // 找不到機制說明：只放一句話＋先記住，不把整張說明卡塞進來
   const k = singleForMech(mechName(c.tag));
-  return `<div class="btext open">${richBlock(k ? singles[k].brief : getDrill(session.cfg.drill).brief)}</div>`;
+  const D = k ? singles[k] : getDrill(session.cfg.drill);
+  return `<div class="btext">${D.card ? renderCardLite(D.card, session.cfg) : richBlock(D.brief)}</div>`;
 }
 
 /** 開局卡片：只選要怎麼開始（錯誤即停／錯誤不停）；練什麼在上方按鈕列選 */

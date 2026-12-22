@@ -3,21 +3,19 @@
   --hl-boss:rgba(233,185,73,.42); --hl-add:rgba(185,120,255,.42); --hl-status:rgba(255,93,108,.30); --hl-skill:rgba(67,223,159,.28);
   --c-boss:#e9b949; --c-add:#b97cff; --c-status:#ff7a86; --c-skill:#43df9f; --c-pos:#8fb8ff;
 }
-/* 螢光筆：只鋪文字下半截（像手寫畫重點），深色背景不刺眼 */
-.tm{cursor:help;border-radius:2px;padding:0 1px;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+/* 內文只有兩種強調：名詞＝灰色點狀底線（可以點／滑過去看說明）、重點＝金色粗體（<b>，各頁自己設）。
+   分類顏色（王金、小王紫、狀態紅、技能綠、站位藍）只留在小卡標題、圖鑑、時間軸徽章；tm-boss 等 class 不帶樣式 */
+.tm{cursor:help;color:inherit;font-weight:inherit;background:none;padding:0;border-radius:0;
+  text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:rgba(165,158,192,.75);
+  text-decoration-thickness:1px;text-underline-offset:3px}
+.tm:hover,.tm:focus-visible{color:var(--gold-2);text-decoration-style:solid;text-decoration-color:var(--gold-2)}
 .tm:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.tm-boss{font-weight:700;color:#fff3cf;background:linear-gradient(transparent 52%,var(--hl-boss) 52%,var(--hl-boss) 92%,transparent 92%)}
-.tm-add{font-weight:700;color:#f0e2ff;background:linear-gradient(transparent 52%,var(--hl-add) 52%,var(--hl-add) 92%,transparent 92%)}
-.tm-status{color:#ffe0e3;background:var(--hl-status);border-radius:4px;padding:0 3px 0 1px}
-.tm-skill{color:#dcfff0;background:var(--hl-skill);border-radius:4px;padding:0 3px 0 1px}
-.tm-pos{text-decoration:underline;text-decoration-color:var(--c-pos);text-decoration-thickness:1.5px;text-underline-offset:3px}
-/* 前置小圖示：和文字同高 */
-.tmi{height:1.15em;width:auto;vertical-align:-.2em;margin-right:2px}
-.tm-boss b,.tm-add b{font-weight:inherit}
+/* 俗稱括號：灰字 */
+.tcom{color:var(--muted);font-size:.92em}
 
 /* 名詞小卡 */
 .tmtip{position:fixed;z-index:40;background:#1d1829;border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-shadow:0 8px 24px rgba(0,0,0,.6);font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
-.tmtip p{margin:0;color:var(--fg)}
+.tmtip p{margin:0;color:var(--fg);display:block}
 .tthd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .tthd .gicon,.tthd .gbadge{width:24px;height:24px;font-size:13px}
 .tthd .gicon{height:28px;width:auto}

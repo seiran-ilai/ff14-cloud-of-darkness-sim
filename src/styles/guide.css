@@ -50,7 +50,6 @@
 .gvopt.sel{border-color:var(--gold);background:#231c12}
 .gmigo{margin-top:6px}
 .gtext{display:flex;flex-direction:column;gap:10px;min-width:0}
-.gtext .btext{font-size:14px}
 .gtext .milist{gap:8px}
 .gtext details.mi summary{pointer-events:none;list-style:none}
 .gtext details.mi summary::-webkit-details-marker{display:none}
