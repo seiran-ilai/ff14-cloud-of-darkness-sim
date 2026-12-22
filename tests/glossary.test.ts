@@ -90,3 +90,20 @@ describe('圖示檔', () => {
     }
   });
 });
+
+describe('說明卡版面與俗稱括號', () => {
+  it('流程項目和沒包段落的文字先包 span，再加標示', async () => {
+    const { wrapLoose, richBlock } = await import('../src/core/glossary');
+    expect(wrapLoose('<ol class="flow"><li>先<b>A</b>再B</li></ol>')).toBe('<ol class="flow"><li><span>先<b>A</b>再B</span></li></ol>');
+    expect(wrapLoose('開頭<b>粗</b>字<p>段落</p>結尾')).toBe('<span class="bline">開頭<b>粗</b>字</span><p>段落</p><span class="bline">結尾</span>');
+    const h = richBlock('<ol class="flow"><li>三重暗之戰技：記住順序</li></ol>');
+    expect(h).toMatch(/^<ol class="flow"><li><span><span class="tm /);
+  });
+  it('官方名後面已經有括號：不疊兩組括號', async () => {
+    const { annotate } = await import('../src/core/names');
+    expect(annotate('火光（每隊伍點 1 人）')).toBe('火光（俗稱核爆）：每隊伍點 1 人');
+    expect(annotate('火光（先躲）再站好')).toBe('火光（俗稱核爆；先躲）再站好');
+    expect(annotate('火光（俗稱核爆）')).toBe('火光（俗稱核爆）');
+    expect(annotate('火光站好')).toBe('火光（俗稱核爆）站好');
+  });
+});

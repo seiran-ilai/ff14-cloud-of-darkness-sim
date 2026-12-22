@@ -70,17 +70,25 @@ export const LEGACY_RENAME: [string, string][] = [
 export const toOfficial = (s: string): string => LEGACY_RENAME.reduce((acc, [a, b]) => acc.split(a).join(b), s);
 
 const WITH_COMMON = TERMS.filter((t) => t.common).sort((a, b) => b.official.length - a.official.length);
-const COMMON_RE = new RegExp(WITH_COMMON.map((t) => t.official).join('|'), 'g');
+// 後面可能緊接一組括號（例如「火光（每隊伍點 1 人）」）：一起比對，才不會變成「火光（俗稱核爆）（每隊伍點 1 人）」
+const COMMON_RE = new RegExp(`(${WITH_COMMON.map((t) => t.official).join('|')})(（[^（）]*）)?`, 'g');
 const commonOf = new Map(WITH_COMMON.map((t) => [t.official, t.common!]));
 
-/** 一段文字：有俗稱的官方名第一次出現時加「（俗稱…）」（已經標過的不重複標） */
+/**
+ * 一段文字：有俗稱的官方名第一次出現時加「（俗稱…）」（已經標過的不重複標）。
+ * 官方名後面本來就有一組括號時不疊兩組括號：括號在句尾 →「官方名（俗稱…）：括號內容」；在句中 →「官方名（俗稱…；括號內容）」。
+ */
 function annotatePara(text: string, seen: Set<string>): string {
-  return text.replace(COMMON_RE, (m, off: number, all: string) => {
-    if (seen.has(m)) return m;
+  return text.replace(COMMON_RE, (all: string, m: string, paren: string | undefined, off: number, whole: string) => {
+    if (seen.has(m)) return all;
+    if (paren?.startsWith('（俗稱')) { seen.add(m); return all; }
     seen.add(m);
-    if (all.startsWith('（俗稱', off + m.length)) return m;
     // 「附魔超勁風」裡的「超勁風」不會被單獨比對：正規式依長度排序，先比對到較長的名稱
-    return `${m}（俗稱${commonOf.get(m)}）`;
+    const tag = `俗稱${commonOf.get(m)}`;
+    if (!paren) return `${m}（${tag}）`;
+    const inner = paren.slice(1, -1);
+    const atEnd = !whole.slice(off + all.length).trim();
+    return atEnd ? `${m}（${tag}）：${inner}` : `${m}（${tag}；${inner}）`;
   });
 }
 
