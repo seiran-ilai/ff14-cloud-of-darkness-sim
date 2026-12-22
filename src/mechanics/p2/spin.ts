@@ -128,6 +128,7 @@ export function jump(G: GameState, t0: number, order?: JumpOrder, opts: JumpOpts
   const spotOf = (e: Entity, side: Side, zone: 'front' | 'side', i: number): Vec => (opts.spot ? opts.spot(e, side, zone) : rel(side, ...(zone === 'front' ? FRONT : SIDE)[i % 6]));
   const idx = new Map<Entity, number>();
   at(G, t0, () => {
+    setCast(G, ord === 'frontFirst' ? '正側跳躍波動砲' : '側正跳躍波動砲', t1 - t0, ord === 'frontFirst' ? '外場：先站兩側，第一發後進正面' : '外場：先站正面，第一發後到兩側');
     SIDES.forEach((side) => { const b = G.p2!.sb[side < 0 ? 0 : 1]; b.at = sbAt(side); b.atFace = faceIn(side); });
     const P = G.player;
     if (zoneE(P) !== 'in') alertMsg(G, (ord === 'frontFirst' ? '正側：先躲正面（站兩側），再進正面' : '側正：先躲兩側（站正面），再到兩側') + (opts.tip ?? ''), 2.5, true);

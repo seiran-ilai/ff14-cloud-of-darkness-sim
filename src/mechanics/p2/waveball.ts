@@ -9,7 +9,7 @@
  * 估計值：詠唱 10 秒、出塔後 6 秒判定、外場塔半徑 2.5 m、離小王 3.5 m（見 tuning.ts WAVEBALL）。
  * TODO(確認): 內場塔在「四角的 5 格」：目前解讀為每個交叉格加上下左右 4 格的十字，雙人塔＝交叉格＋一個方向。
  */
-import { WAVEBALL, TRIPLE } from '../../core/tuning';
+import { WAVEBALL } from '../../core/tuning';
 import { hitCircle } from '../../core/hit';
 import { CELLS, cellsTouching, crossCells, cellPath, cornerOfCell, cellUnder, center, rel, homeE, zoneE, roleE, type Cell, type Side } from '../../core/p2';
 import type { Role, Vec } from '../../core/constants';
@@ -62,8 +62,8 @@ export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[
   const pzOf = (): ReturnType<typeof zoneE> => zoneE(P);
   const assign = new Map<Entity, Cell>();
   let outer: OuterTower[] = [];
-  // 詠唱條先顯示小王的三重暗之戰技，結束後換成王的波動球剩餘時間
-  at(G, t0 + TRIPLE.cast + 0.01, () => setCast(G, '波動球', tOn - G.t, opts.tip ?? '出塔：內場踩自己角落的塔格；外場 MT/D1/D3 踩 12／9 點、H2/D2/D4 踩 6／3 點'));
+  // 王的波動球和小王的三重暗之戰技同時詠唱（HUD 分開兩條詠唱條）
+  at(G, t0, () => setCast(G, '波動球', tOn - G.t, opts.tip ?? '出塔：內場踩自己角落的塔格；外場 MT/D1/D3 踩 12／9 點、H2/D2/D4 踩 6／3 點'));
   at(G, tOn, () => {
     const s = G.p2!;
     alertMsg(G, '波動球：塔出現了', 2);

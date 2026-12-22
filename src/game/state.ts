@@ -146,7 +146,10 @@ export interface GameState {
   ev: Scheduler;
   tele: Telegraph[];
   fx: Effect[];
+  /** 王的詠唱 */
   cast: Cast | null;
+  /** 小王（暗之淤影）的詠唱：華容道時和王同時詠唱，HUD 分開兩條 */
+  cast2: Cast | null;
   line: TimedText | null;
   alert: TimedText | null;
   toasts: TimedText[];
@@ -218,7 +221,7 @@ export function createState(cfg: Config, auto: boolean, rng: Rng, drill: Drill):
   const ents: Entity[] = [];
   ALS.forEach((al) => ROLES.forEach((role) => ents.push(mkEnt(al, role, al === cfg.al && role === cfg.role))));
   return {
-    t: 0, state: auto ? 'count' : 'ready', countT: 3, ents, player: ents.find((e) => e.isPlayer)!, ev: new Scheduler(), tele: [], fx: [], cast: null, line: null, alert: null, toasts: [],
+    t: 0, state: auto ? 'count' : 'ready', countT: 3, ents, player: ents.find((e) => e.isPlayer)!, ev: new Scheduler(), tele: [], fx: [], cast: null, cast2: null, line: null, alert: null, toasts: [],
     auto: !!auto, checks: [], fails: [], endT: 9999, hints: [], embHint: null, poses: [], extra: {}, paused: false, cds: {}, tl: !!drill.tl, seq: [], stored: null, ff: false,
     cfg, rng, sfx: [], botFails: [], startAt: 0, mech: {}, strategy: drill.strategy ?? 'idyll',
   };
@@ -232,7 +235,20 @@ export const at = (G: GameState, t: number, fn: () => void): void => G.ev.at(t, 
  * 一定先抽亂數再覆蓋，亂數的使用順序不變（同種子仍是同一局）。
  */
 export const variant = <T extends string>(G: GameState, key: string, rolled: T): T => (G.pick?.[key] as T | undefined) ?? rolled;
-export const setCast = (G: GameState, name: string, dur: number, tip?: string): void => { G.cast = { name, start: G.t, dur, tip }; G.sfx.push('cast'); };
+/** 小王（暗之淤影）詠唱的招式：放在第二條詠唱條 */
+export const ADD_CASTS: ReadonlySet<string> = new Set(['三重暗之戰技', '暗之氾濫（小王）', '磔殺', '雲散', '跳躍波動砲', '正側跳躍波動砲', '側正跳躍波動砲', '波動的詛咒']);
+export const setCast = (G: GameState, name: string, dur: number, tip?: string): void => {
+  const c = { name, start: G.t, dur, tip };
+  if (ADD_CASTS.has(name)) G.cast2 = c; else G.cast = c;
+  G.sfx.push('cast');
+};
+/** 進行中的詠唱（王、小王）；沒有就是 null */
+export const castOn = (G: Pick<GameState, 't' | 'state'>, c: Cast | null): Cast | null => (c && G.state === 'run' && G.t < c.start + c.dur ? c : null);
+/** 最近開始的那個詠唱（提示卡、詠唱提示用；同時開始時取小王的） */
+export const latestCast = (G: GameState): Cast | null => {
+  const a = castOn(G, G.cast), b = castOn(G, G.cast2);
+  return a && b ? (b.start >= a.start ? b : a) : a ?? b;
+};
 export const say = (G: GameState, text: string, dur = 4): void => { G.line = { text, until: G.t + dur }; };
 export const alertMsg = (G: GameState, text: string, dur = 2, danger?: boolean): void => {
   G.alert = { text, until: G.t + dur, danger };

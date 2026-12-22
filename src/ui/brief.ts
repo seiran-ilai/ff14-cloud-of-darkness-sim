@@ -5,7 +5,8 @@ import type { Session } from '../game/session';
 import { $ } from './dom';
 import { parseRand } from '../drills/random';
 import { baseKey, STRATEGY_NAME } from '../core/strategy';
-import { annotate } from '../core/names';
+import { richText, glossIn } from '../core/glossary';
+import { badgeHtml } from './glossary';
 import { randPanelHtml, bindRandPanel } from './randpanel';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
@@ -14,7 +15,7 @@ export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
   const rand = parseRand(baseKey(session.cfg.drill));
   let h = `<h2>${rand ? '隨機練習' : D.group === 'p2' ? 'P3 華容道（數值多為估計）' : D.tl ? '目前練習' : '單一機制'}<span class="bstrat">${STRATEGY_NAME[session.cfg.strategy]}</span></h2><h3>${D.name}</h3>`;
-  if (D.brief) h += `<div class="btext" id="bText">${annotate(D.brief)}</div><button class="linkbtn" id="bMore" hidden>看完整流程</button>`;
+  if (D.brief) h += `<div class="btext" id="bText">${richText(D.brief)}</div><button class="linkbtn" id="bMore" hidden>看完整流程</button>`;
   if (rand) h += randPanelHtml(rand, session.cfg);
   // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開
   const info = (D.info ?? []).filter((n) => mechInfo(n));
@@ -40,7 +41,9 @@ export function renderBrief(session: Session): void {
     if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面由 Bot 照攻略代打）。'}${session.startAt > 0 ? `目前從 <b>${fmtT(session.startAt)}</b> 開始　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
     t += `<ul class="seq" id="seq">${G.seq.map((s, i) => {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');
-      const inner = `<span>${fmtT(s.t)}</span>${s.label}`;
+      // 每列前面加分類色徽章（王招式金、小王招式紫、狀態用遊戲圖示）
+      const g = glossIn(s.label);
+      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}${s.label}</span>`;
       return `<li class="${cls}">${canStart && !s.emb && s.t > 0 ? `<button data-from="${i}" title="從這裡開始練">${inner}</button>` : inner}</li>`;
     }).join('')}</ul>`;
     sc.innerHTML = t;

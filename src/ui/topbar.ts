@@ -1,4 +1,5 @@
 // 上方：隊伍、職能、練習項目選擇；右側：本項目紀錄、最常錯的機制
+import { renderBar } from './actionbar';
 import { ALS, ROLES, type Alliance, type Role } from '../core/constants';
 import { saveConfig } from '../core/config';
 import { DRILLS, WEAK_PREFIX, getDrill } from '../drills';
@@ -52,7 +53,7 @@ export function pickDrill(session: Session, key: string): void {
 export function renderTop(session: Session): void {
   const cfg = session.cfg;
   seg($('alSeg'), ALS, cfg.al, (v) => { cfg.al = v as Alliance; saveConfig(cfg); renderTop(session); session.newGame(); });
-  seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; saveConfig(cfg); renderTop(session); session.newGame(); });
+  seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; saveConfig(cfg); renderTop(session); renderBar(cfg); session.newGame(); });
   $('seatInfo').textContent = seatText(cfg.al, cfg.role);
   // 打法：按鈕的 key 換成目前打法的版本（子言版加 zy: 前綴），比對時用去掉前綴的 key
   const S = cfg.strategy, base = baseKey(cfg.drill), K = (k: string): string => keyFor(S, k);

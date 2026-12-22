@@ -6,7 +6,7 @@ import { parseRand } from '../drills/random';
 import { runKey } from '../drills/run';
 import { baseKey, keyFor } from '../core/strategy';
 import { mechInfo, mechDl } from '../drills/mechinfo';
-import type { GameState } from '../game/state';
+import { latestCast, type GameState } from '../game/state';
 import type { Session } from '../game/session';
 import { $ } from './dom';
 
@@ -42,15 +42,15 @@ export function updTipCard(G: GameState | null): void {
   if (!G) return;
   if (G !== logG) { logG = G; log = []; }
   const push = (text: string): void => { if (!log.some((l) => l.text === text)) log.push({ t: G.t, text }); };
-  const casting = !!G.cast && G.t < G.cast.start + G.cast.dur && G.state === 'run';
-  if (casting && G.cast!.tip) push(`<b>${G.cast!.name}</b>：${G.cast!.tip}`);
+  const cur = latestCast(G), casting = !!cur;
+  if (cur?.tip) push(`<b>${cur.name}</b>：${cur.tip}`);
   const alert = G.alert && G.t < G.alert.until ? G.alert : null;
   const line = G.line && G.t < G.line.until ? G.line.text : '';
   let h = '<h2>機制提示</h2>';
   if (G.state !== 'run') h += `<p class="muted">${G.state === 'end' ? (G.auto ? '示範結束。' : '這局結束。') : (isMobile() ? '按「教學示範」開始，' : '開始後') + '這裡會顯示每個機制的處理方式。'}</p>`;
   else {
     if (casting) {
-      const c = G.cast!, m = mechInfo(c.name);
+      const c = cur!, m = mechInfo(c.name);
       h += `<div class="tipnow"><b>${c.name}</b><span>${Math.max(0, c.start + c.dur - G.t).toFixed(1)} 秒</span></div>`;
       if (c.tip) h += `<p class="tiptext">${c.tip}</p>`;
       if (m) h += mechDl(m);

@@ -170,3 +170,8 @@ details.mi[open] summary{color:var(--gold-2);margin-bottom:4px}
 .bstrat{float:right;font-size:11px;font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px}
 .ostrat{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0 0}
 .drills .lbl small{display:block;font-size:10.5px;color:var(--accent);font-weight:500}
+/* 時間軸每列的分類徽章（王招式金、小王招式紫、狀態用遊戲圖示） */
+.seql{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.gbadge.sm{width:18px;height:18px;font-size:11px;border-radius:4px}
+.gicon.sm{height:20px}
+.gb-none{background:transparent;box-shadow:none}

@@ -20,6 +20,7 @@
       <div class="grp"><span class="lbl">職能</span><span id="roleSeg" class="grp"></span></div>
       <span class="seatinfo" id="seatInfo"></span>
       <a class="btn sm guidebtn" href="./guide.html">機制教學</a>
+      <button class="btn ghost sm" id="openGloss" title="查招式、狀態、技能、站位用語（快捷鍵 /）">圖鑑</button>
       <button class="btn ghost sm pconly" id="toggleSides" title="收起／顯示兩側的說明欄，讓遊戲畫面變大">收起側欄</button>
       <button class="btn ghost sm pconly" id="openHelp">? 操作</button>
       <button class="btn ghost sm" id="openSet">設定與按鍵</button>
@@ -42,9 +43,13 @@
     <div class="sc">
       <div class="stage" id="stage">
         <canvas id="cv"></canvas>
-        <div class="hud castwrap" id="castW" hidden><div class="casthead"><span class="castname" id="castN"></span><span class="casttime" id="castT"></span></div><div class="castbar"><i id="castF"></i></div><div class="casttip" id="castTip" hidden></div></div>
+        <div class="hud hudtop" id="hudTop">
+          <div class="castwrap" id="castW" hidden><div class="casthead"><span class="castname"><span class="castwho">王</span><span id="castB"></span><span id="castN"></span></span><span class="casttime" id="castT"></span></div><div class="castbar"><i id="castF"></i></div></div>
+          <div class="castwrap add" id="castW2" hidden><div class="casthead"><span class="castname"><span class="castwho">小王</span><span id="castB2"></span><span id="castN2"></span></span><span class="casttime" id="castT2"></span></div><div class="castbar"><i id="castF2"></i></div></div>
+          <div class="casttip" id="castTip" hidden></div>
+          <div class="alert" id="alert" hidden></div>
+        </div>
         <div class="hud bossline" id="line" hidden><span class="who">暗黑之雲</span><span id="lineT"></span></div>
-        <div class="hud alert" id="alert" hidden></div>
         <div class="hud status" id="status"></div>
         <div class="hud tr" id="tr"></div>
         <div class="hud toast" id="toast"></div>
@@ -79,6 +84,7 @@
       <kbd>R</kbd><span>重來</span>
       <kbd>Esc</kbd><span>暫停</span>
       <kbd>T</kbd><span>教學示範（角色自動照正解跑）</span>
+      <kbd>/</kbd><span>圖鑑：查招式、狀態、技能（說明文字裡標示的名詞也可以點）</span>
     </div>
   </div>
 </div>

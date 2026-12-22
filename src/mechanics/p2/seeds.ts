@@ -359,7 +359,7 @@ export function sbDeluge(G: GameState, t0: number): number {
   const interrupt = (who: string): void => {
     if (cut) return;
     cut = true;
-    if (G.cast && G.cast.name === '暗之氾濫（小王）') G.cast = null;
+    if (G.cast2 && G.cast2.name === '暗之氾濫（小王）') G.cast2 = null;
     alertMsg(G, `${who}打斷了小王的暗之氾濫`, 2);
     if (mine()) good(G, tag, '用插言打斷了小王的暗之氾濫');
   };

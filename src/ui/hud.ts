@@ -1,22 +1,27 @@
-// 遊戲畫面上的 HUD：詠唱條、王台詞對話框、提示、增減益圖示列、右上資訊、失誤 toast、時間軸目前位置
+// 遊戲畫面上的 HUD：詠唱條（王、小王各一條）、王台詞對話框、提示、增減益圖示列（遊戲狀態圖示）、右上資訊、失誤 toast、時間軸目前位置
 import { DIRNAME, fmtT } from '../core/format';
-import { hasBuff, type GameState } from '../game/state';
+import { roleType } from '../core/constants';
+import { glossByName, iconSrc } from '../core/glossary';
+import { hasBuff, castOn, latestCast, type Cast, type GameState } from '../game/state';
+import { badgeHtml } from './glossary';
 import type { InputState } from '../game/simulation';
 import { $ } from './dom';
 import { playerCellTime } from '../game/p2state';
 import { updActionBar } from './actionbar';
 
-interface Icon { glyph: string; name: string; left: number; kind: 'debuff' | 'buff'; mine?: boolean; total?: number }
+/** 狀態圖示：icon＝遊戲的 Icon ID（public/icons/），見 core/glossary.ts */
+interface Icon { icon: number; name: string; left: number; kind: 'debuff' | 'buff'; mine?: boolean }
 
 function icons(G: GameState): Icon[] {
   const P = G.player, out: Icon[] = [];
-  P.embs.slice().sort((a, c) => a.exp - c.exp).forEach((m) => out.push({ glyph: '擁', name: '暗之擁抱', left: m.exp - G.t, kind: 'debuff', mine: true }));
-  if (P.curse && P.curse > G.t) out.push({ glyph: '詛', name: '波動的詛咒', left: P.curse - G.t, kind: 'debuff', mine: true });
-  if (hasBuff(G, P, 'heavy')) out.push({ glyph: '重', name: '加重', left: P.buffs.heavy! - G.t, kind: 'debuff', mine: true });
-  if (P.stun > G.t) out.push({ glyph: P.stunKind === 'stone' ? '石' : '暈', name: P.stunKind === 'stone' ? '石化' : '眩暈', left: P.stun - G.t, kind: 'debuff', mine: true });
-  if (hasBuff(G, P, 'bleed')) out.push({ glyph: '血', name: '出血', left: P.buffs.bleed! - G.t, kind: 'debuff' });
-  if (hasBuff(G, P, 'sprint')) out.push({ glyph: '疾', name: '疾跑', left: P.buffs.sprint! - G.t, kind: 'buff' });
-  if (hasBuff(G, P, 'akb')) out.push({ glyph: '防', name: '防擊退', left: P.buffs.akb! - G.t, kind: 'buff' });
+  P.embs.slice().sort((a, c) => a.exp - c.exp).forEach((m) => out.push({ icon: 214242, name: '暗之擁抱', left: m.exp - G.t, kind: 'debuff', mine: true }));
+  if (P.curse && P.curse > G.t) out.push({ icon: 215284, name: '波動的詛咒', left: P.curse - G.t, kind: 'debuff', mine: true });
+  if (hasBuff(G, P, 'heavy')) out.push({ icon: 215002, name: '加重', left: P.buffs.heavy! - G.t, kind: 'debuff', mine: true });
+  if (P.stun > G.t) out.push({ icon: P.stunKind === 'stone' ? 215001 : 215004, name: P.stunKind === 'stone' ? '石化' : '眩暈', left: P.stun - G.t, kind: 'debuff', mine: true });
+  if (hasBuff(G, P, 'bleed')) out.push({ icon: 215530, name: '出血', left: P.buffs.bleed! - G.t, kind: 'debuff' });
+  if (hasBuff(G, P, 'sprint')) out.push({ icon: 210101, name: '疾跑', left: P.buffs.sprint! - G.t, kind: 'buff' });
+  // 防擊退：補師（沉穩詠唱）與其他職能（親疏自行）的狀態圖示不同
+  if (hasBuff(G, P, 'akb')) out.push({ icon: roleType(P.role) === 'heal' ? 210452 : 213915, name: '防擊退', left: P.buffs.akb! - G.t, kind: 'buff' });
   return out;
 }
 
@@ -24,25 +29,21 @@ const fmtLeft = (s: number): string => (s >= 10 ? String(Math.ceil(s)) : s.toFix
 
 export function updHUD(G: GameState | null, input: InputState): void {
   if (!G) return;
-  const cw = $('castW');
-  if (G.cast && G.t < G.cast.start + G.cast.dur && G.state === 'run') {
-    cw.hidden = false;
-    const k = (G.t - G.cast.start) / G.cast.dur;
-    $('castN').textContent = G.cast.name;
-    $('castF').style.width = k * 100 + '%';
-    $('castT').textContent = Math.max(0, G.cast.start + G.cast.dur - G.t).toFixed(1);
-    const tip = $('castTip');
-    tip.hidden = !G.cast.tip;
-    tip.textContent = G.cast.tip ?? '';
-  } else cw.hidden = true;
+  castBar(G, castOn(G, G.cast), '');
+  castBar(G, castOn(G, G.cast2), '2');
+  // 詠唱提示：最近開始的那個詠唱（王和小王同時詠唱時取小王的）
+  const lc = latestCast(G), tip = $('castTip');
+  tip.hidden = !lc?.tip;
+  if (tip.textContent !== (lc?.tip ?? '')) tip.textContent = lc?.tip ?? '';
 
   const ln = $('line');
   if (G.line && G.t < G.line.until) { ln.hidden = false; $('lineT').textContent = G.line.text; } else ln.hidden = true;
   const al = $('alert');
-  if (G.alert && G.t < G.alert.until) { al.hidden = false; al.textContent = G.alert.text; al.className = 'hud alert' + (G.alert.danger ? ' danger' : ''); } else al.hidden = true;
+  if (G.alert && G.t < G.alert.until) { al.hidden = false; al.textContent = G.alert.text; al.className = 'alert' + (G.alert.danger ? ' danger' : ''); } else al.hidden = true;
 
-  $('status').innerHTML = icons(G).map((i) =>
-    `<div class="ico ${i.kind}${i.mine ? ' mine' : ''}${i.kind === 'debuff' && i.left <= 5 ? ' urgent' : ''}" title="${i.name}"><b>${i.glyph}</b><span>${fmtLeft(i.left)}</span><em>${i.name}</em></div>`).join('');
+  const st = icons(G).map((i) =>
+    `<div class="ico ${i.kind}${i.mine ? ' mine' : ''}${i.kind === 'debuff' && i.left <= 5 ? ' urgent' : ''}" title="${i.name}"><img src="${iconSrc(i.icon)}" alt="${i.name}"><span>${fmtLeft(i.left)}</span><em>${i.name}</em></div>`).join('');
+  if (st !== lastStatus) { lastStatus = st; $('status').innerHTML = st; }
 
   const P = G.player;
   const ct = playerCellTime(G);
@@ -66,3 +67,19 @@ export function updHUD(G: GameState | null, input: InputState): void {
 }
 
 let lastCur = -2;
+let lastStatus = '';
+const lastBadge: Record<string, string> = {};
+
+/** 一條詠唱條：招式名前面是顏色徽章（王／小王的技能在遊戲裡都是同一個通用圖示） */
+function castBar(G: GameState, c: Cast | null, n: '' | '2'): void {
+  const w = $('castW' + n);
+  if (!c) { w.hidden = true; return; }
+  w.hidden = false;
+  if ($('castN' + n).textContent !== c.name) {
+    $('castN' + n).textContent = c.name;
+    const g = glossByName(c.name), b = g ? badgeHtml(g, 'castbadge') : '';
+    if (lastBadge[n] !== b) { lastBadge[n] = b; $('castB' + n).innerHTML = b; }
+  }
+  $('castF' + n).style.width = ((G.t - c.start) / c.dur) * 100 + '%';
+  $('castT' + n).textContent = Math.max(0, c.start + c.dur - G.t).toFixed(1);
+}
