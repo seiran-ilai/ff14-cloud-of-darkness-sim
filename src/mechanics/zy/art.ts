@@ -4,13 +4,15 @@
  *   外場 6 人分成「原內組」（換位前在格子裡的 T／H／D，現在坐 MT／H2／D1 的座位）和「原外組」（D2～D4）。
  *   雙手球分攤：原外 D3＋原內 T（場外側）、原外 D2＋原內 H（左）、原內 D＋原外 D4（右），原內組站圈內。
  *   黑霧：往場外半邊扇形散開；單手球：全員到沒球那半邊。
- *   外場塔：南北或東西，原內組踩北／西、原外組踩南／東（固定方位，不分平臺）。
+ *   外場塔：前後或左右一對，以場外為 12 點：原內組踩 12／9 點、原外組踩 6／3 點（和第一次踩塔同一套方位）。
+ *   cycleapple 小抄 postswap-platform-towers 的「北/西」是相對方位（圖以場外朝上，換到東平臺轉 90°、西平臺轉 270° 才是真北）：
+ *   西平臺＝西／南、東平臺＝東／北，不是固定的北／西。
  * 換位前（P3 開場）的三重暗之戰技照イディル改。
  * TODO(確認)：子言打法未確認——單檔版的雙手球／黑霧站位是示意，距離是估計值。
  */
 import { WAVEBALL } from '../../core/tuning';
 import type { Vec } from '../../core/constants';
-import { roleE, sbPos, type Side } from '../../core/p2';
+import { rel, roleE, type Side } from '../../core/p2';
 import { zyArtSpot, zyOutLabel } from '../../core/zyPositions';
 import type { Entity, GameState } from '../../game/state';
 import type { TripleKind } from '../../game/p2state';
@@ -20,14 +22,13 @@ import { waveball, type WaveballOpts } from '../p2/waveball';
 export const zyTripleSpot: TripleSpotFn = (e: Entity, side: Side, kind: TripleKind): Vec => zyArtSpot(side, zyOutLabel(roleE(e)), kind);
 
 export const ZY_WAVE2: WaveballOpts = {
+  // [原內組, 原外組]：前後一對＝12／6 點，左右一對＝9／3 點（rel 的 r 負方向＝面向場外的左手邊＝9 點）
   outer: (G, side) => {
-    const c = sbPos(side), D = WAVEBALL.outerD;
-    return G.rng.chance(0.5)
-      ? [{ x: c.x, y: c.y - D }, { x: c.x, y: c.y + D }]
-      : [{ x: c.x - D, y: c.y }, { x: c.x + D, y: c.y }];
+    const D = WAVEBALL.outerD;
+    return G.rng.chance(0.5) ? [rel(side, D, 0), rel(side, -D, 0)] : [rel(side, 0, -D), rel(side, 0, D)];
   },
-  tip: '出塔：內場踩自己角落的塔格；外場塔在南北或東西，原內組（MT／H2／D1 座位）踩北／西、原外組（D2～D4）踩南／東',
-  groupName: ['原內組（北／西）', '原外組（南／東）'],
+  tip: '出塔：內場踩自己角落的塔格；外場以場外為 12 點，原內組（MT／H2／D1 座位）踩 12／9 點、原外組（D2～D4）踩 6／3 點',
+  groupName: ['原內組（12／9 點）', '原外組（6／3 點）'],
 };
 
 /** 回傳塔判定的時間 */
