@@ -44,4 +44,14 @@ describe('手機版', () => {
     (document.getElementById('oRe') as HTMLButtonElement).click();
     expect(document.querySelector('#ov [data-mode]')).toBeNull();
   });
+
+  it('頁首工具按鈕縮短字時，完整名稱留在 aria-label／title', () => {
+    const guide = document.querySelector('.guidebtn')!, set = document.getElementById('openSet')!;
+    expect(guide.getAttribute('aria-label')).toContain('機制教學');
+    expect(guide.getAttribute('title')).toContain('機制教學');
+    expect(set.getAttribute('aria-label')).toBe('設定與按鍵');
+    expect(set.getAttribute('title')).toBe('設定與按鍵');
+    expect(document.querySelectorAll('.ctrlR .mhide').length).toBe(2);
+    expect(document.getElementById('ver')!.textContent).toContain('正式版');
+  });
 });
