@@ -24,9 +24,15 @@ export function bindMobile(session: Session, rerender: () => void): void {
   };
   sync();
   mql?.addEventListener('change', () => { sync(); session.startAt = 0; rerender(); session.newGame(); });
-  // 舞台寬度小於 SMALL_STAGE：詠唱提示改顯示在機制提示卡，不疊在舞台上
-  const stage = $('stage');
-  const fit = (): void => { document.body.classList.toggle('smallstage', stage.clientWidth > 0 && stage.clientWidth < SMALL_STAGE); };
+  // 舞台寬度小於 SMALL_STAGE：詠唱提示移到舞台下緣（技能列上方），不蓋到王的手勢；王台詞改看機制提示卡。
+  // 上緣那一欄有 transform，裡面的元素沒辦法定位到舞台下緣，所以把詠唱提示整個搬到舞台底下
+  const stage = $('stage'), tip = $('castTip');
+  const fit = (): void => {
+    const small = stage.clientWidth > 0 && stage.clientWidth < SMALL_STAGE;
+    document.body.classList.toggle('smallstage', small);
+    if (small && !isMobile()) { if (tip.parentElement !== stage) stage.appendChild(tip); }
+    else if (tip.parentElement !== $('hudTop')) $('hudTop').insertBefore(tip, $('alert'));
+  };
   if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(stage);
   fit();
 }

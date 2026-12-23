@@ -126,7 +126,9 @@ footer .flegal{font-size:var(--fs-xs)}
 /* 手機版（body.mobile，由 src/ui/mobile.ts 依版面切換）：只看示範，隱藏自己練才用得到的東西 */
 body.mobile .pconly,body.mobile .hud.bar,body.mobile .modebtn[data-mode="rand"]{display:none}
 /* 舞台小（body.smallstage）或手機版：詠唱提示與王台詞不疊在舞台上（會擋住王的手勢與跑位），改看右欄的機制提示卡 */
-body.smallstage .casttip,body.smallstage .bossline,body.mobile .casttip,body.mobile .bossline{display:none}
+body.smallstage .bossline,body.mobile .casttip,body.mobile .bossline{display:none}
+body.smallstage:not(.mobile) #stage>.casttip{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--barh) + 8px);width:min(92%,460px);font-size:var(--fs-sm)}
+body.smallstage:not(.mobile) .toast{bottom:calc(var(--barh) + 56px)}
 body.mobile .wrap{padding:10px 12px 24px;gap:12px}
 body.mobile h1 .beta{margin-left:6px}
 body.mobile .ctrls{gap:8px 12px}

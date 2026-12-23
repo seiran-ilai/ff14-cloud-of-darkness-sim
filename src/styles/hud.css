@@ -1,5 +1,5 @@
 /* 遊戲舞台：canvas 與疊在上面的 HUD、技能列、覆蓋層 */
-.stage{position:relative;width:100%;max-width:min(900px,max(440px,calc(100vh - 285px)));margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#06050b;user-select:none;-webkit-user-select:none}
+.stage{position:relative;width:100%;max-width:min(900px,max(420px,calc(100vh - var(--barh) - 24px)));margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#06050b;user-select:none;-webkit-user-select:none}
 /* 技能列放在場地下方另一條（不蓋到場地）：舞台的內容區維持正方形給 canvas，下方加一條技能列的高度 */
 .stage{box-sizing:content-box;padding-bottom:var(--barh);width:calc(100% - 2px)}
 .stage{--barh:74px}
@@ -11,8 +11,7 @@ body.mobile .stage{--barh:0px}
 /* 詠唱條（仿遊戲：技能名在左、剩餘秒數在右，下方金色條）；招式名前面是顏色徽章 */
 .castwrap{display:flex;flex-direction:column;gap:3px}
 .castname{display:inline-flex;align-items:center;gap:6px}
-.castwho{font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;padding:1px 6px;border-radius:999px;color:#1a1206;background:var(--gold);text-shadow:none}
-.castwrap.add .castwho{background:#b97cff;color:#160a24}
+.castsub{font-size:var(--fs-sm);font-weight:500;color:var(--muted)}
 .castbadge.gbadge{width:26px;height:26px;font-size:var(--fs-lg);border-radius:6px}
 .castbadge.gicon{height:30px}
 .castwrap.add .castname{font-size:clamp(16px,2.6vw,20px)}
@@ -24,7 +23,7 @@ body.mobile .stage{--barh:0px}
 .castbar{width:100%;height:12px;border-radius:2px;background:rgba(0,0,0,.7);border:1px solid rgba(233,185,73,.75);box-shadow:0 0 6px rgba(0,0,0,.8);overflow:hidden}
 .castbar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#9c6a1c,#e9b949 70%,#fff2c2);box-shadow:0 0 8px rgba(255,214,120,.8)}
 /* 詠唱提示：詠唱條下方的處理方式 */
-.casttip{text-align:center;font-size:clamp(13px,2vw,16px);font-weight:700;line-height:1.4;color:#ffe6a3;background:rgba(10,8,18,.78);border:1px solid rgba(233,185,73,.45);border-radius:6px;padding:4px 10px;text-shadow:0 1px 2px #000}
+.casttip{text-align:center;font-size:clamp(13px,2vw,16px);font-weight:700;line-height:1.4;color:var(--gold-2);background:rgba(10,8,18,.78);border:1px solid rgba(233,185,73,.45);border-radius:6px;padding:4px 10px;text-shadow:0 1px 2px #000}
 /* 王台詞對話框 */
 .bossline{bottom:calc(var(--barh) + 90px);left:50%;transform:translateX(-50%);width:min(86%,520px);display:flex;flex-direction:column;gap:2px;font-size:var(--fs-lg);font-weight:700;color:#fff;background:linear-gradient(rgba(22,16,38,.92),rgba(10,8,18,.92));border:1px solid rgba(233,185,73,.55);border-radius:6px;padding:7px 14px 9px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
 .bossline .who{font-size:var(--fs-xs);color:var(--gold-2);letter-spacing:.1em}

@@ -77,6 +77,8 @@ function castBar(G: GameState, c: Cast | null, n: '' | '2'): void {
   w.hidden = false;
   if ($('castN' + n).textContent !== c.name) {
     $('castN' + n).textContent = c.name;
+    // 小王的詠唱條是紫色；招式名沒寫「小王」時後面補灰字（小王）
+    if (n === '2') $('castS2').textContent = c.name.includes('小王') ? '' : '（小王）';
     const g = glossByName(c.name), b = g ? badgeHtml(g, 'castbadge') : '';
     if (lastBadge[n] !== b) { lastBadge[n] = b; $('castB' + n).innerHTML = b; }
   }

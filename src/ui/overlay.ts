@@ -85,11 +85,18 @@ function renderStop(session: Session, c: Check): void {
   $('oFrom').focus();
 }
 
+let scrolledG: unknown = null;
 export function renderOverlay(session: Session): void {
   const ov = $('ov'), G = session.G;
   if (!G) { ov.hidden = true; return; }
   if (G.state === 'ready') { renderReady(session); return; }
   if (G.state === 'count') {
+    // 按下開始時舞台沒有整個在畫面裡（1366×768 這類矮螢幕）：捲到舞台頂端，每局只捲一次
+    if (scrolledG !== G) {
+      scrolledG = G;
+      const st = $('stage'), r = st.getBoundingClientRect();
+      if (r.top < 0 || r.bottom > window.innerHeight) st.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    }
     ov.hidden = false;
     ov.style.background = 'rgba(6,5,11,.35)';
     const from = G.startAt > 0 ? `<p class="muted" style="text-align:center">從 ${fmtT(G.startAt)} 開始</p>` : '';
