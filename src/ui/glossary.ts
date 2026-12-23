@@ -29,12 +29,12 @@ function entryHtml(g: Gloss): string {
   const effect = m?.effect ?? g.effect;
   const how = m?.how;
   const names = `<b>${g.name}</b>${g.common ? `<span class="gcommon">俗稱 ${g.common}</span>` : ''}${g.en ? `<span class="gen">${g.en}</span>` : ''}`;
-  const phases = g.phases?.length ? `<span class="gphases">${g.phases.map((p) => `<i>${p}</i>`).join('')}</span>` : '';
+  const phases = g.phases?.length ? `<span class="gphases">${g.phases.join('・')}</span>` : '';
   return `<article class="glitem" id="g-${g.id}" data-id="${g.id}">
     <div class="ghd">${badgeHtml(g)}<div class="gnames">${names}</div><span class="gcat gc-${g.cat}">${CAT_NAME[g.cat]}</span>${phases}</div>
     <p class="gshort">${g.short}</p>
     ${effect ? `<div class="glsec"><span>效果</span><div>${richText(effect)}</div></div>` : ''}
-    ${how ? `<div class="glsec"><span>處理（${STRATEGY_NAME[s]}）</span><div>${richText(how)}</div></div>` : ''}
+    ${how ? `<div class="glsec"><span>處理<small>${STRATEGY_NAME[s]}</small></span><div>${richText(how)}</div></div>` : ''}
   </article>`;
 }
 

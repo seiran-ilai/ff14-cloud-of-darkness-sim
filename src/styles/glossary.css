@@ -49,10 +49,11 @@
 .ghd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gnames{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
 .gnames b{font-size:var(--fs-xl)}
-.gphases{display:flex;gap:3px}
-.gphases i{font-style:normal;font-size:var(--fs-xs);font-weight:700;padding:0 5px;border-radius:4px;background:var(--panel-2);color:var(--muted)}
-.gshort{margin:0;font-size:var(--fs-md)}
-.glsec{display:grid;grid-template-columns:9.5em 1fr;gap:8px;font-size:var(--fs-md);line-height:1.6}
-.glsec>span{color:var(--muted);font-size:var(--fs-sm);font-weight:700;white-space:nowrap}
+/* 階段只用灰字（P2・P4），和有彩色外框的分類膠囊分開 */
+.gphases{font-size:var(--fs-xs);font-weight:700;color:var(--muted);white-space:nowrap}
+.gshort{margin:0;font-size:var(--fs-md);line-height:var(--lh-read)}
+.glsec{display:grid;grid-template-columns:6em 1fr;gap:8px;font-size:var(--fs-md);line-height:var(--lh-read)}
+.glsec>span{color:var(--muted);font-size:var(--fs-sm);font-weight:700;line-height:var(--lh-tight);padding-top:3px}
+.glsec>span small{display:block;font-size:var(--fs-xs);font-weight:500}
 @media (max-width:560px){.glsec{grid-template-columns:1fr;gap:2px}.gcard{padding:12px;height:92vh}}
 .handsvg{vertical-align:-.38em;display:inline-block}
