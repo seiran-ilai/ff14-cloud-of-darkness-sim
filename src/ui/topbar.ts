@@ -59,7 +59,7 @@ export function renderTop(session: Session): void {
   const S = cfg.strategy, base = baseKey(cfg.drill), K = (k: string): string => keyFor(S, k);
   // 跟座位無關的機制變淡（還是可以點）；按鈕只顯示名稱，說明放在滑鼠提示
   const btn = ([k]: [string, Drill]): string => {
-    const why = unrelated(k, cfg.al, cfg.role), d = getDrill(K(k));
+    const why = unrelated(k, cfg.al, cfg.role, S), d = getDrill(K(k));
     return `<button class="drill${why ? ' dim' : ''}" data-k="${K(k)}" aria-pressed="${k === base}" title="${why ? `跟你的座位無關：${why}` : d.sub}">${d.name}</button>`;
   };
   const row = (label: string, items: string): string => `<span class="lbl">${label}</span><div class="items">${items}</div>`;

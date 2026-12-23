@@ -14,7 +14,7 @@ export function randPanelHtml(o: RandOpts, cfg: Config): string {
     const items = CATALOG.filter((m) => m.phase === ph);
     return `<div class="mgroup" data-g="${ph}"><label class="mph"><input type="checkbox" data-ph="${ph}"> ${PHASE_LABEL[ph]}</label>
       <div class="mitems">${items.map((m) => {
-        const why = unrelated(m.id, cfg.al, cfg.role);
+        const why = unrelated(m.id, cfg.al, cfg.role, cfg.strategy);
         return `<label${why ? ` class="dim" title="${why}"` : ''}><input type="checkbox" data-id="${m.id}" ${on.has(m.id) ? 'checked' : ''}> ${m.name}</label>`;
       }).join('')}</div></div>`;
   }).join('');

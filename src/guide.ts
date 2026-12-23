@@ -184,7 +184,7 @@ function renderSeat(): void {
   $('seatInfo').innerHTML = seatHtml(cfg.al, cfg.role);
   $('gnote').textContent = `動態圖中黃色「你」＝ ${cfg.al} 隊 ${cfg.role}`;
   KEYS.forEach((k) => {
-    const why = unrelated(k, cfg.al, cfg.role);
+    const why = unrelated(k, cfg.al, cfg.role, STRAT);
     q(k, 'gwhy').textContent = why ? `跟你的座位無關：${why}` : '';
     // 說明卡的「你的位置」「先記住」跟著座位換
     const card = D_(k).card, bt = sec(k).querySelector('.gbtext');
