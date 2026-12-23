@@ -53,8 +53,8 @@ export function updTipCard(G: GameState | null): void {
       const c = cur!, m = mechInfo(c.name);
       h += `<div class="tipnow"><b>${c.name}</b><span>${Math.max(0, c.start + c.dur - G.t).toFixed(1)} 秒</span></div>`;
       if (c.tip) h += `<p class="tiptext">${c.tip}</p>`;
-      if (m) h += mechDl(m);
-    } else h += '<p class="muted">（目前沒有詠唱）</p>';
+      if (m) h += mechDl(m, ['tell', 'how']); // 效果留在左欄的機制說明
+    } else h += '<p class="muted">目前沒有詠唱</p>';
     if (alert) h += `<p class="tipalert${alert.danger ? ' danger' : ''}">${alert.text}</p>`;
     if (line) h += `<p class="tipline"><span>暗黑之雲</span>${line}</p>`;
   }

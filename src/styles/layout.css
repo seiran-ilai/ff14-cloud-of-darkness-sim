@@ -64,7 +64,7 @@ body.nosides:not(.mobile) .casttip{display:block}
 body.nosides:not(.mobile) .bossline{display:flex}
 @media (max-width:720px){.main{grid-template-columns:minmax(0,1fr);grid-template-areas:"sc" "sr" "sl"}}
 /* 機制提示卡（右欄最上面）：固定高度、內容在卡片裡捲動，出現提示時不會把下面的卡片擠下去 */
-.tipcard{height:240px;overflow-y:auto}
+.tipcard{min-height:200px;max-height:300px;overflow-y:auto}
 .tipcard>*{flex-shrink:0}
 body.mobile .tipcard{height:auto;max-height:340px}
 .row{display:flex;gap:8px;flex-wrap:wrap}
@@ -138,7 +138,7 @@ body.mobile .stage{max-width:100%}
 .tipnow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:18px}
 .tipnow b{font-family:var(--f-display);color:var(--gold-2)}
 .tipnow span{font-size:var(--fs-md);color:var(--muted);font-variant-numeric:tabular-nums}
-.tiptext{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:1.5;color:#ffe6a3}
+.tiptext{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:1.5;color:var(--gold-2)}
 .tipalert{margin:0;font-size:var(--fs-lg);font-weight:900;color:var(--gold-2)}
 .tipalert.danger{color:#ff9aa4}
 .tipline{margin:0;font-size:var(--fs-md);display:block;border-left:3px solid var(--gold);padding-left:8px}
