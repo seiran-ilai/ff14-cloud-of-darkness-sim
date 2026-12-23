@@ -26,6 +26,12 @@ body.mobile .stage{--barh:0px}
 .casttip{text-align:center;font-size:clamp(13px,2vw,16px);font-weight:700;line-height:1.4;color:var(--gold-2);background:rgba(10,8,18,.78);border:1px solid rgba(233,185,73,.45);border-radius:6px;padding:4px 10px;text-shadow:0 1px 2px #000}
 /* 王台詞對話框 */
 .bossline{bottom:calc(var(--barh) + 90px);left:50%;transform:translateX(-50%);width:min(86%,520px);display:flex;flex-direction:column;gap:2px;font-size:var(--fs-lg);font-weight:700;color:#fff;background:linear-gradient(rgba(22,16,38,.92),rgba(10,8,18,.92));border:1px solid rgba(233,185,73,.55);border-radius:6px;padding:7px 14px 9px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+/* 換位瞬間的提示（ui/swapnote.ts）：舞台下方、技能列上面，藍框和王台詞區分 */
+.swapnote{bottom:calc(var(--barh) + 22px);left:50%;transform:translateX(-50%);width:min(90%,560px);display:flex;flex-direction:column;gap:2px;font-size:var(--fs-md);line-height:1.5;color:var(--fg);background:rgba(10,8,18,.92);border:1px solid var(--blue);border-radius:8px;padding:7px 14px 9px;box-shadow:0 4px 16px rgba(0,0,0,.6)}
+.swapnote[hidden]{display:none}
+.swapnote .swh{color:var(--blue);font-size:var(--fs-lg)}
+.swapnote b{color:var(--gold-2)}
+.swapnote .swh b,.swapnote b.swh{color:var(--blue)}
 .bossline .who{font-size:var(--fs-xs);color:var(--gold-2);letter-spacing:.1em}
 .alert{align-self:center;width:max-content;max-width:100%;text-align:center;line-height:1.35;font-size:clamp(18px,3vw,26px);font-weight:900;color:var(--gold-2);background:rgba(10,8,18,.55);border-radius:8px;padding:4px 12px;text-shadow:0 0 2px #000,0 2px 8px #000,0 0 18px rgba(0,0,0,.8)}
 .alert.danger{color:#ff9aa4}

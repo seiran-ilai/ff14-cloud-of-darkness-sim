@@ -214,6 +214,8 @@ export interface BriefCard {
   more?: string[];
   /** L5b：模擬器和實戰不同的地方、估計值（收合、灰字） */
   sim?: string[];
+  /** 有混沌迫近（換位）的卡：依座位加「換位前／換位後」兩段（不換區的座位加一句說明），值＝這張卡的打法 */
+  seatSwap?: Strategy;
   /** 連續練習：每個階段一張子卡（用 .bhead 分段） */
   parts?: { head: string; card: BriefCard }[];
 }

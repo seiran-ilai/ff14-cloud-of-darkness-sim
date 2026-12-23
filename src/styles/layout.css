@@ -208,6 +208,10 @@ body.mobile .stage{max-width:100%}
 .bdo{margin:0;padding-left:1.4em;list-style:decimal}
 .bdo li+li{margin-top:6px}
 .bdo li::marker{color:var(--gold-2);font-weight:700;font-size:var(--fs-sm)}
+/* 混沌迫近：換位前／換位後兩段（換位後用左邊框標出另一區）；不換區的座位一句灰底說明 */
+.bswp.after{border-left:3px solid var(--blue);padding-left:10px}
+.bswp.after .blabel{color:var(--blue)}
+.bswapnote{font-size:var(--fs-sm);color:var(--fg);background:var(--panel-2);border-left:3px solid var(--line);border-radius:0 8px 8px 0;padding:6px 10px}
 /* L4 流程：不用 grid，編號用絕對定位 */
 .flow{list-style:none;margin:0;padding:0;counter-reset:f}
 .flow li{position:relative;padding-left:2em;counter-increment:f}

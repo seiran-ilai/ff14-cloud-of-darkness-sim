@@ -134,6 +134,7 @@ export const P3_CARD: BriefCard = {
   flow: P3_FLOW,
   more: P3_GROUPS,
   sim: [P3_SIM],
+  seatSwap: 'idyll',
 };
 
 /** 格子自由練習的長度（秒）：超過 45 秒，一定要刷新 */

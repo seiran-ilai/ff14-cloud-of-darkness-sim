@@ -25,6 +25,7 @@ import { bindMobile, updTipCard } from './ui/mobile';
 import { initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from './ui/glossary';
 import { applyVersion } from './core/version';
 import { bindReport, sessionInfo } from './ui/report';
+import { updSwapNote } from './ui/swapnote';
 
 const cfg = loadConfig();
 // 打法：網址參數 strategy=zy／idyll 優先；練習項目的前綴跟著打法
@@ -69,6 +70,7 @@ function frame(now: number): void {
     draw(session.G, cfg, { alpha: session.alpha, moveTo: input.moveTo });
     updHUD(session.G, input);
     updTipCard(session.G);
+    updSwapNote(session.G, cfg.strategy);
     const sfx = session.drainSfx();
     if (cfg.sound && sfx.length) play(sfx);
   }
