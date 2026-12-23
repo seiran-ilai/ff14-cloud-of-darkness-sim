@@ -6,6 +6,8 @@ import { FLARE_SPOT, HOLY_SPOT, POCKET, beamDir } from './core/positions';
 import { DRILLS } from './drills';
 import { keyFor, strategyFromUrl, strategyOfKey } from './core/strategy';
 import { renderStrategy } from './ui/strategy';
+import { renderTop } from './ui/topbar';
+import { renderBar } from './ui/actionbar';
 import { inLanes } from './mechanics/volley';
 import type { Session } from './game/session';
 import type { Vec } from './core/constants';
@@ -39,6 +41,8 @@ function freezeFromUrl(session: Session): void {
   if (q.get('cam')) cfg.cam = q.get('cam') as typeof cfg.cam;
   if (q.get('al')) cfg.al = q.get('al') as typeof cfg.al;
   if (q.get('role')) cfg.role = q.get('role') as typeof cfg.role;
+  // 隊伍、職能、練習方式按鈕跟著網址參數重畫（不然畫面上還是存檔的座位）
+  if (q.get('drill') || q.get('al') || q.get('role')) { renderTop(session); renderBar(cfg); }
   const G = session.newGame(q.get('auto') === '1', q.has('seed') ? Number(q.get('seed')) : undefined);
   G.state = 'run';
   const t = Number(q.get('t'));
