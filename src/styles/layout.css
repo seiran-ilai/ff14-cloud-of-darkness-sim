@@ -100,7 +100,7 @@ body.mobile .tipcard{height:auto;max-height:340px}
 .weaklist .wr i{position:absolute;inset:0 auto 0 0;background:rgba(67,223,159,.35)}
 .weaklist .wr em{position:relative;font-style:normal;font-size:var(--fs-xs);padding-left:6px;font-variant-numeric:tabular-nums}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;font-size:var(--fs-md)}
-.keys kbd{font-family:var(--f-body);font-size:var(--fs-xs);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;white-space:nowrap;justify-self:start}
+.keys kbd{font-family:var(--f-body);font-size:var(--fs-xs);background:var(--panel-2);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 6px;white-space:nowrap;justify-self:start;align-self:start}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .stat{background:var(--panel-2);border-radius:10px;padding:6px 10px}
 .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}

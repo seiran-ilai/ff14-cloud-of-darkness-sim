@@ -2,8 +2,16 @@
 .modal{position:fixed;inset:0;background:rgba(5,4,9,.7);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
 .mcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(100%,740px);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .mcard h2{margin:0;font-family:var(--f-display);font-size:22px}
+.mcard.narrow{max-width:520px}
+.mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.mhead.wrap{flex-wrap:wrap;gap:8px}
+/* 設定分三組（畫面／操作／練習）＋技能列：組間 16px、組內 8px */
+.setgrp{display:flex;flex-direction:column;gap:8px}
+.setgrp+.setgrp{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
+.setgrp h3{margin:0;font-size:var(--fs-xs);font-weight:700;letter-spacing:.08em;color:var(--muted)}
 .set{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
-.set>.lbl{min-width:170px}
+.slbl{display:block;min-width:200px;font-size:var(--fs-md);color:var(--fg);line-height:var(--lh-tight)}
+.slbl small{display:block;margin-top:2px;font-size:var(--fs-sm);color:var(--muted)}
 .acts{display:flex;flex-direction:column;gap:8px}
 .act,.acth{display:grid;grid-template-columns:1.2fr 1fr .8fr .7fr .7fr .7fr auto;gap:6px;align-items:center}
 .act{background:var(--panel-2);border-radius:10px;padding:8px}

@@ -75,8 +75,8 @@
 </div>
 
 <div class="modal" id="help" hidden>
-  <div class="mcard" style="max-width:520px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>操作說明</h2><button class="btn sm" id="closeHelp">完成</button></div>
+  <div class="mcard narrow">
+    <div class="mhead"><h2>操作說明</h2><button class="btn sm" id="closeHelp">完成</button></div>
     <div class="keys">
       <kbd>W A S D</kbd><span>移動（以畫面為準，北在上）</span>
       <kbd>滑鼠左鍵點地面</kbd><span>往那個點走過去（按 WASD 取消）</span>
@@ -88,30 +88,37 @@
       <kbd>Esc</kbd><span>暫停</span>
       <kbd>T</kbd><span>看示範（角色自動照正解跑）</span>
       <kbd>/</kbd><span>圖鑑：查招式、狀態、技能（說明文字裡標示的名詞也可以點）</span>
+      <kbd>判定圈</kbd><span>角色腳下的黃色小圈。碰到預兆邊緣就算被打中</span>
     </div>
   </div>
 </div>
 
 <div class="modal" id="modal" hidden>
   <div class="mcard">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>設定與按鍵</h2><button class="btn sm" id="closeSet">完成</button></div>
-    <div class="set"><span class="lbl">打法（華容道與火光站位；練習紀錄分開）</span><span class="grp" id="setStrat"></span></div>
-    <div class="set"><span class="lbl">鏡頭</span><span class="grp" id="setCam"></span></div>
-    <div class="set"><span class="lbl">跟隨鏡頭的距離（遠＝看得到場外的邪眼、破片雲）</span><span class="grp" id="setZoom"></span></div>
-    <div class="set"><span class="lbl">遊戲畫面放大（側欄移到下方）</span><span class="grp" id="setBig"></span></div>
-    <div class="set"><span class="lbl">音效</span><span class="grp" id="setSound"></span></div>
-    <div class="set"><span class="lbl">移動時自動面向移動方向</span><span class="grp" id="setAuto"></span></div>
-    <div class="set"><span class="lbl">遊戲速度</span><span class="grp" id="setSpeed"></span></div>
-    <div class="set"><span class="lbl">顯示建議站位（綠圈）</span><span class="grp" id="setHint"></span></div>
-    <div class="set"><span class="lbl">顯示文字提示（含王手勢文字）</span><span class="grp" id="setText"></span></div>
-    <div class="set"><span class="lbl">齊射式波動砲：顯示地面預兆</span><span class="grp" id="setTele"></span></div>
-    <div class="set"><span class="lbl">單練陰冷擁抱：暗之擁抱的秒數</span><span class="grp" id="setDur"></span></div>
-    <div class="set"><span class="lbl">每局開始時重置技能冷卻</span><span class="grp" id="setCd"></span></div>
-    <div style="display:flex;flex-direction:column;gap:8px">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="lbl">技能列（點按鍵欄再按鍵盤即可改鍵）</span><span class="row"><button class="btn ghost sm" id="addAct">新增技能</button><button class="btn ghost sm" id="resetAct">還原預設</button></span></div>
+    <div class="mhead"><h2>設定與按鍵</h2><button class="btn sm" id="closeSet">完成</button></div>
+    <section class="setgrp"><h3>畫面</h3>
+      <div class="set"><span class="slbl">鏡頭</span><span class="grp" id="setCam"></span></div>
+      <div class="set"><span class="slbl">跟隨鏡頭的距離<small>遠＝看得到場外的邪眼、破片雲</small></span><span class="grp" id="setZoom"></span></div>
+      <div class="set"><span class="slbl">遊戲畫面放大<small>側欄移到下方</small></span><span class="grp" id="setBig"></span></div>
+      <div class="set"><span class="slbl">顯示建議站位<small>地上的綠圈</small></span><span class="grp" id="setHint"></span></div>
+      <div class="set"><span class="slbl">顯示文字提示<small>含王手勢文字</small></span><span class="grp" id="setText"></span></div>
+      <div class="set"><span class="slbl">齊射式波動砲：顯示地面預兆</span><span class="grp" id="setTele"></span></div>
+    </section>
+    <section class="setgrp"><h3>操作</h3>
+      <div class="set"><span class="slbl">移動時自動面向移動方向</span><span class="grp" id="setAuto"></span></div>
+      <div class="set"><span class="slbl">遊戲速度</span><span class="grp" id="setSpeed"></span></div>
+      <div class="set"><span class="slbl">每局開始時重置技能冷卻</span><span class="grp" id="setCd"></span></div>
+      <div class="set"><span class="slbl">音效</span><span class="grp" id="setSound"></span></div>
+    </section>
+    <section class="setgrp"><h3>練習</h3>
+      <div class="set"><span class="slbl">打法<small>華容道與火光站位；練習紀錄分開</small></span><span class="grp" id="setStrat"></span></div>
+      <div class="set"><span class="slbl">單練陰冷擁抱：暗之擁抱的秒數</span><span class="grp" id="setDur"></span></div>
+    </section>
+    <section class="setgrp acted"><h3>技能列</h3>
+      <div class="mhead wrap"><span class="slbl">點按鍵欄再按鍵盤即可改鍵</span><span class="row"><button class="btn ghost sm" id="addAct">新增技能</button><button class="btn ghost sm" id="resetAct">還原預設</button></span></div>
       <div class="acth"><span>名稱</span><span>類型</span><span>按鍵／方向</span><span>距離（m）</span><span>持續（秒）</span><span>冷卻（秒）</span><span></span></div>
       <div class="acts" id="acts"></div>
-    </div>
+    </section>
   </div>
 </div>
 

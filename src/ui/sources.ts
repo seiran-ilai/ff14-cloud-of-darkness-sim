@@ -43,6 +43,6 @@ export function footerHtml(s: Strategy, extra = ''): string {
   return `<p class="freport">發現問題歡迎回報：<a href="https://www.threads.net/@ilainosu.ffxiv" target="_blank" rel="noopener">Threads @ilainosu.ffxiv</a><span class="sep">・</span><a href="https://github.com/seiran-ilai/ff14-cloud-of-darkness-sim/issues" target="_blank" rel="noopener">GitHub Issues</a></p>
     <p class="fhead" id="sources">資料來源<span class="fstrat">${STRATEGY_NAME[s]}</span></p>
     <dl class="srcgrid">${rows}</dl>
-    <p class="fnote">${extra}機制與數值（詠唱秒數、AOE 大小、場地尺寸）多為估計，主要用來練習順序、面向與反應，請和上面的資料來源對照。角色腳下的黃色小圈是判定圈，碰到預兆邊緣就算被打中。</p>
+    <p class="fnote">${extra}機制與數值（詠唱秒數、AOE 大小、場地尺寸）多為估計，主要用來練習順序、面向與反應，請和上面的資料來源對照。</p>
     <p class="flegal">© SQUARE ENIX｜FINAL FANTASY XIV 為 SQUARE ENIX 的商標。本工具為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。模擬器製作 <a href="https://www.threads.net/@ilainosu.ffxiv" target="_blank" rel="noopener">@ilainosu.ffxiv</a>（Threads）</p>`;
 }
