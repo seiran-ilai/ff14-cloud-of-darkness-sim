@@ -102,3 +102,18 @@ describe('版面 CSS', () => {
     }
   });
 });
+
+describe('說明卡內容', () => {
+  it('P4 的先記住和 P2 一致：陰冷擁抱、存的招、最後的暗之大氾濫', () => {
+    const t = todoOf(getDrill('run:one:p4').card!, SEATS[1]);
+    expect(t).toHaveLength(3);
+    expect(t[0]).toContain('陰冷擁抱');
+    expect(t[1]).toContain('超勁風還是極死');
+    expect(t[2]).toContain('強制團滅');
+  });
+  it('子言凝聚式：內場先記住有坦克留在路口旁、B 隊 H／D 進十字路口格', () => {
+    const t = todoOf(getDrill('zy:p3charge').card!, SEATS[0]);
+    expect(t).toHaveLength(3);
+    expect(t.join('')).toContain('十字路口格');
+  });
+});

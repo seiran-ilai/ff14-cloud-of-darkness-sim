@@ -133,7 +133,7 @@ export const P2_PHASE_CARD: BriefCard = {
 };
 export const P4_PHASE_CARD: BriefCard = {
   lead: '回到鑽石形魔法陣，用 P2 沒用到的另一套時間軸。單獨練時隨機一套。',
-  todo: { all: ['最後是<b>暗之大氾濫</b>，這次是強制團滅，不是暗之氾濫。'] },
+  todo: { all: [EMBRACE_TODO, '暗之刃之後聽台詞，記住存的是超勁風還是極死。', '最後的<b>暗之大氾濫</b>是強制團滅。'] },
   more: [TL1_MORE, TL2_MORE],
 };
 

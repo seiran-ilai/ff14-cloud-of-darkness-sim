@@ -149,7 +149,7 @@ function sectionHtml(k: string): string {
         </div>
       </div>
       <div class="gtext">
-        ${D.card ? `<div class="btext gbtext">${renderCard(D.card, cfg, !!D.tl, false)}</div>` : D.brief ? `<div class="btext">${richBlock(D.brief)}</div>` : ''}
+        ${D.card ? `<div class="btext gbtext">${renderCard(D.card, cfg, false)}</div>` : D.brief ? `<div class="btext">${richBlock(D.brief)}</div>` : ''}
         ${info.length ? `<div class="mihead"><span>機制說明（效果 → 預兆 → 應對）</span></div><div class="milist">${info.map((n) => mechCard(n, k)).join('')}</div>` : ''}
       </div>
     </div></section>`;
@@ -185,7 +185,7 @@ function renderSeat(): void {
     q(k, 'gwhy').textContent = why ? `・你的座位：${why}` : '';
     // 說明卡的「你的位置」「先記住」跟著座位換
     const card = D_(k).card, bt = sec(k).querySelector('.gbtext');
-    if (card && bt) bt.innerHTML = renderCard(card, cfg, !!D_(k).tl, false);
+    if (card && bt) bt.innerHTML = renderCard(card, cfg, false);
     document.querySelector(`#gnav [data-k="${k}"]`)?.classList.toggle('dim', !!why);
   });
 }

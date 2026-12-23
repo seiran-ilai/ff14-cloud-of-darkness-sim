@@ -51,7 +51,7 @@ const ZY_P3_CARDS: Record<string, BriefCard> = {
   },
   p3charge: {
     lead: '凝聚式和分散式波動砲隨機出一種，看王身上的特效分辨。',
-    todo: { all: CHARGE_TELL, in: ['凝聚式：每角 3 人沿<b>斜對角線</b>排成一列。'], out: ['凝聚式：整個聯盟沿東西直線<b>排在 MT 後面</b>。'] },
+    todo: { all: CHARGE_TELL, in: ['凝聚式：每角 3 人沿<b>斜對角線</b>排成一列。', '坦克留在路口旁的格子，B 隊 H／D <b>進十字路口格</b>。'], out: ['凝聚式：整個聯盟沿東西直線<b>排在 MT 後面</b>。'] },
   },
   p3spin: {
     lead: '內場處理迴旋式波動砲，外場同時處理跳躍波動砲。',

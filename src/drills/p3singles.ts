@@ -11,7 +11,7 @@ export const FEAR_TELL = '看王身邊的暗雲：環形暗雲是環形，方形
 export const TRIPLE_ORDER = '詠唱中<b>記住三個球的順序</b>。';
 export const SEED_LEAVE = '放完種子<b>立刻離開</b>那格，荊棘會佔格。';
 export const DIVE_AFTER = '之後的三重暗之戰技只有單手球 2 次和雙手球 1 次。';
-export const CHARGE_TELL = ['王周身橙黃色蓄能：凝聚式波動砲，要分攤。', '王周身紫黑色懸浮球：分散式波動砲，要散開。'];
+export const CHARGE_TELL = ['王周身橙黃色蓄能是凝聚式，紫黑色懸浮球是分散式。'];
 
 /** P3 單一機制的說明卡（イディル改；子言版見 zy.ts ZY_CARDS） */
 export const P3_CARDS: Record<string, BriefCard> = {
