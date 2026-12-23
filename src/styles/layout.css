@@ -29,8 +29,9 @@ h1 .beta{font-family:var(--f-body);font-size:var(--fs-xs);font-weight:700;vertic
 .btn.sm{padding:4px 10px;font-size:var(--fs-sm)}
 a.btn{text-decoration:none;display:inline-block}
 .drillrows{display:flex;flex-direction:column;gap:8px;padding-bottom:14px;border-bottom:1px solid var(--line)}
-.drills{display:grid;grid-template-columns:104px minmax(0,1fr);gap:8px;align-items:start}
-.drills .lbl{padding-top:8px}
+.drills{display:grid;grid-template-columns:96px minmax(0,1fr);gap:8px;align-items:start}
+.drills[hidden]{display:none}
+.drills .lbl{padding-top:8px;white-space:nowrap}
 /* 練習方式：三選一的分段按鈕 */
 .modeseg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .modebtn{font:inherit;font-size:var(--fs-md);font-weight:700;cursor:pointer;background:var(--panel);color:var(--muted);border:0;border-right:1px solid var(--line);padding:7px 16px}
@@ -46,8 +47,7 @@ a.btn{text-decoration:none;display:inline-block}
 .seatinfo{font-size:var(--fs-sm);color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:3px 9px}
 .drill{font:inherit;font-size:var(--fs-md);font-weight:700;cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:6px 12px;line-height:1.3}
 .drill:hover{border-color:var(--accent)}
-.drill.tl{border-color:#6b5a2c}
-.drill[aria-pressed="true"]{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);background:#231c12}
+.drill[aria-pressed="true"]{border-color:var(--gold);background:var(--gold);color:#1c1406}
 /* 三欄：左 說明／隨機設定、中 舞台、右 時間軸／紀錄／常錯機制；窄螢幕改成舞台在上、兩欄在下，再窄就一欄 */
 .main{display:grid;grid-template-columns:320px minmax(0,1fr) 300px;grid-template-areas:"sl sc sr";gap:16px;align-items:start}
 .main .sl{grid-area:sl}.main .sc{grid-area:sc;min-width:0}.main .sr{grid-area:sr}

@@ -63,12 +63,14 @@ export function renderTop(session: Session): void {
     return `<button class="drill${why ? ' dim' : ''}" data-k="${K(k)}" aria-pressed="${k === base}" title="${why ? `跟你的座位無關：${why}` : d.sub}">${d.name}</button>`;
   };
   const row = (label: string, items: string): string => `<span class="lbl">${label}</span><div class="items">${items}</div>`;
-  // 練習方式三選一：單一階段／從指定階段連續打到最後／隨機練習
+  // 練習方式四選一：單一階段／從指定階段連續打到最後／單一機制／隨機練習。
+  // 方式由目前的練習判斷（不是階段也不是隨機＝單一機制），舊設定沒有 'mech' 也能對上
   const run = parseRun(base), rand = parseRand(base);
-  const mode: PickMode = rand ? 'rand' : run ? (run.mode === 'cont' ? 'cont' : 'one') : cfg.pick;
+  const mode: PickMode = rand ? 'rand' : run ? (run.mode === 'cont' ? 'cont' : 'one') : 'mech';
   const MODES: [PickMode, string, string][] = [
     ['one', '單一階段', '只打選的那一個階段'],
     ['cont', '連續打到最後', '從選的階段一路打到 P4'],
+    ['mech', '單一機制', '單獨練一個機制'],
     ['rand', '隨機練習', '從勾選的機制隨機出題'],
   ];
   $('drillsMode').innerHTML = row('練習方式', `<div class="modeseg" role="radiogroup">${MODES.map(([m, name, tip]) =>
@@ -85,6 +87,9 @@ export function renderTop(session: Session): void {
   }
   $('drillsOne').innerHTML = row('P2／P4 魔法陣', [tl1Key, tl2Key, ...Object.keys(singles)].map((k) => btn([k, DRILLS[k]])).join(''));
   $('drillsP2').innerHTML = row(S === 'zy' ? `P3 華容道<small>${STRATEGY_NAME[S]}</small>` : 'P3 華容道', Object.entries(DRILLS).filter(([, d]) => d.group === 'p2').map(btn).join(''));
+  // 方式下面只留一種內容：階段按鈕（或隨機練習的提示），或兩列機制按鈕
+  $('drillsTl').hidden = mode === 'mech';
+  $('drillsOne').hidden = $('drillsP2').hidden = mode !== 'mech';
   renderStats(session);
 }
 
@@ -97,7 +102,10 @@ export function bindDrillPicker(session: Session): void {
     cfg.pick = m;
     const run = parseRun(baseKey(cfg.drill));
     const start: Phase = run ? (run.start === 'p4' ? 'p2' : run.start) : 'p1';
-    if (m === 'rand') pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids.length ? cfg.rand.ids : CATALOG.map((x) => x.id) })));
+    // 單一機制：本來就是單一機制就不換；從階段切過來選該階段的第一個機制（P3 選華容道開場，其他選陰冷擁抱）
+    const cur = baseKey(cfg.drill), keep = !run && !parseRand(cur);
+    if (m === 'mech') pickDrill(session, keyFor(cfg.strategy, keep ? cur : run?.start === 'p3' ? Object.keys(DRILLS).find((k) => DRILLS[k].group === 'p2')! : Object.keys(singles)[0]));
+    else if (m === 'rand') pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids.length ? cfg.rand.ids : CATALOG.map((x) => x.id) })));
     else pickDrill(session, keyFor(cfg.strategy, runKey(m, start)));
     b.blur();
   };

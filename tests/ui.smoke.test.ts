@@ -25,7 +25,8 @@ beforeAll(async () => {
 
 describe('UI 冒煙測試', () => {
   it('初始畫面：練習項目、技能列、說明、準備畫面', () => {
-    expect(document.querySelectorAll('#drillsMode [data-mode]').length).toBe(3); // 單一階段／連續／隨機
+    expect(document.querySelectorAll('#drillsMode [data-mode]').length).toBe(4); // 單一階段／連續／單一機制／隨機
+    expect(document.getElementById('drillsOne')!.hidden).toBe(true); // 方式下面只留一列：階段
     expect(document.querySelectorAll('#drillsTl .drill').length).toBe(3); // P1、P2／P4、P3
     expect(document.querySelectorAll('#drillsOne .drill').length).toBeGreaterThan(5);
     expect(document.querySelectorAll('#bar .slot').length).toBe(5);
@@ -45,6 +46,12 @@ describe('UI 冒煙測試', () => {
     p3.dispatchEvent(new Event('change', { bubbles: true }));
     expect((document.querySelector('#rTree [data-ph="p3"]') as HTMLInputElement).checked).toBe(false);
     expect(document.getElementById('brief')!.textContent).toContain('隨機練習');
+    // 單一機制：階段列收起，換成兩列機制按鈕，並選好一個機制
+    (document.querySelector('#drillsMode [data-mode="mech"]') as HTMLButtonElement).click();
+    expect(document.getElementById('drillsTl')!.hidden).toBe(true);
+    expect(document.getElementById('drillsOne')!.hidden).toBe(false);
+    expect(document.querySelector('#drillsMode [data-mode="mech"]')!.getAttribute('aria-checked')).toBe('true');
+    expect(document.querySelectorAll('#drillsOne .drill[aria-pressed="true"], #drillsP2 .drill[aria-pressed="true"]').length).toBe(1);
     // 回到連續模式（後面的測試用）
     (document.querySelector('#drillsMode [data-mode="cont"]') as HTMLButtonElement).click();
     expect(document.getElementById('brief')!.textContent).toContain('連續・從 P1 開場 開始');

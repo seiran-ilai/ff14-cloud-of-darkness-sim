@@ -1,4 +1,4 @@
-// 隨機練習的設定（顯示在右側說明卡）：重複／不重複、分鐘數、機制勾選樹（全選 → 階段 → 單一機制）
+// 隨機練習的設定（顯示在左邊的說明卡）：重複／不重複、分鐘數、機制勾選樹（全選 → 階段 → 單一機制）
 import type { Config } from '../core/config';
 import { CATALOG, PHASE_LABEL, type MechPhase } from '../drills/catalog';
 import { randKey, type RandOpts } from '../drills/random';

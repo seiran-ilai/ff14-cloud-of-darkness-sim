@@ -3,7 +3,7 @@ import { store } from './storage';
 import type { Alliance, Role } from './constants';
 import { keyFor, strategyOfKey, type Strategy } from './strategy';
 
-export type PickMode = 'one' | 'cont' | 'rand';
+export type PickMode = 'one' | 'cont' | 'mech' | 'rand';
 export type ActType = 'sprint' | 'akb' | 'dash' | 'interject';
 export type DashDir = 'fwd' | 'back' | 'left' | 'right';
 
