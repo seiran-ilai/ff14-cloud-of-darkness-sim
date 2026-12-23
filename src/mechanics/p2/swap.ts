@@ -37,6 +37,12 @@ const CORNER_SEATS: Seat[][] = [
   [{ al: 'B', role: 'MT' }, { al: 'B', role: 'H1' }, { al: 'B', role: 'D3' }],
   [{ al: 'B', role: 'ST' }, { al: 'B', role: 'H2' }, { al: 'B', role: 'D4' }],
 ];
+/** 換位提示用：內場寫出哪一角（角落換角落時「換到內場」不通順），平臺照 ZONE_NAME */
+const CORNER_NAMES = ['西北角', '東北角', '西南角', '東南角'];
+const PLACE_NAME = (s: Seat): string => {
+  const k = CORNER_SEATS.findIndex((c) => c.some((x) => seatKey(x) === seatKey(s)));
+  return k >= 0 ? `內場・${CORNER_NAMES[k]}` : ZONE_NAME(s);
+};
 const FAR: Role[] = ['MT', 'H2', 'D1'];
 const NEAR: Role[] = ['D2', 'D3', 'D4'];
 const byType = (seats: Seat[], r: Role): Seat => seats.find((s) => roleType(s.role) === roleType(r))!;
@@ -60,11 +66,11 @@ function swapPairs(north: boolean): [Seat, Seat][] {
 
 /**
  * 換位的打法差異（打法不同時可以換掉）：
- * pairs：座位對座位（'A-MT' 形式）；home：換位後的站位（回傳 undefined＝照座位）；tip：詠唱說明；
+ * pairs：座位對座位（'A-MT' 形式；函式＝換位那一刻才決定，例如子言兩側各自抽北或南）；home：換位後的站位（回傳 undefined＝照座位）；tip：詠唱說明；
  * outerPre：詠唱時外場的誘導站位（例如子言：平臺外側 MT／H2／D1、內側 D2／D3／D4；沒有＝留在原地）。
  * innerPre：詠唱時內場的換線站位（回傳 undefined＝回自己的待機格；沒有這個選項＝留在原地）。
  */
-export interface SwapOpts { pairs?: [string, string][]; home?: (e: Entity) => Vec | undefined; tip?: string; outerPre?: (e: Entity, side: -1 | 1) => Vec; innerPre?: (e: Entity) => Cell | undefined }
+export interface SwapOpts { pairs?: [string, string][] | ((G: GameState) => [string, string][]); home?: (e: Entity) => Vec | undefined; tip?: string; outerPre?: (e: Entity, side: -1 | 1) => Vec; innerPre?: (e: Entity) => Cell | undefined }
 
 const parseSeat = (k: string): Seat => { const [al, role] = k.split('-'); return { al: al as Alliance, role: role as Role }; };
 
@@ -99,7 +105,8 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
     const holder = new Map<string, Entity>();
     G.ents.forEach((e) => holder.set(seatKey(seatOf(e)), e));
     const before = new Map(G.ents.map((e) => [e, seatOf(e)]));
-    (opts.pairs ? opts.pairs.map(([a, b]): [Seat, Seat] => [parseSeat(a), parseSeat(b)]) : swapPairs(north)).forEach(([a, b]) => {
+    const pairs = typeof opts.pairs === 'function' ? opts.pairs(G) : opts.pairs;
+    (pairs ? pairs.map(([a, b]): [Seat, Seat] => [parseSeat(a), parseSeat(b)]) : swapPairs(north)).forEach(([a, b]) => {
       const ea = holder.get(seatKey(a)), eb = holder.get(seatKey(b));
       if (!ea || !eb || ea.dead || eb.dead) return;
       ea.seat = b; eb.seat = a;
@@ -132,7 +139,7 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
     G.fx.push({ k: 'flash', until: G.t + 0.4 });
     const P = G.player;
     const moved = seatKey(before.get(P)!) !== seatKey(seatOf(P));
-    alertMsg(G, moved ? `換位：你被換到${ZONE_NAME(seatOf(P))}（${seatKey(seatOf(P))} 的位置）` : '換位：你留在原地', 3, true);
+    alertMsg(G, moved ? `換位：你被換到${PLACE_NAME(seatOf(P))}（${seatKey(seatOf(P))} 的位置）` : '換位：你留在原地', 3, true);
     if (!P.dead) good(G, tag, moved ? `換到${ZONE_NAME(seatOf(P))}` : '沒有換位');
   });
   return tR + P3.swap.stun;

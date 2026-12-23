@@ -51,7 +51,7 @@ export class Session {
     this.frozen = false;
     const G = createState(this.cfg, auto, createRng(seed), drill);
     // P3 單練：機制只在另一區發生、但這個座位換位後會到那裡時，改操作換位後坐的那個角色（不動機制與 Bot）
-    const ps = practiceSeat(strategyOfKey(this.cfg.drill), baseKey(this.cfg.drill), this.cfg.al, this.cfg.role);
+    const ps = practiceSeat(strategyOfKey(this.cfg.drill), baseKey(this.cfg.drill), this.cfg.al, this.cfg.role, G.rng.seed);
     if (ps) {
       const np = G.ents.find((e) => e.al === ps.al && e.role === ps.role)!;
       G.player.isPlayer = false;

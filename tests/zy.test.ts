@@ -6,7 +6,7 @@ import { mechInfo } from '../src/drills/mechinfo';
 import { defaultConfig, setStrategy, syncStrategy } from '../src/core/config';
 import { baseKey, keyFor, strategyFromUrl, strategyOfKey } from '../src/core/strategy';
 import { makeSession, runDemo, runToEnd, seatOf } from './helpers';
-import { ZY_SWAP_PAIRS, zyFearRingSpot, zyPivotPlan, zySpreadOut, zySwapInCell, zySwapInPre } from '../src/core/zyPositions';
+import { ZY_CORNER_SEATS, zySwapPairs, zyFearRingSpot, zyPivotPlan, zySpreadOut, zySwapInCell, zySwapInPre } from '../src/core/zyPositions';
 import { cellAt, cellUnder, center, onPlatform, rel, zoneE } from '../src/core/p2';
 import { roleType } from '../src/core/constants';
 import { zyOutLabel, zyOutRole, zySwapOutPre } from '../src/core/zyPositions';
@@ -97,14 +97,87 @@ describe('子言版恐懼之雲・環形（甜甜圈）外場', () => {
   });
 });
 
+const SEAT_KEYS = (['A', 'B', 'C'] as const).flatMap((al) => (['MT', 'ST', 'H1', 'H2', 'D1', 'D2', 'D3', 'D4'] as const).map((r) => `${al}-${r}`));
+/** 座位在哪一側：-1 西（西平臺、西北／西南角）、1 東 */
+const sideOfSeat = (k: string): number => {
+  const ci = ZY_CORNER_SEATS.findIndex((c) => [c.T, c.V, c.M].includes(k));
+  if (ci >= 0) return ci % 2 === 0 ? -1 : 1;
+  return k.startsWith('A-') ? -1 : 1;
+};
+/** 座位在哪一區：W／E＝平臺，NW／NE／SW／SE＝角落 */
+const areaOfSeat = (k: string): string => {
+  const ci = ZY_CORNER_SEATS.findIndex((c) => [c.T, c.V, c.M].includes(k));
+  return ci >= 0 ? ['NW', 'NE', 'SW', 'SE'][ci] : k.startsWith('A-') ? 'W' : 'E';
+};
+/** 換位規則表（子言換位規則整理）：每個座位換位後可能的區 */
+const ALLOWED = (k: string): string[] => {
+  const a = areaOfSeat(k), far = /-(MT|H2|D1)$/.test(k);
+  if (a === 'W') return far ? ['NE', 'SE'] : ['E'];
+  if (a === 'E') return far ? ['NW', 'SW'] : ['W'];
+  return a.endsWith('W') ? ['E', 'NE', 'SE'] : ['W', 'NW', 'SW'];
+};
+
+describe('子言換位（每個人都換到對面一側）', () => {
+  it('200 個種子：內場 12 人每局都換、落點都在規則表內、會出現對角互換、Bot 沒有失誤', () => {
+    const bots: string[] = [], bad: string[] = [];
+    const combos = new Set<string>();
+    let diag = 0;
+    for (let i = 0; i < 200; i++) {
+      const { al, role } = seatOf(i % 24);
+      const seed = 9100 + i * 7919;
+      const r = runDemo('zy:p3swap', al, role, seed);
+      r.botFails.forEach((b) => bots.push(`seed=${seed} ${b.t.toFixed(1)}s ${b.tag} ${b.who}：${b.why}`));
+      const to = new Map(r.G.ents.map((e) => [`${e.al}-${e.role}`, e.seat ? `${e.seat.al}-${e.seat.role}` : `${e.al}-${e.role}`]));
+      for (const [k, s] of to) {
+        if (s === k) bad.push(`seed=${seed} ${k} 沒換位`);
+        else if (!ALLOWED(k).includes(areaOfSeat(s))) bad.push(`seed=${seed} ${k} → ${s}（${areaOfSeat(s)}）`);
+      }
+      // 同一角 3 人換到同一區
+      ZY_CORNER_SEATS.forEach((c) => { const z = new Set([c.T, c.V, c.M].map((k) => areaOfSeat(to.get(k)!))); if (z.size !== 1) bad.push(`seed=${seed} ${c.T} 那一角分散`); });
+      combos.add(`${areaOfSeat(to.get('A-MT')!)}/${areaOfSeat(to.get('C-MT')!)}`);
+      if (areaOfSeat(to.get('A-ST')!) === 'SE' || areaOfSeat(to.get('B-MT')!) === 'NE') diag++;
+    }
+    expect(bad).toEqual([]);
+    expect(bots).toEqual([]);
+    // 兩側各自隨機：四種組合都會出現
+    expect([...combos].sort()).toEqual(['NE/NW', 'NE/SW', 'SE/NW', 'SE/SW']);
+    expect(diag).toBeGreaterThan(0);
+  }, 300000);
+
+  it('教學頁指定西平臺／東平臺各換哪一角：照指定換，Bot 沒有失誤', () => {
+    for (const a of ['north', 'south']) for (const c of ['north', 'south']) {
+      const s = makeSession('zy:p3swap', 'B', 'D1');
+      s.pick = { swapA: a, swapC: c };
+      const G = s.newGame(true, 77);
+      runToEnd(s, G);
+      expect(G.botFails).toEqual([]);
+      const area = (k: string): string => { const e = G.ents.find((x) => `${x.al}-${x.role}` === k)!; return areaOfSeat(`${e.seat!.al}-${e.seat!.role}`); };
+      expect(area('A-MT')).toBe(a === 'north' ? 'NE' : 'SE');
+      expect(area('C-MT')).toBe(c === 'north' ? 'NW' : 'SW');
+    }
+  });
+
+  it('同一個種子同一個換位結果', () => {
+    const pick = (): string => runDemo('zy:p3swap', 'B', 'D1', 4321).G.ents.map((e) => `${e.al}-${e.role}>${e.seat?.al}-${e.seat?.role}`).join(',');
+    expect(pick()).toBe(pick());
+  });
+});
+
 describe('子言版站位表（對照 cycleapple 小抄）', () => {
   it('潛地式預站位：T 角落格逆時針側的直條格、H 橫向凸出格、D 縱向凸出格', () => {
     const at = (k: number, t: 'T' | 'H' | 'D'): string => { const c = zySwapInCell(k, t); return `${c.i},${c.j}`; };
     expect([at(0, 'T'), at(0, 'H'), at(0, 'D')]).toEqual(['1,2', '0,1', '1,0']);
     expect([at(3, 'T'), at(3, 'H'), at(3, 'D')]).toEqual(['6,5', '7,6', '6,7']);
   });
-  it('換位不動外場 D2～D4；分散式 D3 在東側（以場外為 12 點）、D4 在西側', () => {
-    expect(ZY_SWAP_PAIRS.flat().filter((k) => /-D[234]$/.test(k) && !k.startsWith('B-'))).toEqual([]);
+  it('換位配對：24 個座位各出現一次，每一對都換到對面一側；外場 D2～D4 東西平臺互換', () => {
+    for (const a of ['north', 'south'] as const) for (const c of ['north', 'south'] as const) {
+      const p = zySwapPairs(a, c);
+      expect(p.flat().sort()).toEqual(SEAT_KEYS.slice().sort());
+      p.forEach(([x, y]) => expect(sideOfSeat(x), `${a}/${c} ${x}↔${y}`).not.toBe(sideOfSeat(y)));
+      for (const r of ['D2', 'D3', 'D4']) expect(p).toContainEqual([`A-${r}`, `C-${r}`]);
+    }
+  });
+  it('分散式 D3 在東側（以場外為 12 點）、D4 在西側', () => {
     // 西平臺面向西時右手（相對東）是北：D3 在北、D4 在南
     expect(zySpreadOut(-1, 'D3').y).toBeLessThan(0);
     expect(zySpreadOut(-1, 'D4').y).toBeGreaterThan(0);
@@ -141,6 +214,8 @@ describe('子言版站位表（對照 cycleapple 小抄）', () => {
   });
   it('換位後西北角（postswap-tiles-northwest-wc／aoe-spread）：縱向凸出格 D、路口直向往中間那格 H、路口旁那格 T；外場照本人職能', () => {
     const s = makeSession('zy:p3swap', 'A', 'MT');
+    // 兩側都換北角：東平臺（C）進西北角、西平臺（A）進東北角
+    s.pick = { swapA: 'north', swapC: 'north' };
     const G = s.newGame(true, 7);
     G.state = 'run';
     while (G.t < 8.6 && G.state === 'run') s.step(1 / 120); // 換位在 6.5 秒、眩暈 2 秒
@@ -148,12 +223,15 @@ describe('子言版站位表（對照 cycleapple 小抄）', () => {
       const e = G.ents.find((x) => !x.dead && cellUnder(x)?.i === i && cellUnder(x)?.j === j);
       return e ? `${e.al}-${e.role}:${roleType(e.role)}` : '-';
     };
-    expect([who(1, 0), who(1, 2), who(2, 1)]).toEqual(['A-D1:dps', 'A-H2:heal', 'A-MT:tank']);
-    expect([who(6, 0), who(6, 2), who(5, 1)]).toEqual(['C-D1:dps', 'C-H2:heal', 'C-MT:tank']);
+    expect([who(1, 0), who(1, 2), who(2, 1)]).toEqual(['C-D1:dps', 'C-H2:heal', 'C-MT:tank']);
+    expect([who(6, 0), who(6, 2), who(5, 1)]).toEqual(['A-D1:dps', 'A-H2:heal', 'A-MT:tank']);
     // 換到外場的原內場：坦克＝原內 T、補師＝原內 H、DPS＝原內 D（不照座位）
     const lab = (al: string, role: string): string => { const e = G.ents.find((x) => x.al === al && x.role === role)!; expect(zoneE(e)).not.toBe('in'); return zyOutLabel(zyOutRole(e)); };
     expect([lab('A', 'ST'), lab('A', 'H1'), lab('B', 'D1'), lab('C', 'ST'), lab('C', 'H1'), lab('B', 'D2')]).toEqual(['iT', 'iH', 'iD', 'iT', 'iH', 'iD']);
     expect(lab('A', 'D2')).toBe('D2');
+    // 西北角到東平臺、東北角到西平臺；外場 D2～D4 換到對面平臺
+    const zone = (al: string, role: string): unknown => zoneE(G.ents.find((x) => x.al === al && x.role === role)!);
+    expect([zone('A', 'ST'), zone('C', 'ST'), zone('A', 'D2'), zone('C', 'D4')]).toEqual([1, -1, 1, -1]);
   });
   it('換位後外場踩塔（postswap-platform-towers）：原內組 12／9 點（西平臺＝西／南、東平臺＝東／北）', () => {
     const D = WAVEBALL.outerD;

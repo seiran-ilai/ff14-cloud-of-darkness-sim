@@ -17,7 +17,7 @@ describe('換位座位分類', () => {
       const k = SEATS.map((x) => swapKind(s, x.al, x.role));
       expect(k.filter((x) => x === 'goIn').length).toBe(6);
       expect(k.filter((x) => x === 'maybeOut').length).toBe(12);
-      expect(k.filter((x) => x === (s === 'zy' ? 'stayOut' : 'platform')).length).toBe(6);
+      expect(k.filter((x) => x === 'platform').length).toBe(6);
     }
   });
 });
@@ -49,7 +49,8 @@ describe('說明卡：換位前／換位後', () => {
           } else {
             expect(parts.length).toBe(0);
             const note = div.querySelector('.bswapnote')!.textContent!;
-            expect(note).toMatch(s === 'zy' ? /^這個座位不會換位/ : /^這個座位不會換到內場/);
+            expect(note).toMatch(/^這個座位不會換到內場/);
+            if (s === 'zy') expect(note).toContain('會換到對面平臺');
             expect(div.querySelectorAll('ol.bdo li').length).toBeLessThanOrEqual(3);
           }
         });
@@ -72,8 +73,21 @@ describe('說明卡：換位前／換位後', () => {
       }
     }
     // 北側角落的條件寫南側、南側角落寫北側
-    expect(strip(swapBrief('zy', 'B', 'D1').after!.todo[2])).toBe('如果這次換的是南側兩角（你沒被換到）：留在原角落，照內場處理。');
-    expect(strip(swapBrief('zy', 'B', 'D4').after!.todo[2])).toBe('如果這次換的是北側兩角（你沒被換到）：留在原角落，照內場處理。');
+    // 子言：內場一定會換，換位後列三種落點（對面平臺、對面北角、對面南角）
+    expect(swapBrief('zy', 'B', 'D1').after!.todo.map(strip)).toEqual([
+      '到東平臺：照本人職能補進 D1 的位置（原內組）。',
+      '到東北角：站對方的待機格，潛地式時到縱向凸出格。',
+      '到東南角：站法和東北角一樣。',
+    ]);
+    expect(swapBrief('zy', 'B', 'ST').after!.todo.map(strip)).toEqual([
+      '到西平臺：坦克先挑釁小王，拉小王面向場外。',
+      '到西北角：坦克先挑釁王，站路口旁那格（潛地式時換到角落格逆時針側那格）。',
+      '到西南角：站法和西北角一樣。',
+    ]);
+    for (const seat of SEATS) {
+      const t = [...swapBrief('zy', seat.al, seat.role).after?.todo ?? [], ...swapBrief('zy', seat.al, seat.role).more].join('');
+      expect(t).not.toContain('留在原角落');
+    }
     expect(strip(swapBrief('idyll', 'A', 'ST').after!.todo[2])).toBe('如果這次換的是另一端（南端兩角）：你換到同一排東側的角落，接手同職能的座位。');
   });
 
@@ -89,11 +103,12 @@ describe('說明卡：換位前／換位後', () => {
     }
   });
 
-  it('子言：A 隊進西側角落、C 隊進東側角落；イディル改相反', () => {
-    expect(swapBrief('zy', 'A', 'MT').after!.zone).toContain('西北角或西南角');
-    expect(swapBrief('zy', 'C', 'H2').after!.zone).toContain('東北角或東南角');
+  it('兩套打法都換到對面一側：A 隊進東側角落、C 隊進西側角落；西側角落到東平臺', () => {
+    expect(swapBrief('zy', 'A', 'MT').after!.zone).toContain('東北角或東南角');
+    expect(swapBrief('zy', 'C', 'H2').after!.zone).toContain('西北角或西南角');
     expect(swapBrief('idyll', 'A', 'MT').after!.zone).toContain('東北角或東南角');
-    expect(swapBrief('zy', 'B', 'D1').after!.zone).toContain('西平臺');
+    expect(swapBrief('zy', 'B', 'D1').after!.zone).toBe('東平臺、東北角或東南角');
+    expect(strip(swapBrief('zy', 'A', 'D3').note!)).toContain('西平臺 → 東平臺');
     expect(swapBrief('idyll', 'B', 'D1').after!.zone).toContain('東平臺');
   });
 });
@@ -103,7 +118,9 @@ describe('換位瞬間的提示', () => {
 
   it('內容：你現在在哪一區＋接下來的第一步', () => {
     expect(strip(swapNoteHtml('zy', 'A', 'MT', 'in'))).toMatch(/^你現在在內場接下來：坦克先挑釁王/);
-    expect(strip(swapNoteHtml('zy', 'B', 'H1', '-1'))).toMatch(/^你現在在外場（西平臺）接下來：照本人職能補進 H2/);
+    expect(strip(swapNoteHtml('zy', 'B', 'H1', '1'))).toMatch(/^你現在在外場（東平臺）接下來：照本人職能補進 H2/);
+    // 子言內場：換到對面角落（還在內場）時講角落的站法
+    expect(strip(swapNoteHtml('zy', 'B', 'H1', 'in'))).toMatch(/^你現在在內場接下來：站對方的待機格，潛地式時到橫向凸出格/);
     expect(strip(swapNoteHtml('idyll', 'A', 'D3', '1'))).toContain('另一側平臺');
   });
 

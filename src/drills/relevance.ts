@@ -9,9 +9,9 @@ import { swapKind } from './swapseat';
 /** 這個座位在 P3 可能待過的區域 */
 export function p3Zones(s: Strategy, al: Alliance, role: Role): { inner: boolean; outer: boolean } {
   const k = swapKind(s, al, role);
-  // goIn：外場 → 內場；maybeOut：內場，可能換到外場；stayOut／platform：一直在外場。
+  // goIn：外場 → 內場；maybeOut：內場，可能換到外場；platform：一直在外場（東西平臺互換）。
   // 內場座位全部是角落座位（maybeOut），所以每個座位都可能到外場
-  return { inner: k !== 'stayOut' && k !== 'platform', outer: k !== 'maybeOut' || zoneOf(al, role) === 'in' };
+  return { inner: k !== 'platform', outer: k !== 'maybeOut' || zoneOf(al, role) === 'in' };
 }
 
 /**

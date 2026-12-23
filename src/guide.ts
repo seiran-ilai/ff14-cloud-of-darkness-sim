@@ -15,7 +15,7 @@ import { richText, richBlock } from './core/glossary';
 import { singles } from './drills/singles';
 import { p3singles } from './drills/p3singles';
 import { mechInfoHtml, setInfoStrategy } from './drills/mechinfo';
-import { VARIANTS, type VariantGroup } from './drills/variants';
+import { VARIANTS, ZY_VARIANTS, type VariantGroup } from './drills/variants';
 import { seatHtml, unrelated } from './drills/relevance';
 import { Session } from './game/session';
 import { newInput } from './game/simulation';
@@ -72,7 +72,7 @@ const STEP_KEY = 'step';
 /** 每段的選擇列：「看哪個機制」＋各組樣式 */
 const groupsOf = (k: string): VariantGroup[] => [
   ...(STEPS[k] ? [{ key: STEP_KEY, label: '機制', opts: STEPS[k].map(([label, value]) => ({ value, label, tell: '', how: '' })) }] : []),
-  ...(VARIANTS[k] ?? []),
+  ...((STRAT === 'zy' ? ZY_VARIANTS[k] : undefined) ?? VARIANTS[k] ?? []),
 ];
 
 /** 每段選的項目（key → value）；預設每組第一個 */
@@ -197,7 +197,7 @@ function renderSeat(): void {
     q(k, 'gwhy').textContent = why ? `跟你的座位無關：${why}` : '';
     // 說明卡的「你的位置」「先記住」跟著座位換
     // 這段的示範以換位後的身分開局時（drills/swapseat.ts practiceSeat），說明卡照換位後的座位寫，最上面說明原因（和模擬器說明卡一致）
-    const card = D_(k).card, bt = sec(k).querySelector('.gbtext'), ps = practiceSeat(STRAT, k, cfg.al, cfg.role);
+    const card = D_(k).card, bt = sec(k).querySelector('.gbtext'), ps = practiceSeat(STRAT, k, cfg.al, cfg.role, seed);
     const pr = ps ? `<p class="bpractice">${ps.note}<small>${ps.example}</small></p>` : '';
     if (card && bt) bt.innerHTML = pr + renderCard(card, ps ? { al: ps.al, role: ps.role, practice: true } : cfg, false);
     document.querySelector(`#gnav [data-k="${k}"]`)?.classList.toggle('dim', !!why);
