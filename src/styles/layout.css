@@ -32,8 +32,9 @@ a.btn{text-decoration:none;display:inline-block}
 .rowhint{padding-top:7px}
 .drills .items{display:flex;gap:6px;flex-wrap:wrap;align-items:stretch}
 /* 跟座位無關的機制：變淡但可以點 */
-.drill.dim{opacity:.42}
-.drill.dim:hover{opacity:.8}
+/* 跟座位無關：灰字＋虛線框（文字不用 opacity 調淡，對比才夠） */
+.drill.dim{color:var(--muted);border-style:dashed}
+.drill.dim:hover{color:var(--fg)}
 .seatinfo{font-size:12.5px;color:var(--gold-2);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:3px 9px}
 .drill{font:inherit;font-size:14px;font-weight:700;cursor:pointer;background:var(--panel);border:1px solid var(--line);color:var(--fg);border-radius:9px;padding:6px 12px;line-height:1.3}
 .drill:hover{border-color:var(--accent)}
@@ -69,11 +70,12 @@ body.mobile .tipcard{height:auto;max-height:340px}
 .card h3{margin:0;font-size:21px;line-height:1.3;font-family:var(--f-display)}
 .card>ul{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:4px}
 .seq{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px;font-size:13.5px}
-.seq li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:2px 6px;border-radius:6px;color:var(--muted)}
+/* 時間軸：未到＝內文色、已過＝灰字、目前＝金色 */
+.seq li{display:grid;grid-template-columns:44px 1fr;gap:8px;padding:2px 6px;border-radius:6px;color:var(--fg)}
 .seq li span{font-variant-numeric:tabular-nums}
 .seq li.emb{color:#d7a8ff}
-.seq li.now{background:rgba(233,185,73,.16);color:#fff;font-weight:700}
-.seq li.done{opacity:.55}
+.seq li.now{background:rgba(233,185,73,.16);color:var(--gold-2);font-weight:700}
+.seq li.done{color:var(--muted)}
 .seq li.start{box-shadow:inset 3px 0 0 var(--ok)}
 .seq button{all:unset;cursor:pointer;display:contents}
 .seq li:has(button):hover{background:var(--panel-2)}
@@ -108,7 +110,7 @@ footer .srcgrid dt{font-size:11.5px;color:var(--muted);letter-spacing:.02em}
 footer .srcgrid dd{margin:0;line-height:1.6}
 footer .srcgrid .sep{color:var(--muted);margin:0 2px}
 footer .fnote{line-height:1.6}
-footer .flegal{font-size:11px;opacity:.65}
+footer .flegal{font-size:12px}
 @media (max-width:640px){
   footer .srcgrid{grid-template-columns:1fr;gap:0}
   footer .srcgrid dt{margin-top:6px}
