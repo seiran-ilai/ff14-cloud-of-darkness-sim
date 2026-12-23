@@ -94,8 +94,11 @@ details.gmore li+li{margin-top:4px}
   .gfilters .chip{flex:none}
   .gltop .muted{display:none}
   .glitem{padding:8px 10px 9px}
-  /* 手機也維持兩欄（情況欄窄一點、字小一級），不疊成兩行 */
-  dl.gcases{grid-template-columns:minmax(5.5em,34%) 1fr;gap:3px 8px;font-size:var(--fs-sm)}
-  dl.gcases dt{font-size:var(--fs-xs)}
+  /* 手機：情況表單欄（規格 4.2）。情況是一行小標，下一行「→ 做法」縮排接在下面；組與組之間多留一點空隙 */
+  dl.gcases{grid-template-columns:minmax(0,1fr);gap:0;font-size:var(--fs-sm)}
+  dl.gcases dt{font-size:var(--fs-xs);line-height:1.3;color:var(--muted);padding-top:0}
+  dl.gcases dd{position:relative;line-height:1.4;padding-left:1.3em}
+  dl.gcases dd::before{content:"→";position:absolute;left:0;top:0;color:var(--muted)}
+  dl.gcases dd+dt{margin-top:4px}
 }
 .handsvg{vertical-align:-.38em;display:inline-block}

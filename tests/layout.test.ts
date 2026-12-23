@@ -123,3 +123,36 @@ describe('全站名詞標示不被拆成一字一行', () => {
     });
   });
 });
+
+describe('手機寬度的圖鑑（jsdom 不套 @media，這裡把 glossary.css 的 560px 斷點規則直接加上去）', () => {
+  const css = readFileSync(resolve(__dirname, '../src/styles/glossary.css'), 'utf8');
+  const m = /@media \(max-width:560px\)\{([\s\S]*?)\r?\n\}/.exec(css);
+  let st: HTMLStyleElement;
+  beforeAll(() => {
+    st = document.createElement('style');
+    st.textContent = m![1];
+    document.head.appendChild(st);
+  });
+
+  for (const s of ['idyll', 'zy'] as const) it(`情況表單欄、名詞不被拆開（${s}，細節全部展開）`, () => {
+    setInfoStrategy(s);
+    openGlossary();
+    const list = document.getElementById('glossList')!;
+    list.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
+    const dl = list.querySelector('dl.gcases')!;
+    // 單欄：情況（dt）一行、下面接做法（dd）
+    expect(getComputedStyle(dl).gridTemplateColumns).toBe('minmax(0,1fr)');
+    expect(getComputedStyle(dl.querySelector('dt')!).display).toBe('block');
+    expect(getComputedStyle(dl.querySelector('dd')!).display).toBe('block');
+    expect(parseFloat(getComputedStyle(dl.querySelector('dd')!).paddingLeft)).toBeGreaterThan(0);
+    expect(getComputedStyle(list.querySelector('.glitem')!).display).toBe('block');
+    expect(broken(list)).toEqual([]);
+    setInfoStrategy('idyll');
+  });
+
+  it('桌面版的情況表維持兩欄（拿掉斷點規則後）', () => {
+    st.remove();
+    openGlossary();
+    expect(getComputedStyle(document.querySelector('#glossList dl.gcases')!).gridTemplateColumns).toBe('minmax(8em,30%) 1fr');
+  });
+});
