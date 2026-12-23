@@ -14,12 +14,12 @@
 .tcom{color:var(--muted);font-size:.92em}
 
 /* 名詞小卡 */
-.tmtip{position:fixed;z-index:40;background:#1d1829;border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-shadow:0 8px 24px rgba(0,0,0,.6);font-size:13px;line-height:1.5;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
+.tmtip{position:fixed;z-index:40;background:#1d1829;border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-shadow:0 8px 24px rgba(0,0,0,.6);font-size:var(--fs-sm);line-height:1.5;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 .tmtip p{margin:0;color:var(--fg);display:block}
 .tthd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tthd .gicon,.tthd .gbadge{width:24px;height:24px;font-size:13px}
+.tthd .gicon,.tthd .gbadge{width:24px;height:24px;font-size:var(--fs-sm)}
 .tthd .gicon{height:28px;width:auto}
-.tthint{font-size:11.5px;color:var(--muted)}
+.tthint{font-size:var(--fs-xs);color:var(--muted)}
 
 /* 徽章（王／小王招式）與遊戲圖示 */
 .gbadge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;font-weight:900;font-size:18px;color:#1a1206;flex:none;font-family:var(--f-body)}
@@ -29,18 +29,18 @@
 .gb-status{background:#5a1f2a;color:#ffd4d9}
 .gb-skill{background:#1c4a38;color:#c8ffe7}
 .gicon{height:40px;width:auto;flex:none}
-.gcat{font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
+.gcat{font-size:var(--fs-xs);font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
 .gc-boss{color:var(--c-boss)} .gc-add{color:var(--c-add)} .gc-status{color:var(--c-status)} .gc-skill{color:var(--c-skill)} .gc-pos{color:var(--c-pos)}
-.gcommon{font-size:12px;color:var(--gold-2)}
-.gen{font-size:12px;color:var(--muted)}
+.gcommon{font-size:var(--fs-xs);color:var(--gold-2)}
+.gen{font-size:var(--fs-xs);color:var(--muted)}
 
 /* 圖鑑 */
 .gmodal{position:fixed;inset:0;z-index:30;background:rgba(5,4,9,.72);display:flex;align-items:center;justify-content:center;padding:16px}
 .gcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;width:min(100%,760px);height:min(88vh,900px);display:flex;flex-direction:column;gap:10px}
 .gltop{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.gltop h2{margin:0;font-family:var(--f-display);font-size:24px}
+.gltop h2{margin:0;font-family:var(--f-display);font-size:var(--fs-h2)}
 .gltop .btn{margin-left:auto}
-#glossQ{font:inherit;font-size:15px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);width:100%}
+#glossQ{font:inherit;font-size:var(--fs-lg);padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--fg);width:100%}
 #glossQ:focus{outline:2px solid var(--accent);outline-offset:1px}
 .gfilters{display:flex;gap:6px;flex-wrap:wrap}
 .glist{overflow:auto;display:flex;flex-direction:column;gap:8px;padding-right:4px;min-height:0;flex:1}
@@ -48,11 +48,11 @@
 .glitem.hl{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,185,73,.3)}
 .ghd{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .gnames{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;flex:1;min-width:0}
-.gnames b{font-size:17px}
+.gnames b{font-size:var(--fs-xl)}
 .gphases{display:flex;gap:3px}
-.gphases i{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:4px;background:var(--panel-2);color:var(--muted)}
-.gshort{margin:0;font-size:14px}
-.glsec{display:grid;grid-template-columns:9.5em 1fr;gap:8px;font-size:13.5px;line-height:1.6}
-.glsec>span{color:var(--muted);font-size:12.5px;font-weight:700;white-space:nowrap}
+.gphases i{font-style:normal;font-size:var(--fs-xs);font-weight:700;padding:0 5px;border-radius:4px;background:var(--panel-2);color:var(--muted)}
+.gshort{margin:0;font-size:var(--fs-md)}
+.glsec{display:grid;grid-template-columns:9.5em 1fr;gap:8px;font-size:var(--fs-md);line-height:1.6}
+.glsec>span{color:var(--muted);font-size:var(--fs-sm);font-weight:700;white-space:nowrap}
 @media (max-width:560px){.glsec{grid-template-columns:1fr;gap:2px}.gcard{padding:12px;height:92vh}}
 .handsvg{vertical-align:-.38em;display:inline-block}
