@@ -42,7 +42,8 @@ describe('單練用換位後的身分開局', () => {
         // 換位後的身分一定跟這個練習有關
         if (p) expect(unrelated(base, p.al, p.role, s), `${s} ${al}-${role} ${base}`).toBeNull();
       }
-      for (const key of ['run:one:p3', 'run:cont:p1', 'p3tower', 'p3swap']) expect(practiceSeat(s, key, al, role)).toBeNull();
+      // 磔殺只在換位前一次，不用換位後的身分
+      for (const key of ['run:one:p3', 'run:cont:p1', 'p3tower', 'p3swap', 'p3impale']) expect(practiceSeat(s, key, al, role)).toBeNull();
     }
   });
 

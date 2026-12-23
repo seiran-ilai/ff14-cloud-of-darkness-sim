@@ -18,7 +18,8 @@ function expected(s: (typeof STRATEGIES)[number], al: (typeof ALS)[number], role
   const everInner = k === 'goIn' || k === 'maybeOut';
   const outerMT = k === 'maybeOut' ? roleType(role) === 'tank' : role === 'MT';
   // true＝變淡
-  return { p3curse: false, p3impale: false, p3interrupt: !outerMT, p2grid: !everInner };
+  // 磔殺只在換位前一次：只有原本在外場的座位會遇到
+  return { p3curse: false, p3impale: zoneOf(al, role) === 'in', p3interrupt: !outerMT, p2grid: !everInner };
 }
 
 describe('跟座位無關（考慮換位）', () => {
@@ -29,11 +30,11 @@ describe('跟座位無關（考慮換位）', () => {
     });
   }
 
-  it('子言 B 隊 D4：內場角落，可能換到外場，所以波動的詛咒、磔殺都不變淡；插言（只有坦克）仍變淡', () => {
+  it('子言 B 隊 D4：內場角落，可能換到外場，所以波動的詛咒不變淡；磔殺在換位前、插言只有坦克，仍變淡', () => {
     expect(zoneOf('B', 'D4')).toBe('in');
     expect(swapKind('zy', 'B', 'D4')).toBe('maybeOut');
     expect(unrelated('p3curse', 'B', 'D4', 'zy')).toBeNull();
-    expect(unrelated('p3impale', 'B', 'D4', 'zy')).toBeNull();
+    expect(unrelated('p3impale', 'B', 'D4', 'zy')).toBe('磔殺在換位前，只有外場的人會遇到');
     expect(unrelated('p2grid', 'B', 'D4', 'zy')).toBeNull();
     expect(unrelated('p3interrupt', 'B', 'D4', 'zy')).toBe('只有外場的坦克（MT）要用插言打斷');
   });

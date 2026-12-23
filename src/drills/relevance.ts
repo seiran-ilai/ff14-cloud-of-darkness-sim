@@ -26,7 +26,8 @@ export function unrelated(key: string, al: Alliance, role: Role, s: Strategy): s
   const z = p3Zones(s, al, role);
   switch (key) {
     case 'p3curse': return z.outer ? null : '波動的詛咒只上在外場，這個座位不會到外場';
-    case 'p3impale': return z.outer ? null : '磔殺只打外場，這個座位不會到外場';
+    // 磔殺整場只有一次、在混沌迫近之前（drills/p2.ts），所以只看原座位
+    case 'p3impale': return zoneOf(al, role) === 'in' ? '磔殺在換位前，只有外場的人會遇到' : null;
     case 'p3interrupt': return mayBeOuterMT(s, al, role) ? null : '只有外場的坦克（MT）要用插言打斷';
     case 'p2grid': return z.inner ? null : '這個座位整場都在外場（D2／D3／D4 不會換到內場），沒有格子';
     default: return null;

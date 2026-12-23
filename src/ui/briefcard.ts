@@ -8,7 +8,8 @@ import { annotate } from '../core/names';
 import { markTerms, tcomWrap } from '../core/glossary';
 import { swapBrief, swapsZone } from '../drills/swapseat';
 
-export interface Seat { al: Alliance; role: Role }
+/** practice：單練以換位後的身分開局（al／role 是換位後操作的座位） */
+export interface Seat { al: Alliance; role: Role; practice?: boolean }
 
 /** 階段練習（右欄有時間軸）時取代流程清單的一句話 */
 export const TL_HINT = '完整順序看「時間軸」卡片，點機制可以從那裡開始。';
@@ -29,7 +30,12 @@ export function todoOf(c: BriefCard, seat: Seat): string[] {
 }
 
 /** 你的位置。有混沌迫近的卡、會換區的座位：標「換位前」（換位後的位置看下面「換位後」那段，練習中換位時舞台會跳提示） */
-const seatHtml = (seat: Seat, swap?: boolean): string => `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → <b>${ZONE_NAME[String(zoneOf(seat.al, seat.role)) as keyof typeof ZONE_NAME]}</b>${swap ? '（換位前）' : ''}</p>`;
+const seatHtml = (seat: Seat, swap?: boolean): string => {
+  const z = `<b>${ZONE_NAME[String(zoneOf(seat.al, seat.role)) as keyof typeof ZONE_NAME]}</b>`;
+  // 換位後的身分：寫「操作哪個位置」，不寫「你是」，免得以為隊伍變了
+  if (seat.practice) return `<p class="bseat">你這次操作 ${seat.al} 隊 ${seat.role} 的位置 → ${z}（換位後）</p>`;
+  return `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → ${z}${swap ? '（換位前）' : ''}</p>`;
+};
 
 const olHtml = (label: string, list: string[], m: Marks, cls = ''): string =>
   (list.length ? `<div${cls ? ` class="${cls}"` : ''}><p class="blabel">${label}</p><ol class="bdo">${list.map((s) => `<li>${rich(s, m)}</li>`).join('')}</ol></div>` : '');

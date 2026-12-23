@@ -19,7 +19,7 @@ export function renderBrief(session: Session): void {
   // 說明卡：有 card 就照五層繪製（右欄有時間軸時不列流程）；沒有才用舊格式
   // 單練用換位後的身分開局：說明卡照換位後的座位寫，最上面說明為什麼站在別的地方
   const pr = G?.practice ? `<p class="bpractice">${G.practice.note}<small>${G.practice.example}</small></p>` : '';
-  const seat = G?.practice ? { al: G.player.al, role: G.player.role } : session.cfg;
+  const seat = G?.practice ? { al: G.player.al, role: G.player.role, practice: true } : session.cfg;
   if (D.card) h += `<div class="btext" id="bText">${pr}${renderCard(D.card, seat, !!D.tl)}</div>`;
   else if (D.brief) h += `<div class="btext" id="bText">${richBlock(D.brief)}</div>`;
   if (rand) h += randPanelHtml(rand, session.cfg);

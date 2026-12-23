@@ -27,6 +27,7 @@ import { initGlossary, openGlossary } from './ui/glossary';
 import { renderCard } from './ui/briefcard';
 import { applyVersion, RELEASE_LABEL } from './core/version';
 import { bindReport } from './ui/report';
+import { practiceSeat } from './drills/swapseat';
 
 /** 教學的單元：直接用模擬器的練習項目 key */
 const GROUPS: [string, string[]][] = [
@@ -102,6 +103,7 @@ function restart(): void {
   const at = step ? G.seq.find((s) => s.label.includes(step))?.t ?? 0 : 0;
   if (at > 0) G = session.newGame(true, seed, at);
   G.countT = 0.8;
+  updNote();
   endWait = 0;
 }
 
@@ -177,18 +179,27 @@ function renderPage(): void {
   $('gbody').innerHTML = GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('');
 }
 
+/** 上方「你」的說明：照動畫裡實際操作的角色（isPlayer）寫；以換位後的身分示範時註明原本的座位 */
+function noteText(G: { player: { al: Alliance; role: Role }; practice?: unknown } | null, al: Alliance, role: Role): string {
+  if (G?.practice) return `這段以換位後的身分示範：黃色「你」＝ ${G.player.al} 隊 ${G.player.role}（原本是 ${al} 隊 ${role}）`;
+  return `動態圖中黃色「你」＝ ${al} 隊 ${role}`;
+}
+function updNote(): void { $('gnote').textContent = noteText(session.G, cfg.al, cfg.role); }
+
 /** 座位相關：上方座位說明、每段「跟你的座位無關」的提示、索引變淡 */
 function renderSeat(): void {
   seg($('alSeg'), ALS, cfg.al, (v) => { cfg.al = v as Alliance; renderSeat(); restart(); });
   seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; renderSeat(); restart(); });
   $('seatInfo').innerHTML = seatHtml(cfg.al, cfg.role);
-  $('gnote').textContent = `動態圖中黃色「你」＝ ${cfg.al} 隊 ${cfg.role}`;
+  updNote();
   KEYS.forEach((k) => {
     const why = unrelated(k, cfg.al, cfg.role, STRAT);
     q(k, 'gwhy').textContent = why ? `跟你的座位無關：${why}` : '';
     // 說明卡的「你的位置」「先記住」跟著座位換
-    const card = D_(k).card, bt = sec(k).querySelector('.gbtext');
-    if (card && bt) bt.innerHTML = renderCard(card, cfg, false);
+    // 這段的示範以換位後的身分開局時（drills/swapseat.ts practiceSeat），說明卡照換位後的座位寫，最上面說明原因（和模擬器說明卡一致）
+    const card = D_(k).card, bt = sec(k).querySelector('.gbtext'), ps = practiceSeat(STRAT, k, cfg.al, cfg.role);
+    const pr = ps ? `<p class="bpractice">${ps.note}<small>${ps.example}</small></p>` : '';
+    if (card && bt) bt.innerHTML = pr + renderCard(card, ps ? { al: ps.al, role: ps.role, practice: true } : cfg, false);
     document.querySelector(`#gnav [data-k="${k}"]`)?.classList.toggle('dim', !!why);
   });
 }

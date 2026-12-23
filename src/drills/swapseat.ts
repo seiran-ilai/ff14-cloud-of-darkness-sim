@@ -145,7 +145,8 @@ export function swapBrief(s: Strategy, al: Alliance, role: Role): SwapBrief {
 
 /** 只在某一區發生的 P3 單練：out＝外場、outMT＝外場 MT、in＝內場格子 */
 export const PRACTICE_ZONE: Record<string, 'out' | 'outMT' | 'in'> = {
-  p3curse: 'out', p3impale: 'out', p3interrupt: 'outMT', p2grid: 'in', p3dive: 'in',
+  // 都要在換位之後還會發生（第二次詛咒、第二次小王暗之氾濫、潛地式、格子）；磔殺只在換位前一次，不列
+  p3curse: 'out', p3interrupt: 'outMT', p2grid: 'in', p3dive: 'in',
 };
 
 /** イディル改換北端時，外場 MT／H2／D1 進的角落（照 mechanics/p2/swap.ts swapPairs：A 隊進東北角、C 隊進西北角，同職能類型） */
