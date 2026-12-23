@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { APP_VERSION, RELEASE_LABEL, applyVersion } from '../src/core/version';
+import { footerHtml } from '../src/ui/sources';
 
 const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8')) as { version: string };
 
@@ -19,7 +20,9 @@ describe('版本標示', () => {
       expect(html).not.toContain('測試版');
       expect(html).not.toContain('betanote');
       expect(html).toMatch(/<title>[^<]*（正式版）<\/title>/);
-      expect(html).toContain('發現問題歡迎回報');
+      // 回報說明移到頁尾（資料來源上方），頁首不放
+      expect(html).not.toContain('reportnote');
+      expect(footerHtml('idyll')).toContain('發現問題歡迎回報');
       document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script type="module"'));
       applyVersion();
       expect(document.getElementById('ver')!.textContent).toBe('正式版 v1.0.0-beta.1');
