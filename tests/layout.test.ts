@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { DRILLS, getDrill } from '../src/drills';
 import { renderCard } from '../src/ui/briefcard';
-import { MECH_INFO, mechDl, mechInfoHtml } from '../src/drills/mechinfo';
+import { MECH_INFO, mechDl, mechInfoHtml, setInfoStrategy } from '../src/drills/mechinfo';
 import { richText } from '../src/core/glossary';
 import { openGlossary } from '../src/ui/glossary';
 
@@ -94,12 +94,18 @@ describe('全站名詞標示不被拆成一字一行', () => {
       expect(bad).toEqual([]);
     });
 
-    it('圖鑑每一筆', () => {
+    for (const s of ['idyll', 'zy'] as const) it(`圖鑑每一筆（${s}，細節全部展開）`, () => {
+      setInfoStrategy(s);
       openGlossary();
       const list = document.getElementById('glossList')!;
+      list.querySelectorAll('details').forEach((d) => d.setAttribute('open', ''));
       expect(list.querySelectorAll('.glitem').length).toBeGreaterThan(20);
-      expect(list.querySelectorAll('.tm').length).toBeGreaterThan(0);
+      expect(list.querySelectorAll('dl.gcases .tm').length).toBeGreaterThan(0);
       expect(broken(list)).toEqual([]);
+      // 卡片本身、情況表的格子都不是 flex（文字直接放在 grid 的 dt／dd 裡，dt／dd 自己是 block）
+      expect(getComputedStyle(list.querySelector('.glitem')!).display).toBe('block');
+      expect(getComputedStyle(list.querySelector('dl.gcases dd')!).display).toBe('block');
+      setInfoStrategy('idyll');
     });
 
     it('教學頁片段（選項說明、說明卡、機制卡）', () => {

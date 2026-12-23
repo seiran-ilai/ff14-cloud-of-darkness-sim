@@ -162,7 +162,7 @@ describe('UI 冒煙測試', () => {
     (document.querySelector('#glossF [data-f="status"]') as HTMLButtonElement).click();
     const items = [...document.querySelectorAll('#glossList .glitem')];
     expect(items.length).toBeGreaterThan(5);
-    expect(items.every((x) => x.querySelector('.gcat')!.textContent === '狀態')).toBe(true);
+    expect(items.every((x) => x.querySelector('.gmeta')!.textContent!.startsWith('狀態'))).toBe(true);
     expect(items.every((x) => x.querySelector('img.gicon'))).toBe(true);
     (document.querySelector('#glossF [data-f="all"]') as HTMLButtonElement).click();
     q.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape', bubbles: true }));

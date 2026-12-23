@@ -2,7 +2,8 @@
 // 效果與預兆依灰機 wiki（docs/cod-mechanics.md），應對依 イディル改 攻略（cycleapple 翻譯，docs/p2-strategy.md）。
 
 import type { Strategy } from '../core/strategy';
-import { ZY_HOW } from './zyinfo';
+import { ZY_HOW, ZY_CASES } from './zyinfo';
+import { MECH_CASES, type Case } from './mechcases';
 import { richText } from '../core/glossary';
 import { handSvg } from '../render/hands';
 
@@ -13,6 +14,10 @@ export interface MechInfo {
   tell: string;
   /** 應對方式（攻略處理） */
   how: string;
+  /** 圖鑑「處理」區的「先看：」一句（mechcases.ts／zyinfo.ts ZY_CASES） */
+  look?: string;
+  /** 圖鑑「處理」區的「情況 → 做法」對照（最多 4 列）；沒有就退回 how */
+  cases?: Case[];
 }
 
 export const MECH_INFO: Record<string, MechInfo> = {
@@ -34,7 +39,7 @@ export const MECH_INFO: Record<string, MechInfo> = {
   },
   // ── P2／P4 魔法陣 ──
   陰冷擁抱: {
-    effect: '分兩次各 12 人上「暗之擁抱」減益；結束時在你的位置出現攥魂之手，朝<b>一格長的長方形</b>打出（命中：傷害降低＋5 秒死亡宣告）。剩 1 秒會被加重（移動變慢）。兩次的手勢一定相反。',
+    effect: '分兩次各 12 人上暗之擁抱減益；結束時在你的位置出現攥魂之手，朝<b>一格長的長方形</b>打出（命中：傷害降低＋5 秒死亡宣告）。剩 1 秒會被加重（移動變慢）。兩次的手勢一定相反。',
     tell: '<b>上減益（詠唱）時</b>看王的手勢，放招時不會再擺：<br>' + handSvg('cover') + ' 右手心向下・左手在身前 ＝ <b>包覆</b>（手從你<b>面前</b>打）<br>' + handSvg('scoop') + ' 右手心向上・左手在身後 ＝ <b>撈起</b>（手從你<b>背後</b>打）',
     how: '記住自己那批的手勢，減益結束前到外周，讓長方形朝場外打。包覆 → <b>面向場內直走</b>。撈起 → 結束那一刻<b>面向場外</b>，手出現後再轉身往場內（太早轉身，手會出在移動方向）。建議開疾跑。',
   },
@@ -101,7 +106,7 @@ export const MECH_INFO: Record<string, MechInfo> = {
     how: '環形（月環，幾乎蓋滿整個外場）→ 內場站靠王的格子（各條中段，最外圈的凸出格會被打到），外場到<b>平臺緊貼華容道的那一小塊</b>。十字（很寬，會吃掉內場格子的一半）→ 外場沿環狀地板到斜角，內場站在格子的<b>外半邊</b>。',
   },
   波動的詛咒: {
-    effect: '全場 30% 最大生命真實傷害；外場 12 人上「波動的詛咒」（第一次 7／33／97 秒、第二次 25／56／104 秒），結束時<b>朝面向</b>射出細扇形。',
+    effect: '全場 30% 最大生命真實傷害；外場 12 人上波動的詛咒（第一次 7／33／97 秒、第二次 25／56／104 秒），結束時<b>朝面向</b>射出細扇形。',
     tell: '自己身上的「詛」減益倒數。',
     how: '詛咒結束前<b>轉向不會打到人的方向</b>（通常朝場外）。',
   },
@@ -171,10 +176,16 @@ export const setInfoStrategy = (s: Strategy): void => { infoStrategy = s; };
 export const getInfoStrategy = (): Strategy => infoStrategy;
 
 export const mechInfo = (name: string, s: Strategy = infoStrategy): MechInfo | undefined => {
-  const m = MECH_INFO[ALIAS[name] ?? name];
-  const zy = s === 'zy' ? ZY_HOW[ALIAS[name] ?? name] : undefined;
-  return m && zy ? { ...m, how: zy } : m;
+  const k = ALIAS[name] ?? name, m = MECH_INFO[k];
+  if (!m) return m;
+  const base = MECH_CASES[k], zy = s === 'zy' ? ZY_HOW[k] : undefined, zc = s === 'zy' ? ZY_CASES[k] : undefined;
+  // 子言改寫了 how 就只用子言的情況表（沒有就退回子言的 how），不混用イディル改的情況表
+  if (zy || zc) return { ...m, how: zy ?? m.how, look: zc?.look ?? base?.look, cases: zc?.cases };
+  return base ? { ...m, look: base.look, cases: base.cases } : m;
 };
+
+/** 子言+MMW 的處理和イディル改不同（圖鑑標「子言+MMW 專用」） */
+export const hasZyOverride = (name: string): boolean => { const k = ALIAS[name] ?? name; return k in ZY_HOW || k in ZY_CASES; };
 
 /** 各階段會出現的機制（說明卡的「機制說明」清單用） */
 export const PHASE_MECHS = {

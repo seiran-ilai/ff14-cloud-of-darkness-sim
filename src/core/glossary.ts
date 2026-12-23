@@ -37,50 +37,50 @@ export interface Gloss {
 
 /** 王招式／小王招式：徽章字、分類、一句話說明、出現階段 */
 const ACTION_META: Record<string, { cat: 'boss' | 'add'; badge: string; short: string; phases: PhaseTag[]; mech?: string; alias?: string[]; keys?: string[] }> = {
-  暗之刃: { cat: 'boss', badge: '刃', short: '王揮刀：單手到沒舉刀那側的前方，雙手往南退。', phases: ['P1', 'P2', 'P4'] },
-  暗之大氾濫: { cat: 'boss', badge: '大', short: '全場大傷害＋出血，接著換場地（P4 最後是強制團滅）。', phases: ['P1', 'P3', 'P4'] },
-  暗之氾濫: { cat: 'boss', badge: '氾', short: '全場 AOE，魔法陣結束、場地恢復成大圓形。', phases: ['P2', 'P3', 'P4'] },
-  陰冷擁抱: { cat: 'boss', badge: '擁', short: '上「暗之擁抱」；看王的手勢決定手從前面或背後打。', phases: ['P2', 'P4'], keys: ['手勢', '撒鹽', '義大利'] },
-  齊射式波動砲: { cat: 'boss', badge: '齊', short: '兩批發光雲依序炸直線，站交會點旁、第一批炸完踩進它的線。', phases: ['P2', 'P4'], keys: ['雲'] },
-  火光: { cat: 'boss', badge: '火', short: '每隊點 1 人，被點的人去角落（A 西、B 南、C 東）。', phases: ['P2', 'P4'], keys: ['點名'] },
-  黑暗神聖: { cat: 'boss', badge: '聖', short: '6 處補師分攤，A／B／C 由西到東排開。', phases: ['P2', 'P4'], keys: ['分攤'] },
-  連射式波動砲: { cat: 'boss', badge: '連', short: '直線分攤四輪：坦克站最前，不要站到別隊的線。', phases: ['P2', 'P4'], keys: ['分攤'] },
-  超勁風: { cat: 'boss', badge: '風', short: '擊退：站藍圈外的正東或正西，可開防擊退。', phases: ['P2', 'P4'], keys: ['擊退'] },
-  極死: { cat: 'boss', badge: '死', short: '吸引後中央圓炸，炸完立刻進中央躲環形。', phases: ['P2', 'P4'], keys: ['吸引'] },
-  附魔超勁風: { cat: 'boss', badge: '賦', short: '把超勁風存起來，之後和暗之刃一起放（沒有詠唱）。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
-  附魔極死: { cat: 'boss', badge: '賦', short: '把極死存起來，之後和暗之刃一起放（沒有詠唱）。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
-  超石化: { cat: 'boss', badge: '石', short: '凝視：面向沒有邪眼的那一側，否則石化。', phases: ['P2', 'P4'], keys: ['邪眼', '背對', '凝視'] },
-  深暗領域: { cat: 'boss', badge: '域', short: '華容道開場：外周環狀地板變成出血區域。', phases: ['P3'] },
-  波動球: { cat: 'boss', badge: '塔', short: '出塔：內場踩自己角落的塔格，外場踩自己方向的塔。', phases: ['P3'], keys: ['塔', '踩塔'] },
-  恐懼之雲: { cat: 'boss', badge: '懼', short: '王身邊的雲：環形＝甜甜圈、方形＝大十字。', phases: ['P3'], keys: ['甜甜圈', '環形', '十字', '月環'] },
-  種子彈: { cat: 'boss', badge: '種', short: '點名放下暗之荊棘，放完立刻離開。', phases: ['P3'], keys: ['荊棘', '點名'] },
-  荊棘叢生: { cat: 'boss', badge: '荊', short: '荊棘連線最近的人，拉遠拉斷。', phases: ['P3'], keys: ['連線'] },
-  凝聚式波動砲: { cat: 'boss', badge: '凝', short: '坦克直線分攤（橙黃色蓄能）。', phases: ['P3'], keys: ['分攤'] },
-  分散式波動砲: { cat: 'boss', badge: '散', short: '全員散開的圓形 AOE（紫黑色懸浮球），先內場再外場。', phases: ['P3'], keys: ['散開'] },
-  迴旋式波動砲: { cat: 'boss', badge: '旋', short: '王面向東或西，直線轉 90° 掃過華容道。', phases: ['P3'], keys: ['順時針', '逆時針'] },
-  混沌迫近: { cat: 'boss', badge: '換', short: '換位：外場和內場角落的人互換，換完坦克挑釁。', phases: ['P3'], keys: ['換位'] },
-  潛地式波動砲: { cat: 'boss', badge: '潛', short: '每角點 1 人，追蹤 AOE，被點的人沿外圈順時針跑一圈。', phases: ['P3'], keys: ['追蹤', '點名'] },
-  三重暗之戰技: { cat: 'add', badge: '戰', short: '小王依序亮三個球：單手球、雙手球（分攤）、黑霧（散開）。', phases: ['P3'], keys: ['單手球', '雙手球', '黑霧'] },
+  暗之刃: { cat: 'boss', badge: '刃', short: '王揮刀打大範圍。看王舉刀的手決定往哪躲。', phases: ['P1', 'P2', 'P4'] },
+  暗之大氾濫: { cat: 'boss', badge: '大', short: '全場大傷害，接著換場地。', phases: ['P1', 'P3', 'P4'] },
+  暗之氾濫: { cat: 'boss', badge: '氾', short: '全場 AOE，魔法陣結束。', phases: ['P2', 'P3', 'P4'] },
+  陰冷擁抱: { cat: 'boss', badge: '擁', short: '上暗之擁抱減益。時間到時，手從你的面前或背後打出來。', phases: ['P2', 'P4'], keys: ['手勢', '撒鹽', '義大利'] },
+  齊射式波動砲: { cat: 'boss', badge: '齊', short: '場外的破片雲分批發光，朝自己那一列射直線。', phases: ['P2', 'P4'], keys: ['雲'] },
+  火光: { cat: 'boss', badge: '火', short: '每隊點 1 人，以他為中心放全場 AOE。', phases: ['P2', 'P4'], keys: ['點名'] },
+  黑暗神聖: { cat: 'boss', badge: '聖', short: '點 6 名補師放分攤圓。', phases: ['P2', 'P4'], keys: ['分攤'] },
+  連射式波動砲: { cat: 'boss', badge: '連', short: '每隊點 1 人，從王射出分攤直線，連續 4 輪。', phases: ['P2', 'P4'], keys: ['分攤'] },
+  超勁風: { cat: 'boss', badge: '風', short: '全場傷害，從中心往外擊退。', phases: ['P2', 'P4'], keys: ['擊退'] },
+  極死: { cat: 'boss', badge: '死', short: '把所有人吸向中心，接著中央圓和環形 AOE。', phases: ['P2', 'P4'], keys: ['吸引'] },
+  附魔超勁風: { cat: 'boss', badge: '賦', short: '把超勁風存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
+  附魔極死: { cat: 'boss', badge: '賦', short: '把極死存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
+  超石化: { cat: 'boss', badge: '石', short: '凝視：判定時面向王或邪眼就會石化。', phases: ['P2', 'P4'], keys: ['邪眼', '背對', '凝視'] },
+  深暗領域: { cat: 'boss', badge: '域', short: '華容道開場的全場 AOE，外圍地板變成出血區域。', phases: ['P3'] },
+  波動球: { cat: 'boss', badge: '塔', short: '內場和外場出現塔，漏踩會全場 AOE。', phases: ['P3'], keys: ['塔', '踩塔'] },
+  恐懼之雲: { cat: 'boss', badge: '懼', short: '王身邊的暗雲炸開，環形或十字範圍。', phases: ['P3'], keys: ['甜甜圈', '環形', '十字', '月環'] },
+  種子彈: { cat: 'boss', badge: '種', short: '點名放圓形 AOE，炸完留下暗之荊棘。', phases: ['P3'], keys: ['荊棘', '點名'] },
+  荊棘叢生: { cat: 'boss', badge: '荊', short: '荊棘連線最近的人，拉夠遠才會斷。', phases: ['P3'], keys: ['連線'] },
+  凝聚式波動砲: { cat: 'boss', badge: '凝', short: '點名放分攤直線，和分散式二選一。', phases: ['P3'], keys: ['分攤'] },
+  分散式波動砲: { cat: 'boss', badge: '散', short: '每個人腳下各一個圓形 AOE，和凝聚式二選一。', phases: ['P3'], keys: ['散開'] },
+  迴旋式波動砲: { cat: 'boss', badge: '旋', short: '王面向東或西，粗直線轉約 90° 掃過華容道。', phases: ['P3'], keys: ['順時針', '逆時針'] },
+  混沌迫近: { cat: 'boss', badge: '換', short: '全場傷害加眩暈，外場和內場角落的人換位。', phases: ['P3'], keys: ['換位'] },
+  潛地式波動砲: { cat: 'boss', badge: '潛', short: '每角點 1 人，追著他連放圓形 AOE。', phases: ['P3'], keys: ['追蹤', '點名'] },
+  三重暗之戰技: { cat: 'add', badge: '戰', short: '小王先依序亮三個特效，再照順序連打三擊。', phases: ['P3'], keys: ['單手球', '雙手球', '黑霧'] },
   詛咒式波動砲: { cat: 'add', badge: '詛', short: '波動的詛咒到期時朝面向射出扇形。', phases: ['P3'], mech: '波動的詛咒' },
   正側跳躍波動砲: { cat: 'add', badge: '跳', short: '小王跳到平臺外側：先打正面再打兩側。', phases: ['P3'], mech: '跳躍波動砲' },
   側正跳躍波動砲: { cat: 'add', badge: '跳', short: '小王跳到平臺外側：先打兩側再打正面。', phases: ['P3'], mech: '跳躍波動砲' },
   跳躍波動砲: { cat: 'add', badge: '跳', short: '小王跳到平臺外側面向內場放扇形，正側或側正兩發。', phases: ['P3'] },
   磔殺: { cat: 'add', badge: '磔', short: '小王對外場 MT 的圓形坦克死刑。', phases: ['P3'], keys: ['死刑'] },
-  雲散: { cat: 'add', badge: '散', short: '小王消失，傷害轉給王，內外結界消失。', phases: ['P3'] },
+  雲散: { cat: 'add', badge: '雲', short: '小王消失，華容道結束。', phases: ['P3'] },
 };
 
 /** 小王的暗之氾濫（可打斷）：和王的暗之氾濫同名，另外一筆 */
 const ADD_FLOOD: Gloss = {
   id: 'add-flood', cat: 'add', name: '暗之氾濫（小王）', en: 'Flood of Darkness', badge: '斷', alias: ['小王暗之氾濫', '小王的暗之氾濫', '暗之氾濫（小王，打斷）'], keys: ['打斷', '插言'],
-  short: '小王的全場 AOE＋持續傷害，外場 MT 用插言打斷。', mech: '暗之氾濫（小王）', phases: ['P3'],
+  short: '小王的全場 AOE，可以打斷。', mech: '暗之氾濫（小王）', phases: ['P3'],
 };
 
 /** 玩家狀態（Status）：Icon ID 見 XIVAPI（研究筆記 icons.md） */
 const STATUS: Gloss[] = [
   { id: 'st-embrace', cat: 'status', name: '暗之擁抱', en: 'Deadly Embrace', icon: 214242, keys: ['擁抱', '手'], phases: ['P2', 'P4'], mech: '陰冷擁抱',
-    short: '陰冷擁抱附加的減益，結束時死亡之手從前或後打過來。', effect: '籠罩在黑暗中持續受傷，效果結束時出現死亡之手。只有一種狀態，手從前或後由王詠唱時的手勢決定。' },
+    short: '陰冷擁抱附加的減益，結束時出現死亡之手。', effect: '籠罩在黑暗中持續受傷，效果結束時出現死亡之手。只有一種狀態，手從前或後由王詠唱時的手勢決定。' },
   { id: 'st-curse', cat: 'status', name: '波動的詛咒', common: '波動詛咒', en: 'Curse of Darkness', icon: 215284, phases: ['P3'], mech: '波動的詛咒', keys: ['詛咒'],
-    short: '小王附加給外場的減益，到時間朝面向射出扇形（詛咒式波動砲）。', effect: '外場 12 人得到，秒數分 3 種（同一個狀態，只是秒數不同）；結束時朝面向射出扇形，打到別人算失誤。' },
+    short: '外場 12 人身上的減益。時間到時，朝你面向的方向射出扇形。', effect: '外場 12 人得到，秒數分 3 種（同一個狀態，只是秒數不同）；結束時朝面向射出扇形，打到別人算失誤。' },
   { id: 'st-vine', cat: 'status', name: '荊棘連線', en: 'Thorny Vine', icon: 215582, phases: ['P3'], mech: '荊棘叢生', keys: ['荊棘', '連線'],
     short: '荊棘叢生連上的狀態，拉到夠遠才會斷。', effect: '和荊棘或另一名玩家連線，距離拉遠就斷；連線本身是特效。' },
   { id: 'st-heavy', cat: 'status', name: '加重', en: 'Heavy', icon: 215002, phases: ['P2', 'P4'], keys: ['緩速'],
@@ -113,11 +113,10 @@ const SKILL: Gloss[] = [
     short: '往背後跳開（模擬器的位移技能）。', effect: '往背後位移一段距離（各職業的位移技能示意）。' },
 ];
 
-/** 站位與方向用語：只加底線 */
-const POS: [string, string, string[]?][] = [
+/** 站位與方向用語：只加底線（第 4 欄＝圖鑑細節） */
+const POS: [string, string, string[]?, string?][] = [
   ['外周', '場地最外圈（陰冷擁抱讓手打向場外的位置）。'],
-  ['十字路口格', '華容道井字的四個交叉格（角落格）。', ['路口格', '交叉格']],
-  ['角落格', '華容道井字的四個交叉格（十字路口格）。'],
+  ['十字路口格', '華容道井字上，直條和橫條交叉的 4 格。', ['角落格', '路口格', '交叉格'], '往外凸出去的格子叫凸出格。往東西凸出是橫向凸出格，往南北凸出是縱向凸出格。'],
   ['橫向凸出格', '十字路口格往東西方向凸出去的那格。'],
   ['縱向凸出格', '十字路口格往南北方向凸出去的那格。'],
   ['凸出格', '十字路口格往外凸出去的格子（橫向、縱向各一）。'],
@@ -144,7 +143,7 @@ export const GLOSSARY: Gloss[] = [
   ADD_FLOOD,
   ...STATUS,
   ...SKILL,
-  ...POS.map(([name, short, alias]): Gloss => ({ id: `pos-${name.replace(/\s/g, '')}`, cat: 'pos', name, short, alias })),
+  ...POS.map(([name, short, alias, effect]): Gloss => ({ id: `pos-${name.replace(/\s/g, '')}`, cat: 'pos', name, short, alias, effect })),
 ];
 
 export const glossById = (id: string): Gloss | undefined => GLOSSARY.find((g) => g.id === id);

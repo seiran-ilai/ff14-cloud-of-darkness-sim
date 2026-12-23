@@ -5,8 +5,8 @@
 // - 快捷鍵「/」打開（打字中不攔截），Esc 關閉。
 import '../styles/glossary.css';
 import { CAT_NAME, GLOSSARY, glossById, iconSrc, richText, searchGlossary, type Gloss, type TermCat } from '../core/glossary';
-import { getInfoStrategy, mechInfo } from '../drills/mechinfo';
-import { STRATEGY_NAME } from '../core/strategy';
+import { getInfoStrategy, hasZyOverride, mechInfo } from '../drills/mechinfo';
+import { STRATEGY_NAME, type Strategy } from '../core/strategy';
 
 /** 快捷鍵「/」暫停的條件（模擬器：設定視窗開著或正在改鍵）；教學頁沒有設定視窗，不設 */
 let keyGuard: () => boolean = () => false;
@@ -23,18 +23,50 @@ export function badgeHtml(g: Gloss, cls = ''): string {
   return `<span class="gbadge gb-${g.cat} ${cls}" aria-hidden="true">位</span>`;
 }
 
-function entryHtml(g: Gloss): string {
-  const s = getInfoStrategy();
+const stripB = (h: string): string => h.replace(/<\/?b>/g, '');
+/** 雙字組相似度（Dice 係數）：摘要和細節第一句太像就不重複列 */
+export function dice(a: string, b: string): number {
+  const bg = (t: string): string[] => { const x = t.replace(/<[^>]+>|[\s，。、；：（）「」＋→]/g, ''); return [...x].slice(1).map((c, i) => x[i] + c); };
+  const A = bg(a), B = bg(b);
+  if (!A.length || !B.length) return 0;
+  const pool = [...B];
+  let hit = 0;
+  A.forEach((x) => { const k = pool.indexOf(x); if (k >= 0) { hit++; pool.splice(k, 1); } });
+  return (2 * hit) / (A.length + B.length);
+}
+/** 細節的條列：效果拆句（和摘要重複的句子不列）＋預兆 */
+function moreItems(g: Gloss, effect: string | undefined, tell: string | undefined): string[] {
+  const out = (effect ?? '').split(/。|<br>/).map((x) => x.trim()).filter(Boolean).map((x) => x + '。').filter((x) => dice(g.short, x) < 0.5);
+  if (tell) out.push(`預兆：${tell}`);
+  return out.map(stripB);
+}
+
+/**
+ * 圖鑑一筆：標題列（方塊＋名稱＋灰字俗稱＋英文名；第二行灰字分類・階段）→ 摘要 → 處理（先看＋情況表，或退回 how）→ 細節（收合）。
+ * 打法只在視窗頂端標一次；子言+MMW 和イディル改不同的招式才在「處理」旁標「子言+MMW 專用」。
+ */
+export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = false): string {
   const m = mechInfo(g.mech ?? g.name, s);
-  const effect = m?.effect ?? g.effect;
-  const how = m?.how;
-  const names = `<b>${g.name}</b>${g.common ? `<span class="gcommon">俗稱 ${g.common}</span>` : ''}${g.en ? `<span class="gen">${g.en}</span>` : ''}`;
-  const phases = g.phases?.length ? `<span class="gphases">${g.phases.join('・')}</span>` : '';
+  const nick = g.common ? `<span class="gcommon">（俗稱 ${g.common}）</span>` : g.cat === 'pos' && g.alias?.length ? `<span class="gcommon">（也叫 ${g.alias.join('、')}）</span>` : '';
+  const names = `<b>${g.name}</b>${nick}${g.en ? `<span class="gen">${g.en}</span>` : ''}`;
+  const meta = [CAT_NAME[g.cat], ...(g.phases ?? [])].join('・');
+  const mark = g.cat === 'pos' ? '' : badgeHtml(g);
+  let how = '';
+  if (m) {
+    const zy = s === 'zy' && hasZyOverride(g.mech ?? g.name) ? '<span class="gzy">子言+MMW 專用</span>' : '';
+    const look = m.look ? `<p class="gtell">先看：${m.look}</p>` : '';
+    const body = m.cases?.length
+      ? `<dl class="gcases">${m.cases.map((c) => `<dt>${c.when}</dt><dd>${c.do}</dd>`).join('')}</dl>`
+      : `<p class="ghow">${m.how}</p>`;
+    how = `<section class="gsec"><h4>處理${zy}</h4>${look}${body}</section>`;
+  }
+  const more = moreItems(g, m?.effect ?? g.effect, m?.tell);
+  // 標題列不加名詞標示（名稱就是這一筆）；內文整張一起標，同一個名詞只標第一次
+  const body = richText(`<p class="gshort">${stripB(g.short)}</p>${how}`
+    + (more.length ? `<details class="gmore"${open ? ' open' : ''}><summary>細節</summary><ul>${more.map((x) => `<li>${x}</li>`).join('')}</ul></details>` : ''));
   return `<article class="glitem" id="g-${g.id}" data-id="${g.id}">
-    <div class="ghd">${badgeHtml(g)}<div class="gnames">${names}</div><span class="gcat gc-${g.cat}">${CAT_NAME[g.cat]}</span>${phases}</div>
-    <p class="gshort">${g.short}</p>
-    ${effect ? `<div class="glsec"><span>效果</span><div>${richText(effect)}</div></div>` : ''}
-    ${how ? `<div class="glsec"><span>處理<small>${STRATEGY_NAME[s]}</small></span><div>${richText(how)}</div></div>` : ''}
+    <div class="ghd${mark ? '' : ' nob'}">${mark}<div class="gnames">${names}</div><p class="gmeta gc-${g.cat}">${meta}</p></div>
+    ${body}
   </article>`;
 }
 
@@ -50,6 +82,7 @@ function ensure(): HTMLElement {
   el.innerHTML = `<div class="gcard">
     <div class="gltop"><h2>圖鑑</h2><span class="muted">招式、狀態、技能、站位用語（快捷鍵 /）</span><button class="btn sm" id="glossClose">關閉</button></div>
     <input type="search" id="glossQ" placeholder="搜尋：官方名、俗稱、英文名、關鍵字（例如 核爆、火光、石）" autocomplete="off">
+    <p class="gstrat" id="glossStrat"></p>
     <div class="gfilters" id="glossF">${FILTERS.map((f) => `<button class="chip" data-f="${f}" aria-pressed="${f === cat}">${f === 'all' ? '全部' : CAT_NAME[f]}</button>`).join('')}</div>
     <div class="glist" id="glossList"></div>
   </div>`;
@@ -71,8 +104,10 @@ function ensure(): HTMLElement {
 function renderList(): void {
   const el = ensure();
   const q = el.querySelector<HTMLInputElement>('#glossQ')!.value;
-  const list = searchGlossary(q, cat);
-  el.querySelector('#glossList')!.innerHTML = list.length ? list.map(entryHtml).join('') : '<p class="muted">找不到符合的項目。</p>';
+  const list = searchGlossary(q, cat), s = getInfoStrategy();
+  el.querySelector('#glossStrat')!.innerHTML = `處理方式依目前打法：<b>${STRATEGY_NAME[s]}</b>`;
+  // 搜尋結果只有 1 筆：細節直接展開
+  el.querySelector('#glossList')!.innerHTML = list.length ? list.map((g) => entryHtml(g, s, list.length === 1)).join('') : '<p class="muted">找不到符合的項目。</p>';
 }
 
 export const isGlossaryOpen = (): boolean => !!document.getElementById('gloss') && !document.getElementById('gloss')!.hidden;
@@ -91,7 +126,13 @@ export function openGlossary(id?: string): void {
   onOpen?.();
   if (id) {
     const it = document.getElementById(`g-${id}`);
-    if (it) { it.classList.add('hl'); it.scrollIntoView?.({ block: 'start' }); }
+    if (it) {
+      it.classList.add('hl');
+      it.querySelector('details.gmore')?.setAttribute('open', '');
+      // 只捲清單：scrollIntoView 會連外框一起捲，標題會被切掉
+      const list = el.querySelector<HTMLElement>('#glossList')!;
+      list.scrollTop = it.offsetTop - 8;
+    }
   } else el.querySelector<HTMLInputElement>('#glossQ')!.focus();
 }
 
