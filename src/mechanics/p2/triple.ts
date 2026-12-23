@@ -10,7 +10,7 @@
  * 處理（イディル改，相對方向以場外為北）：分攤 MT＋H2（北）、D1＋D3（西）、D2＋D4（東），MT/D1/D2 站內側；
  *   散開 MT 北北西、H2 北北東、D1 西、D3 西北西、D2 東、D4 東北東，只在前側半場；
  *   內場 B 隊伍 H1/H2/D1/D2 站在格子內偏本體側。
- * 估計值：詠唱 5 秒、間隔 3 秒、半圓 15 m、分攤圓 2.2 m、直線寬 2 m（見 tuning.ts TRIPLE）。
+ * 估計值：詠唱 5 秒、間隔 3 秒、半圓 13.5 m（蓋到直條一半）、分攤圓 2.2 m、直線寬 2 m（見 tuning.ts TRIPLE）。
  * TODO(確認): 兩隻小王的順序是否相同未知，目前各自隨機。
  */
 import { TRIPLE, TELE_SHOW, HIT } from '../../core/tuning';
@@ -69,7 +69,7 @@ interface Strike { kind: TripleKind; side: Side; targets: Entity[] }
 
 const nearest = (G: GameState, p: Vec, n: number): Entity[] => G.ents.filter((e) => !e.dead).sort((a, b) => dist(a, p) - dist(b, p)).slice(0, n);
 /** 半圓朝向：小王的左手邊或右手邊 */
-const halfDir = (side: Side, kind: TripleKind): number => sbFacing(side) + (kind === 'L' ? -Math.PI / 2 : Math.PI / 2);
+export const halfDir = (side: Side, kind: TripleKind): number => sbFacing(side) + (kind === 'L' ? -Math.PI / 2 : Math.PI / 2);
 
 /** 外場這一擊的站位（打法不同時可以換掉；預設照イディル改） */
 export type TripleSpotFn = (e: Entity, side: Side, kind: TripleKind) => Vec;
@@ -108,7 +108,9 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
         const c = sbPos(side), a = halfDir(side, kind);
         const safe = (cell: Cell): boolean => !hitHalf(center(cell), c, TRIPLE.halfR, a, HIT + 0.3);
         (side < 0 ? [0, 2] : [1, 3]).forEach((corner) => {
-          if (cornerMembers(G, corner).every((e) => !cellUnder(e) || safe(cellUnder(e)!))) return;
+          // 正在換格的人（例如詠唱前剛開始刷新格子）也要看他要走去的那格
+          const ok = (c: Cell | undefined): boolean => !c || safe(c);
+          if (cornerMembers(G, corner).every((e) => ok(cellUnder(e)) && (!e.mt || ok(cellUnder(e.mt))))) return;
           rearrange(G, corner, (_e, cell) => safe(cell), G.t, hit - 0.2);
         });
       });

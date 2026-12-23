@@ -14,6 +14,7 @@ import { waveball } from '../mechanics/p2/waveball';
 import { curse } from '../mechanics/p2/curse';
 import { sbDeluge } from '../mechanics/p2/seeds';
 import { type ChargeKind } from '../mechanics/p2/charge';
+import { type FearKind } from '../mechanics/p2/fear';
 import { jump, spinJumpAt } from '../mechanics/p2/spin';
 import { impale, vanish } from '../mechanics/p2/swap';
 import { deluge } from '../mechanics/deluge';
@@ -61,14 +62,18 @@ export function p3Open(G: GameState, t0: number): number {
 export function p3Seg(G: GameState, t0: number): number {
   const zy = G.strategy === 'zy';
   const a = p3Open(G, t0) + 3;
-  fearS(G, a);
+  // 換位前的兩次恐懼之雲一定是環形、十字各一次（順序隨機）
+  const fear1: FearKind = G.rng.chance(0.5) ? 'ring' : 'cross';
+  fearS(G, a, fear1);
   const b = a + 10;
   const c1 = curse(G, b, [7, 33, 97]);
   // 種子點名在第一次詛咒（7 秒）放完之後，外場被點的人才不會邊走邊放詛咒
   const c = b + 8;
   seedsS(G, c);
   const d = c + 15;
-  fearS(G, d);
+  // 照舊抽一次但不用結果：後面招式用到的亂數和修改前相同
+  G.rng.chance(0.5);
+  fearS(G, d, fear1 === 'ring' ? 'cross' : 'ring');
   const e = d + 8;
   thornS(G, e);
   sbDeluge(G, e + 2);

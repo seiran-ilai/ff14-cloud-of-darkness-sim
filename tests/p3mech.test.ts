@@ -1,0 +1,82 @@
+// P3 華容道機制修正（老闆實測回報）：荊棘叢生內場拉線分上下兩半、換位前恐懼之雲環形／十字各一次、小王單手球只蓋直條一半
+import { describe, it, expect } from 'vitest';
+import { DT, makeSession, seatOf } from './helpers';
+import { sbPos } from '../src/core/p2';
+import { hitHalf } from '../src/core/hit';
+import { TRIPLE } from '../src/core/tuning';
+import { halfDir } from '../src/mechanics/p2/triple';
+import type { GameState } from '../src/game/state';
+
+/** 跑一局，記下每一條內場連線（兩人）在判定前一刻的位置 */
+function innerTethers(key: string, i: number, seed: number): { ay: number; by: number }[] {
+  const { al, role } = seatOf(i);
+  const s = makeSession(key, al, role);
+  const G: GameState = s.newGame(true, seed);
+  let last: { ay: number; by: number }[] = [];
+  let got: { ay: number; by: number }[] = [];
+  for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) {
+    s.step(DT);
+    const L = (G.p2?.links ?? []).filter((l) => l.b !== undefined);
+    if (L.length) last = L.map((l) => ({ ay: G.ents[l.a].y, by: G.ents[l.b!].y }));
+    else if (last.length) { got = last; break; }
+  }
+  return got;
+}
+
+describe('荊棘叢生：子言+MMW 內場連線分上下兩半', () => {
+  const check = (key: string, n: number, step: number): void => {
+    for (let k = 0; k < n; k++) {
+      const seed = 5000 + k * step;
+      const t = innerTethers(key, k, seed);
+      expect(t.length, `${key} seed=${seed} 內場連線組數`).toBe(2);
+      // 每組兩人都在同一半（北半 y<0 或南半 y>0），而且一組在北、一組在南
+      t.forEach((p) => expect(Math.sign(p.ay), `${key} seed=${seed} 同一組要在同一半`).toBe(Math.sign(p.by)));
+      expect(t.map((p) => Math.sign(p.ay)).sort(), `${key} seed=${seed} 一組北半、一組南半`).toEqual([-1, 1]);
+    }
+  };
+  it('單一機制（20 局）', () => check('zy:p3seed', 20, 7));
+  it('P3 全段（4 局）：種子彈後有人刷新格子、站到坦克要去的格子也一樣', () => check('zy:run:one:p3', 4, 7));
+});
+
+describe('恐懼之雲：換位前兩次一定是環形、十字各一次', () => {
+  const kinds = (key: string, i: number, seed: number): string[] => {
+    const { al, role } = seatOf(i);
+    const G = makeSession(key, al, role).newGame(true, seed);
+    return G.seq.filter((q) => q.label.startsWith('恐懼之雲')).map((q) => q.label);
+  };
+  for (const key of ['run:one:p3', 'zy:run:one:p3']) {
+    it(`${key}（60 個 seed）`, () => {
+      const firsts = new Set<string>();
+      for (let k = 0; k < 60; k++) {
+        const f = kinds(key, k, 100 + k * 31);
+        expect(f.length, `${key} seed=${100 + k * 31}`).toBe(3);
+        expect([f[0], f[1]].sort(), `${key} seed=${100 + k * 31}`).toEqual(['恐懼之雲（十字）', '恐懼之雲（環形）']);
+        firsts.add(f[0]);
+      }
+      // 順序由 seed 決定：兩種順序都出現過
+      expect(firsts.size).toBe(2);
+    });
+  }
+});
+
+describe('小王單手球：只蓋到正前方直條的一半', () => {
+  // 直條（縱向格）在 |x| 8～12 m，中線 |x| = 10 m；靠平臺那一半會中、靠本體那一半安全
+  for (const side of [-1, 1] as const) {
+    for (const kind of ['L', 'R'] as const) {
+      it(`${side < 0 ? '西' : '東'}側 ${kind}`, () => {
+        const c = sbPos(side), a = halfDir(side, kind);
+        // 打的那一半（南北）：用方向向量的 y 判斷
+        const ys = Math.sign(Math.round(-Math.cos(a)));
+        [1, 2, 3].forEach((dy) => {
+          const y = ys * dy;
+          expect(hitHalf({ x: side * 10.6, y }, c, TRIPLE.halfR, a), `中線靠平臺側 y=${y}`).toBe(true);
+          expect(hitHalf({ x: side * 9.4, y }, c, TRIPLE.halfR, a), `中線靠本體側 y=${y}`).toBe(false);
+        });
+        // 另一半不會中
+        expect(hitHalf({ x: side * 12, y: -ys * 2 }, c, TRIPLE.halfR, a)).toBe(false);
+        // 畫面上的半圓邊緣剛好在直條中線（小王正前方）
+        expect(Math.abs(c.x) - TRIPLE.halfR).toBeCloseTo(10, 5);
+      });
+    }
+  }
+});
