@@ -15,7 +15,8 @@
       <h1 title="FF14 滅・暗黑之雲激鬥戰：P1 開場・P2 第一次魔法陣・P3 華容道・P4 第二次魔法陣">暗黑之雲 <em>機制模擬器</em><span class="beta" id="ver">正式版</span></h1>
     </div>
     <div class="ctrls">
-      <div class="ctrlL">
+      <button class="mtoggle" id="mSeatBtn" aria-expanded="false" aria-controls="ctrlL"></button>
+      <div class="ctrlL" id="ctrlL">
       <div class="grp stratgrp" title="切換打法（練習項目、說明、其他角色的站位都會跟著換）"><span class="lbl">打法</span><span id="stratSeg" class="grp"></span></div>
       <div class="grp"><span class="lbl">隊伍</span><span id="alSeg" class="grp"></span></div>
       <div class="grp"><span class="lbl">職能</span><span id="roleSeg" class="grp"></span></div>
@@ -32,7 +33,8 @@
   </header>
 
 
-  <div class="drillrows">
+  <div class="drillrows" id="drillRows">
+    <button class="mtoggle" id="mDrillBtn" aria-expanded="false" aria-controls="drillRows"></button>
     <div class="drills" id="drillsMode"></div>
     <div class="drills" id="drillsTl"></div>
     <div class="drills" id="drillsOne"></div>

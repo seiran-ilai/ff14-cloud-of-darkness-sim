@@ -87,6 +87,10 @@ export function renderTop(session: Session): void {
   }
   $('drillsOne').innerHTML = row('P2／P4 魔法陣', [tl1Key, tl2Key, ...Object.keys(singles)].map((k) => btn([k, DRILLS[k]])).join(''));
   $('drillsP2').innerHTML = row(S === 'zy' ? `P3 華容道<small>${STRATEGY_NAME[S]}</small>` : 'P3 華容道', Object.entries(DRILLS).filter(([, d]) => d.group === 'p2').map(btn).join(''));
+  // 手機版：座位和練習項目收成一顆按鈕，點開才展開
+  const D = getDrill(cfg.drill);
+  $('mSeatBtn').textContent = `座位：${cfg.al} 隊 ${cfg.role}・${STRATEGY_NAME[S]}`;
+  $('mDrillBtn').textContent = `練習：${mode === 'rand' ? '隨機練習' : mode === 'mech' ? `單一機制・${D.name}` : D.name}`;
   // 方式下面只留一種內容：階段按鈕（或隨機練習的提示），或兩列機制按鈕
   $('drillsTl').hidden = mode === 'mech';
   $('drillsOne').hidden = $('drillsP2').hidden = mode !== 'mech';
@@ -94,6 +98,15 @@ export function renderTop(session: Session): void {
 }
 
 export function bindDrillPicker(session: Session): void {
+  // 手機版收合按鈕：展開／收起目標區塊（桌面版按鈕隱藏、區塊一直展開）
+  ['mSeatBtn', 'mDrillBtn'].forEach((id) => {
+    const b = $(id);
+    b.onclick = () => {
+      const box = $(b.getAttribute('aria-controls')!), open = !box.classList.contains('open');
+      box.classList.toggle('open', open);
+      b.setAttribute('aria-expanded', String(open));
+    };
+  });
   // 練習方式：換方式時直接選該方式的練習（階段沿用目前的，沒有就 P1）
   $('drillsMode').onclick = (e) => {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mode]');

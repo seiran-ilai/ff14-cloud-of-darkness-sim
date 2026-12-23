@@ -129,7 +129,27 @@ body.mobile .pconly,body.mobile .hud.bar,body.mobile .modebtn[data-mode="rand"]{
 body.smallstage .bossline,body.mobile .casttip,body.mobile .bossline{display:none}
 body.smallstage:not(.mobile) #stage>.casttip{position:absolute;pointer-events:none;left:50%;transform:translateX(-50%);bottom:calc(var(--barh) + 8px);width:min(92%,460px);font-size:var(--fs-sm)}
 body.smallstage:not(.mobile) .toast{bottom:calc(var(--barh) + 56px)}
+body.mobile{font-size:15px}
 body.mobile .wrap{padding:10px 12px 24px;gap:12px}
+body.mobile h1{font-size:22px}
+/* 手機版：座位、練習項目收成一顆按鈕（「座位：A 隊 D3・イディル改 ▾」），點開才展開，讓第一屏看得到舞台 */
+.mtoggle{display:none}
+body.mobile #mDrillBtn{order:-1}
+body.mobile .mtoggle{order:2;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:40px;font:inherit;font-size:var(--fs-md);font-weight:700;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;text-align:left}
+body.mobile .mtoggle::after{content:"▾";color:var(--muted)}
+body.mobile .mtoggle[aria-expanded="true"]::after{content:"▴"}
+body.mobile #ctrlL:not(.open),body.mobile #drillRows:not(.open)>.drills{display:none}
+body.mobile .drillrows{padding-bottom:10px}
+/* 手機版卡片順序：舞台 → 機制提示 → 說明卡 → 時間軸（看示範前先讀說明） */
+body.mobile .main{display:flex;flex-direction:column;align-items:stretch;gap:12px}
+body.mobile .side{display:contents}
+body.mobile .main .sc{order:1}
+body.mobile #tipCard{order:2}
+body.mobile #brief{order:3}
+body.mobile #seqCard{order:4}
+body.mobile .side>.card:not(#tipCard):not(#brief):not(#seqCard){order:5}
+/* 觸控尺寸 36px */
+body.mobile .chip,body.mobile .drill,body.mobile .btn.sm,body.mobile .modebtn{min-height:36px}
 body.mobile h1 .beta{margin-left:6px}
 body.mobile .ctrls{gap:8px 12px}
 body.mobile .drills{grid-template-columns:minmax(0,1fr);gap:4px}
