@@ -37,6 +37,12 @@ const CORNER_SEATS: Seat[][] = [
   [{ al: 'B', role: 'MT' }, { al: 'B', role: 'H1' }, { al: 'B', role: 'D3' }],
   [{ al: 'B', role: 'ST' }, { al: 'B', role: 'H2' }, { al: 'B', role: 'D4' }],
 ];
+/** 換位提示用：內場寫出哪一角（角落換角落時「換到內場」不通順），平臺照 ZONE_NAME */
+const CORNER_NAMES = ['西北角', '東北角', '西南角', '東南角'];
+const PLACE_NAME = (s: Seat): string => {
+  const k = CORNER_SEATS.findIndex((c) => c.some((x) => seatKey(x) === seatKey(s)));
+  return k >= 0 ? `內場・${CORNER_NAMES[k]}` : ZONE_NAME(s);
+};
 const FAR: Role[] = ['MT', 'H2', 'D1'];
 const NEAR: Role[] = ['D2', 'D3', 'D4'];
 const byType = (seats: Seat[], r: Role): Seat => seats.find((s) => roleType(s.role) === roleType(r))!;
@@ -133,7 +139,7 @@ export function swap(G: GameState, t0: number, opts: SwapOpts = {}): number {
     G.fx.push({ k: 'flash', until: G.t + 0.4 });
     const P = G.player;
     const moved = seatKey(before.get(P)!) !== seatKey(seatOf(P));
-    alertMsg(G, moved ? `換位：你被換到${ZONE_NAME(seatOf(P))}（${seatKey(seatOf(P))} 的位置）` : '換位：你留在原地', 3, true);
+    alertMsg(G, moved ? `換位：你被換到${PLACE_NAME(seatOf(P))}（${seatKey(seatOf(P))} 的位置）` : '換位：你留在原地', 3, true);
     if (!P.dead) good(G, tag, moved ? `換到${ZONE_NAME(seatOf(P))}` : '沒有換位');
   });
   return tR + P3.swap.stun;
