@@ -70,15 +70,22 @@ describe('子言版恐懼之雲・環形（甜甜圈）外場', () => {
         expect(hitRing(p, BOSS3, P3.fear.r0, P3.fear.r1)).toBe(false);
         return p.y;
       });
-      ys.slice(1).forEach((y, i) => expect(y).toBeGreaterThan(ys[i] + 1.2));
+      // 安全帶很窄（內緣 14 m），6 人擠在平臺內緣中間，只要由北到南排
+      ys.slice(1).forEach((y, i) => expect(y).toBeGreaterThan(ys[i]));
     });
   });
 
-  it('環形範圍和實戰截圖一致：內場凸出格在範圍內、十字路口格安全、平臺內緣安全', () => {
+  it('環形範圍和使用者截圖的紅圈一致：內場凸出格在範圍內、十字路口格中心會被打到但靠王那一角安全、平臺內緣安全', () => {
     const hit = (i: number, j: number): boolean => hitRing(center(cellAt(i, j)!), BOSS3, P3.fear.r0, P3.fear.r1);
     [[1, 0], [0, 1], [6, 0], [7, 6], [1, 7]].forEach(([i, j]) => expect(hit(i, j)).toBe(true));
-    [[1, 1], [6, 1], [1, 6], [6, 6]].forEach(([i, j]) => expect(hit(i, j)).toBe(false));
-    expect(hitRing({ x: -12.6, y: 4.2 }, BOSS3, P3.fear.r0, P3.fear.r1)).toBe(false);
+    [[1, 1], [6, 1], [1, 6], [6, 6]].forEach(([i, j]) => {
+      const c = cellAt(i, j)!;
+      expect(hit(i, j)).toBe(true);
+      // 靠王那一角（離格子內角 0.7 m）
+      const inner = { x: c.cx - Math.sign(c.cx) * 1.3, y: c.cy - Math.sign(c.cy) * 1.3 };
+      expect(hitRing(inner, BOSS3, P3.fear.r0, P3.fear.r1)).toBe(false);
+    });
+    expect(hitRing({ x: -12.6, y: 2.5 }, BOSS3, P3.fear.r0, P3.fear.r1)).toBe(false);
   });
 
   it('指定環形：示範模式外場座位全部零失誤（Bot 也不被打中）', () => {

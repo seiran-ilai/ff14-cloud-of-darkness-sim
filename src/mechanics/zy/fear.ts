@@ -14,7 +14,7 @@ export const ZY_FEAR: FearOpts = {
   inner: (e: Entity, kind: FearKind) => (e.seat || e.seatHome ? undefined : zyFearCell(kind, e.al, e.role)),
   outer: (e: Entity, side: -1 | 1, kind: FearKind) => (kind === 'cross' ? zyFearCrossSpot(side, zyOutRole(e)) : zyFearRingSpot(side, zyOutRole(e))),
   tip: (kind: FearKind) => (kind === 'ring'
-    ? '王身邊環形暗雲 → 甜甜圈：內場站在凸出格的人退到十字路口格（靠王那一半）；外場站平臺最靠內場的邊緣（北到南 MT/D1/D3/D2/H2/D4）'
+    ? '王身邊環形暗雲 → 甜甜圈：內場站在凸出格的人退到十字路口格靠王那一角；外場站平臺最靠內場的邊緣（北到南 MT/D1/D3/D2/H2/D4）'
     : '王身邊方形暗雲 → 十字：內場 B 隊 H1/H2/D1/D2 去橫向凸出格、四角坦克進十字路口格；外場沿環狀地板到斜角（MT/D1/D3 北、H2/D2/D4 南）'),
 };
 

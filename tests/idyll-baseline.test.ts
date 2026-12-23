@@ -5,6 +5,7 @@
 // p3-mech-fix 分支（換位前恐懼之雲環形／十字各一次、小王單手球半徑 17→13.5 m）後重產：P3 全段、p3tower、p3dive、隨機局的位置不同，成敗、Bot 失誤數、結束時間不變。
 // 同分支荊棘叢生內場拉線改成北半／南半各一對（使用者指示）後再重產：P3 全段、p3seed、隨機局的位置不同，成敗、Bot 失誤數、結束時間不變。
 // p3-donut 分支恐懼之雲環形內緣 17→14.8 m（使用者截圖紅圈）、外場環形站位改站 |x| 13 m 後重產：P3 全段的位置不同，成敗、Bot 失誤數、結束時間不變。
+// p3-donut-14 分支環形內緣 14.8→14 m（十字路口格只剩靠王那一角）、外場環形站位改成 |x| 13 m、南北 ±2.5 m 後重產：P3 全段的位置不同，成敗、Bot 失誤數、結束時間不變。
 // 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

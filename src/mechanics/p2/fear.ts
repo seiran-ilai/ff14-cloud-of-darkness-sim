@@ -6,7 +6,7 @@
  *     外場到平臺緊貼華容道的那一小塊。
  *   十字：南北、東西兩條很寬的直線（玩家回饋：會吃掉內場格子的一半）；外場要到環狀地板斜角迴避；
  *     內場站在格子的外半邊（Bot 先換到有安全站點的格子，再站到格子裡的安全點）。
- * 估計值：詠唱 5 秒、環形 14.8～29.5 m（內緣照使用者截圖的紅圈）、十字半寬 10 m（見 tuning.ts P3.fear）。
+ * 估計值：詠唱 5 秒、環形 14～29.5 m（內緣照使用者截圖的紅圈；十字路口格只有靠王那一角安全）、十字半寬 10 m（見 tuning.ts P3.fear）。
  */
 import { P3, HIT, TELE_SHOW } from '../../core/tuning';
 import { cellUnder, cellPath, center, homeE, zoneE, roleE, rel, cornerOfCell, type Cell } from '../../core/p2';
@@ -46,8 +46,8 @@ function assignSafe(G: GameState, k: number, safe: (c: Cell) => boolean): Map<En
 }
 
 /** 環形（月環）時外場的閃避點：平臺緊貼華容道的那一小塊（相對 f 往內約 9.7 m） */
-// 環形內緣 14.8 m（判定圈 0.5 m）：站 |x| 13.0 m（平臺內緣 12.6 m）、南北 ±3.6 m 內，第 6 人 |x| 13.8 m
-const ringSpot = (side: -1 | 1, i: number): Vec => rel(side, i % 6 < 5 ? -10.5 : -9.7, [-3.6, -1.8, 0, 1.8, 3.6, 0][i % 6]);
+// 環形內緣 14 m（判定圈 0.5 m，離王要小於 13.5 m）：6 人都站 |x| 13.0 m（平臺內緣 12.6 m）、南北 ±2.5 m 內（離王最遠 13.24 m）
+const ringSpot = (side: -1 | 1, i: number): Vec => rel(side, -10.5, [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5][i % 6]);
 
 /** 十字時外場的閃避點：環狀地板的斜角（北 3 人、南 3 人） */
 function crossSpot(e: Entity, side: -1 | 1): Vec {
@@ -89,7 +89,7 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
   });
   // Bot 反應後開始移動
   at(G, t0 + 0.8, () => {
-    // 格子裡要有安全的站點（十字＝格子外半邊、環形＝靠王那一半）
+    // 格子裡要有安全的站點（十字＝格子外半邊、環形＝靠王那一側；十字路口格只剩靠王那一角）
     const spot = (c: Cell): Vec | null => cellSafePoint(c, (p) => hitBy(kind, p, HIT + 0.2));
     const safeCell = (c: Cell): boolean => !!spot(c);
     for (let k = 0; k < 4; k++) {
@@ -111,7 +111,7 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
         if (p && isBot(G, e) && !e.dead) e.mt = p;
       }), undefined, guests);
       const mine = goals.get(G.player), mp = mine && spot(mine);
-      if (mp && G.cfg.hint && !G.auto) G.hints = [{ ...mp, r: 0.8, label: kind === 'cross' ? '格子外半邊' : '格子靠王那一半' }];
+      if (mp && G.cfg.hint && !G.auto) G.hints = [{ ...mp, r: 0.8, label: kind === 'cross' ? '格子外半邊' : mine.cross ? '十字路口格靠王那一角' : '格子靠王那一半' }];
     }
     // 外場：十字到環狀地板斜角；月環到平臺緊貼華容道的那一塊（安全區只有那裡）
     SIDES.forEach((side) => outers(G, side).forEach((e, i) => {

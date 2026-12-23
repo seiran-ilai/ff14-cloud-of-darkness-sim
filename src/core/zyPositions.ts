@@ -36,7 +36,7 @@ export function zyFearCrossSpot(side: Side, role: Role): Vec {
 }
 
 /**
- * 恐懼之雲環形（甜甜圈）：外場站平臺最靠內場的邊緣（離王小於環形內緣 14.8 m 減判定圈；平臺內緣 |x| 12.6 m），
+ * 恐懼之雲環形（甜甜圈）：外場站平臺最靠內場的邊緣（離王小於環形內緣 14 m 減判定圈；平臺內緣 |x| 12.6 m），
  * 由北到南 MT、D1、D3、D2、H2、D4（子言單檔版的相對順序）；南北位置避開內場種子的荊棘（ZY.fearRingYs）。
  */
 const ZY_RING_ORDER: Role[] = ['MT', 'D1', 'D3', 'D2', 'H2', 'D4'];
