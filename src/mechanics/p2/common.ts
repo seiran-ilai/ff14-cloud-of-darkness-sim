@@ -1,6 +1,6 @@
 // P3 華容道機制共用：分組、失誤、機制結束原地待命、讓內場 Bot 暫停刷新格子、外場沿環狀地板走
 import { zoneE, homeE, onPlatform, type Side } from '../../core/p2';
-import { P2, RUN, SPRINT_MUL } from '../../core/tuning';
+import { P2, P3, HIT, RUN, SPRINT_MUL } from '../../core/tuning';
 import type { Vec } from '../../core/constants';
 import { at, type Entity, type Fix, type GameState } from '../../game/state';
 import { hurtPlayer, botHit } from '../../game/results';
@@ -56,7 +56,10 @@ export function outerGo(G: GameState, e: Entity, p: Vec): void {
   e.buffs.sprint = Math.max(e.buffs.sprint ?? 0, G.t + 4);
   if (!G.p2?.thorns.some((th) => th.cell < 0)) { e.mt = p; return; }
   const mid = (q: Vec): Vec => ({ x: q.x, y: Math.max(-1.8, Math.min(1.8, q.y)) });
-  walkPts(G, e, [mid(e), mid(p), p], G.t);
+  // 目標貼近平臺內緣時（例如恐懼之雲環形站 |x| 13 m），中線上的轉角點可能碰到內場直條上偏平臺側的荊棘：轉角點往平臺外側挪到碰不到為止（出發、回程都一樣）
+  const nearThorn = (q: Vec): boolean => G.p2!.thorns.some((th) => Math.hypot(q.x - th.x, q.y - th.y) < P3.seed.thornR + HIT + 0.3);
+  const away = (q: Vec): Vec => { let m = mid(q); for (let k = 0; k < 8 && nearThorn(m); k++) m = { x: m.x + Math.sign(m.x) * 0.5, y: m.y }; return m; };
+  walkPts(G, e, [away(e), away(p), p], G.t);
 }
 
 /** 依序走過這些點（依距離估時間換目標）；中途有別的機制換了目標就停 */

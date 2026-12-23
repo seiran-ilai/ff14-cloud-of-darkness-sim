@@ -36,13 +36,13 @@ export function zyFearCrossSpot(side: Side, role: Role): Vec {
 }
 
 /**
- * 恐懼之雲環形（甜甜圈）：外場站平臺靠內場那一側（環形內緣 17 m＋判定圈以內；平臺內緣 |x| 12.6 m），
- * 由北到南 MT、D1、D3、D2、H2、D4（子言單檔版的相對順序），間距照平臺南北寬度平均排開。
+ * 恐懼之雲環形（甜甜圈）：外場站平臺最靠內場的邊緣（離王小於環形內緣 14.8 m 減判定圈；平臺內緣 |x| 12.6 m），
+ * 由北到南 MT、D1、D3、D2、H2、D4（子言單檔版的相對順序）；南北位置避開內場種子的荊棘（ZY.fearRingYs）。
  */
 const ZY_RING_ORDER: Role[] = ['MT', 'D1', 'D3', 'D2', 'H2', 'D4'];
 export function zyFearRingSpot(side: Side, role: Role): Vec {
   const k = Math.max(0, ZY_RING_ORDER.indexOf(role));
-  return { x: side * ZY.fearRingX, y: -ZY.fearRingY + (k * 2 * ZY.fearRingY) / (ZY_RING_ORDER.length - 1) };
+  return { x: side * ZY.fearRingX, y: ZY.fearRingYs[k] };
 }
 
 /** 凝聚式：外場沿東西直線排在 MT 後面 */

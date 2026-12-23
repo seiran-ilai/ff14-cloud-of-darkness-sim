@@ -6,7 +6,7 @@
  *     外場到平臺緊貼華容道的那一小塊。
  *   十字：南北、東西兩條很寬的直線（玩家回饋：會吃掉內場格子的一半）；外場要到環狀地板斜角迴避；
  *     內場站在格子的外半邊（Bot 先換到有安全站點的格子，再站到格子裡的安全點）。
- * 估計值：詠唱 5 秒、環形 17～29.5 m、十字半寬 10 m（見 tuning.ts P3.fear）。
+ * 估計值：詠唱 5 秒、環形 14.8～29.5 m（內緣照使用者截圖的紅圈）、十字半寬 10 m（見 tuning.ts P3.fear）。
  */
 import { P3, HIT, TELE_SHOW } from '../../core/tuning';
 import { cellUnder, cellPath, center, homeE, zoneE, roleE, rel, cornerOfCell, type Cell } from '../../core/p2';
@@ -46,7 +46,8 @@ function assignSafe(G: GameState, k: number, safe: (c: Cell) => boolean): Map<En
 }
 
 /** 環形（月環）時外場的閃避點：平臺緊貼華容道的那一小塊（相對 f 往內約 9.7 m） */
-const ringSpot = (side: -1 | 1, i: number): Vec => rel(side, i % 6 < 5 ? -9.8 : -8.4, [-3.6, -1.8, 0, 1.8, 3.6, 0][i % 6]);
+// 環形內緣 14.8 m（判定圈 0.5 m）：站 |x| 13.0 m（平臺內緣 12.6 m）、南北 ±3.6 m 內，第 6 人 |x| 13.8 m
+const ringSpot = (side: -1 | 1, i: number): Vec => rel(side, i % 6 < 5 ? -10.5 : -9.7, [-3.6, -1.8, 0, 1.8, 3.6, 0][i % 6]);
 
 /** 十字時外場的閃避點：環狀地板的斜角（北 3 人、南 3 人） */
 function crossSpot(e: Entity, side: -1 | 1): Vec {

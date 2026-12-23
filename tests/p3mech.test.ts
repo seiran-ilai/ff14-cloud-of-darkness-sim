@@ -1,9 +1,11 @@
 // P3 華容道機制修正（老闆實測回報）：荊棘叢生內場拉線分上下兩半（兩套打法）、換位前恐懼之雲環形／十字各一次、小王單手球只蓋直條一半
 import { describe, it, expect } from 'vitest';
 import { DT, makeSession, seatOf } from './helpers';
-import { sbPos } from '../src/core/p2';
-import { hitHalf } from '../src/core/hit';
-import { TRIPLE } from '../src/core/tuning';
+import { sbPos, cellAt, center } from '../src/core/p2';
+import { hitHalf, hitRing } from '../src/core/hit';
+import { TRIPLE, P3, HIT } from '../src/core/tuning';
+import { BOSS3 } from '../src/mechanics/p2/common';
+import { cellSafePoint } from '../src/game/p3plan';
 import { halfDir } from '../src/mechanics/p2/triple';
 import type { GameState } from '../src/game/state';
 
@@ -81,4 +83,20 @@ describe('小王單手球：只蓋到正前方直條的一半', () => {
       });
     }
   }
+});
+
+describe('恐懼之雲環形：內緣照使用者截圖的紅圈縮小', () => {
+  const ring = (p: { x: number; y: number }, hb = HIT): boolean => hitRing(p, BOSS3, P3.fear.r0, P3.fear.r1, hb);
+  it('內緣 14.8 m：凸出格整格會被打到，十字路口格中心安全', () => {
+    expect(P3.fear.r0).toBe(14.8);
+    // 凸出格（縱向、橫向各 4 格）：格子裡找不到任何安全站點（Bot 用的判定圈再加 0.2 m）
+    [[1, 0], [6, 0], [1, 7], [6, 7], [0, 1], [7, 1], [0, 6], [7, 6]].forEach(([i, j]) => {
+      expect(cellSafePoint(cellAt(i, j)!, (p) => ring(p, HIT + 0.2)), `凸出格 ${i},${j}`).toBeNull();
+    });
+    // 十字路口格：中心安全，Bot 也找得到安全站點
+    [[1, 1], [6, 1], [1, 6], [6, 6]].forEach(([i, j]) => {
+      expect(ring(center(cellAt(i, j)!)), `十字路口格 ${i},${j}`).toBe(false);
+      expect(cellSafePoint(cellAt(i, j)!, (p) => ring(p, HIT + 0.2))).not.toBeNull();
+    });
+  });
 });
