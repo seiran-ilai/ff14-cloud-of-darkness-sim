@@ -50,7 +50,7 @@ export const CATALOG: MechEntry[] = [
   { id: 'p3swap', phase: 'p3', name: '混沌迫近（換位）', field: 'p3', seg: (G, t0) => (G.strategy === 'zy' ? zyArt(G, swapS(G, t0) + 2) : swapS(G, t0)) + 2 },
   { id: 'p3dive', phase: 'p3', name: '潛地式波動砲', field: 'p3', seg: (G, t0) => { const tEnd = tripleS(G, t0 + 19, true); return Math.max(diveS(G, t0) + 3, tEnd + 1); } },
   { id: 'p3impale', phase: 'p3', name: '磔殺（坦克死刑）', field: 'p3', seg: (G, t0) => impale(G, t0) + 1.5 },
-  { id: 'p3interrupt', phase: 'p3', name: '小王暗之氾濫（打斷）', field: 'p3', seg: (G, t0) => sbDeluge(G, t0) + 1 },
+  { id: 'p3interrupt', phase: 'p3', name: '暗之氾濫（小王）', field: 'p3', seg: (G, t0) => sbDeluge(G, t0) + 1 },
 ];
 
 export const catalogById = (id: string): MechEntry | undefined => CATALOG.find((m) => m.id === id);

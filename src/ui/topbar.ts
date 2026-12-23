@@ -35,7 +35,7 @@ function renderWeak(session: Session): void {
        <ul class="weaklist">${w.map((m) => `<li><span class="wn" title="${m.mech}">${m.mech}</span><b>${m.all - m.ok}</b>
          <span class="wr"><i style="width:${Math.round(m.rate * 100)}%"></i><em>${Math.round(m.rate * 100)}%</em></span></li>`).join('')}</ul>
        <div class="row">${keys.length ? '<button class="btn sm" id="wGo">只練最常錯的</button>' : ''}<button class="btn ghost sm" id="wClr">清除紀錄</button></div>`
-    : '<p class="muted">還沒有失誤紀錄。自己練（不是教學示範）結束後會統計每個機制的成功率。</p>'}`;
+    : '<p class="muted">還沒有失誤紀錄。自己練（不是看示範）結束後會統計每個機制的成功率。</p>'}`;
   const go = document.getElementById('wGo');
   if (go) go.onclick = () => pickDrill(session, keyFor(session.cfg.strategy, WEAK_PREFIX + keys.join(',')));
   const clr = document.getElementById('wClr');
@@ -76,7 +76,7 @@ export function renderTop(session: Session): void {
   // 階段列：依練習方式換內容（P2 和 P4 機制相同，合併成一顆）
   const PH: [Phase, string, string][] = [['p1', 'P1 開場', '從 P1 開場'], ['p2', 'P2／P4 魔法陣', '從 P2 第一次魔法陣'], ['p3', 'P3 華容道', '從 P3 華容道']];
   if (mode === 'rand') {
-    $('drillsTl').innerHTML = row('階段', `<span class="muted rowhint">隨機練習：在右側勾選要出的機制、重複與時間（目前 ${cfg.rand.mins} 分鐘・${cfg.rand.repeat ? '可重複' : '不重複'}）</span>`);
+    $('drillsTl').innerHTML = row('階段', `<span class="muted rowhint">隨機練習：在左邊的說明卡勾選要出的機制、重複與時間（目前 ${cfg.rand.mins} 分鐘・${cfg.rand.repeat ? '可重複' : '不重複'}）</span>`);
   } else {
     $('drillsTl').innerHTML = row('階段', PH.map(([p, one, cont]) => {
       const pressed = !!run && run.mode === (mode === 'cont' ? 'cont' : 'one') && (run.start === p || (p === 'p2' && run.start === 'p4' && mode === 'one'));

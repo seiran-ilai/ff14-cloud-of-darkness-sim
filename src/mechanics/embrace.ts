@@ -56,7 +56,7 @@ export function embraceCast(G: GameState, t0: number, durs: number[], opt: Embra
   durs.forEach((dur, wi) => {
     const members = groups[wi], E = apply + dur, tag = `陰冷擁抱 ${dur}s`;
     const mine = members.includes(G.player);
-    seqAdd(G, E, `攥魂之手（${dur}s・${EMBRACE_NAME[type]}）${mine ? '← 你' : ''}`, true);
+    seqAdd(G, E, `攥魂之手（${dur} 秒・${EMBRACE_NAME[type]}）${mine ? '← 你' : ''}`, true);
     const P = G.player;
     const fix = (): Fix => ({ ...P.spot, r: 1.4, face: embraceFace(type, P.spot), label: type === 'scoop' ? '外周・面向外' : '外周・面向場內' });
 

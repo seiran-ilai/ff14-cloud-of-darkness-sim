@@ -79,7 +79,7 @@ export const HOLY = {
 
 export const BLADE = {
   cast: 4.5,
-  /** 單手安全區：王前方、沒舉手那側的圓（估計） */
+  /** 單手安全區：王前方、沒舉刀那側的圓（估計） */
   pocketX: 11,
   pocketY: -10.5,
   pocketR: 6.5,

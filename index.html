@@ -15,14 +15,14 @@
       <h1 title="FF14 滅・暗黑之雲激鬥戰：P1 開場・P2 第一次魔法陣・P3 華容道・P4 第二次魔法陣">暗黑之雲 <em>機制模擬器</em><span class="beta" id="ver">正式版</span></h1>
     </div>
     <div class="ctrls">
-      <div class="grp stratgrp" title="切換打法（練習項目、說明、Bot 站位都會跟著換）"><span class="lbl">打法</span><span id="stratSeg" class="grp"></span></div>
+      <div class="grp stratgrp" title="切換打法（練習項目、說明、其他角色的站位都會跟著換）"><span class="lbl">打法</span><span id="stratSeg" class="grp"></span></div>
       <div class="grp"><span class="lbl">隊伍</span><span id="alSeg" class="grp"></span></div>
       <div class="grp"><span class="lbl">職能</span><span id="roleSeg" class="grp"></span></div>
       <span class="seatinfo" id="seatInfo"></span>
       <a class="btn sm guidebtn" href="./guide.html">機制教學</a>
       <button class="btn ghost sm" id="openGloss" title="查招式、狀態、技能、站位用語（快捷鍵 /）">圖鑑</button>
       <button class="btn ghost sm pconly" id="toggleSides" title="收起／顯示兩側的說明欄，讓遊戲畫面變大">收起側欄</button>
-      <button class="btn ghost sm pconly" id="openHelp">? 操作</button>
+      <button class="btn ghost sm pconly" id="openHelp">操作說明</button>
       <button class="btn ghost sm" id="openSet">設定與按鍵</button>
     </div>
   </header>
@@ -55,7 +55,7 @@
         <div class="hud toast" id="toast"></div>
         <div class="hud bar" id="bar"></div>
         <div class="overlay" id="ov"></div>
-        <div class="hud replay" id="rp" hidden><div class="rphead"><b id="rpTitle"></b><span id="rpTime"></span></div><div class="rpbar"><i id="rpFill"></i></div><div class="row"><button class="btn sm" id="rpAgain">重播</button><button class="btn ghost sm" id="rpClose">回到結算</button></div></div>
+        <div class="hud replay" id="rp" hidden><div class="rphead"><b id="rpTitle"></b><span id="rpTime"></span></div><div class="rpbar"><i id="rpFill"></i></div><div class="row"><button class="btn sm" id="rpAgain">再看一次</button><button class="btn ghost sm" id="rpClose">回到結算</button></div></div>
       </div>
     </div>
     <aside class="side sr">
@@ -73,17 +73,17 @@
 
 <div class="modal" id="help" hidden>
   <div class="mcard" style="max-width:520px">
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>操作</h2><button class="btn sm" id="closeHelp">知道了</button></div>
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>操作說明</h2><button class="btn sm" id="closeHelp">完成</button></div>
     <div class="keys">
       <kbd>W A S D</kbd><span>移動（以畫面為準，北在上）</span>
       <kbd>滑鼠左鍵點地面</kbd><span>往那個點走過去（按 WASD 取消）</span>
       <kbd>滑鼠右鍵按住</kbd><span>角色面向游標方向</span>
-      <kbd>Enter／空白鍵</kbd><span>開始（用上次的錯誤即停／不停）</span>
+      <kbd>Enter／空白鍵</kbd><span>開始（用上次的失誤即停／不停）</span>
       <kbd id="kbList">1 2 3 4 5</kbd><span>技能列（可在設定改按鍵與內容）</span>
       <kbd>F</kbd><span>快轉 2 倍（空檔時用）</span>
       <kbd>R</kbd><span>重來</span>
       <kbd>Esc</kbd><span>暫停</span>
-      <kbd>T</kbd><span>教學示範（角色自動照正解跑）</span>
+      <kbd>T</kbd><span>看示範（角色自動照正解跑）</span>
       <kbd>/</kbd><span>圖鑑：查招式、狀態、技能（說明文字裡標示的名詞也可以點）</span>
     </div>
   </div>
@@ -95,18 +95,18 @@
     <div class="set"><span class="lbl">打法（華容道與火光站位；練習紀錄分開）</span><span class="grp" id="setStrat"></span></div>
     <div class="set"><span class="lbl">鏡頭</span><span class="grp" id="setCam"></span></div>
     <div class="set"><span class="lbl">跟隨鏡頭的距離（遠＝看得到場外的邪眼、破片雲）</span><span class="grp" id="setZoom"></span></div>
-    <div class="set"><span class="lbl">大遊戲畫面（說明欄移到下面）</span><span class="grp" id="setBig"></span></div>
+    <div class="set"><span class="lbl">遊戲畫面放大（側欄移到下方）</span><span class="grp" id="setBig"></span></div>
     <div class="set"><span class="lbl">音效</span><span class="grp" id="setSound"></span></div>
     <div class="set"><span class="lbl">移動時自動面向移動方向</span><span class="grp" id="setAuto"></span></div>
     <div class="set"><span class="lbl">遊戲速度</span><span class="grp" id="setSpeed"></span></div>
-    <div class="set"><span class="lbl">顯示建議位置</span><span class="grp" id="setHint"></span></div>
+    <div class="set"><span class="lbl">顯示建議站位（綠圈）</span><span class="grp" id="setHint"></span></div>
     <div class="set"><span class="lbl">顯示文字提示（含王手勢文字）</span><span class="grp" id="setText"></span></div>
-    <div class="set"><span class="lbl">齊射式顯示地面預兆</span><span class="grp" id="setTele"></span></div>
-    <div class="set"><span class="lbl">單練陰冷擁抱的減益長度</span><span class="grp" id="setDur"></span></div>
-    <div class="set"><span class="lbl">每回合重置冷卻</span><span class="grp" id="setCd"></span></div>
+    <div class="set"><span class="lbl">齊射式波動砲：顯示地面預兆</span><span class="grp" id="setTele"></span></div>
+    <div class="set"><span class="lbl">單練陰冷擁抱：暗之擁抱的秒數</span><span class="grp" id="setDur"></span></div>
+    <div class="set"><span class="lbl">每局開始時重置技能冷卻</span><span class="grp" id="setCd"></span></div>
     <div style="display:flex;flex-direction:column;gap:8px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="lbl">技能列（點按鍵欄再按鍵盤即可改鍵）</span><span class="row"><button class="btn ghost sm" id="addAct">新增技能</button><button class="btn ghost sm" id="resetAct">還原預設</button></span></div>
-      <div class="acth"><span>名稱</span><span>類型</span><span>按鍵／方向</span><span>距離 (m)</span><span>持續 (秒)</span><span>冷卻 (秒)</span><span></span></div>
+      <div class="acth"><span>名稱</span><span>類型</span><span>按鍵／方向</span><span>距離（m）</span><span>持續（秒）</span><span>冷卻（秒）</span><span></span></div>
       <div class="acts" id="acts"></div>
     </div>
   </div>

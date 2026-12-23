@@ -44,7 +44,7 @@ export function curse(G: GameState, t0: number, durs: readonly number[]): number
   durs.forEach((d) => {
     const E = apply + d;
     last = Math.max(last, E);
-    seqAdd(G, E, `詛咒式波動砲（${d}s）`, true);
+    seqAdd(G, E, `詛咒式波動砲（${d} 秒）`, true);
     // Bot：結束前 1 秒開始選面向，到結束前一直重新確認（其他人還在移動）
     [1, 0.6, 0.35, 0.15].forEach((dt) => at(G, E - dt, () => G.ents.forEach((e) => { if (e.curse === E && isBot(G, e) && !e.dead) e.faceLock = safeFace(G, e); })));
     at(G, E - 3, () => {

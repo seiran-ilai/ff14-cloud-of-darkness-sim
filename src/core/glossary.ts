@@ -37,7 +37,7 @@ export interface Gloss {
 
 /** 王招式／小王招式：徽章字、分類、一句話說明、出現階段 */
 const ACTION_META: Record<string, { cat: 'boss' | 'add'; badge: string; short: string; phases: PhaseTag[]; mech?: string; alias?: string[]; keys?: string[] }> = {
-  暗之刃: { cat: 'boss', badge: '刃', short: '王揮刀：單手到沒握刀那側的前方，雙手往南退。', phases: ['P1', 'P2', 'P4'] },
+  暗之刃: { cat: 'boss', badge: '刃', short: '王揮刀：單手到沒舉刀那側的前方，雙手往南退。', phases: ['P1', 'P2', 'P4'] },
   暗之大氾濫: { cat: 'boss', badge: '大', short: '全場大傷害＋出血，接著換場地（P4 最後是強制團滅）。', phases: ['P1', 'P3', 'P4'] },
   暗之氾濫: { cat: 'boss', badge: '氾', short: '全場 AOE，魔法陣結束、場地恢復成大圓形。', phases: ['P2', 'P3', 'P4'] },
   陰冷擁抱: { cat: 'boss', badge: '擁', short: '上「暗之擁抱」；看王的手勢決定手從前面或背後打。', phases: ['P2', 'P4'], keys: ['手勢', '撒鹽', '義大利'] },

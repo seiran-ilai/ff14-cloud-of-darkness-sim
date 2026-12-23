@@ -38,7 +38,7 @@ function renderReady(session: Session): void {
   if (isMobile()) {
     ov.innerHTML = `<div class="ocard"><h2>${D.name}</h2>
       <p class="muted">${D.sub}${G.startAt > 0 ? `・從 <b>${fmtT(G.startAt)}</b> 開始` : ''}</p>
-      <div class="starts"><button class="startbtn" data-demo><b>教學示範</b><span>角色自動照攻略正解跑一次，下方會顯示機制提示</span></button></div>
+      <div class="starts"><button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次，下方會顯示機制提示</span></button></div>
       ${stratRowHtml(cfg.strategy)}
       <p class="muted">手機版只能看示範；用電腦開可以自己練。</p></div>`;
     bindStratRow(ov, session);
@@ -46,14 +46,14 @@ function renderReady(session: Session): void {
     return;
   }
   ov.innerHTML = `<div class="ocard"><h2>${D.name}</h2>
-    <p class="muted">${D.sub}${G.startAt > 0 ? `・從 <b>${fmtT(G.startAt)}</b> 開始（前面由 Bot 代打）` : ''}</p>
+    <p class="muted">${D.sub}${G.startAt > 0 ? `・從 <b>${fmtT(G.startAt)}</b> 開始（前面的部分自動照攻略跑）` : ''}</p>
     <div class="starts">
-      <button class="startbtn" data-mode="stop"><b>錯誤即停</b><span>${MODE_NOTE.stop}</span></button>
-      <button class="startbtn" data-mode="continue"><b>錯誤不停</b><span>${MODE_NOTE.continue}</span></button>
-      <button class="startbtn" data-demo><b>教學示範</b><span>角色自動照攻略正解跑一次（T）</span></button>
+      <button class="startbtn" data-mode="stop"><b>失誤即停</b><span>${MODE_NOTE.stop}</span></button>
+      <button class="startbtn" data-mode="continue"><b>失誤不停</b><span>${MODE_NOTE.continue}</span></button>
+      <button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次（T）</span></button>
     </div>
     ${stratRowHtml(cfg.strategy)}
-    <p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '錯誤即停' : '錯誤不停'}）開始</p></div>`;
+    <p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p></div>`;
   bindStratRow(ov, session);
   ov.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
     b.onclick = () => { cfg.failMode = b.dataset.mode as Config['failMode']; saveConfig(cfg); session.start(); };
@@ -73,9 +73,9 @@ function renderStop(session: Session, c: Check): void {
     ${c.fix ? `<p><b style="color:var(--ok)">正確處理：</b>${c.fix.label}（回放裡用綠圈標出）</p>` : ''}
     <div class="howto"><b>攻略</b>${howTo(session, c)}</div>
     <div class="row">
-      <button class="btn" id="oFrom">從此機制開始（${fmtT(from)}）</button>
+      <button class="btn" id="oFrom">從這裡開始練（${fmtT(from)}）</button>
       <button class="btn ghost" id="oRe">重新開始</button>
-      <button class="btn ghost" id="oRp">回放這段</button>
+      <button class="btn ghost" id="oRp">回放</button>
       <button class="btn ghost" id="oDemo">看這段示範</button>
     </div></div>`;
   $('oFrom').onclick = () => { session.startAt = from; session.newGame(false, G.rng.seed); };
@@ -110,12 +110,12 @@ export function renderOverlay(session: Session): void {
     ov.hidden = false;
     ov.style.background = '';
     const checks = G.checks.slice().sort((a, b) => a.t - b.t);
-    const cks = checks.map((c, i) => `<li class="${c.warn ? 'warn' : c.ok ? '' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.text}<span class="rp">▶ 回放</span></button></li>`).join('');
+    const cks = checks.map((c, i) => `<li class="${c.warn ? 'warn' : c.ok ? '' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.text}<span class="rp">回放</span></button></li>`).join('');
     const title = (G.auto ? '示範結束：' : '') + (ok ? (G.tl ? '完美通過' : '處理成功') : G.tl ? `失誤 ${G.fails.length} 次` : '失敗');
     ov.innerHTML = `<div class="ocard ${ok ? 'ok' : 'ng'}"><h2>${title}</h2>
       <p class="endseed">${G.startAt > 0 ? `從 ${fmtT(G.startAt)} 開始・` : ''}點任一判定可慢動作回放並標出正確位置</p>
       <ul class="checks">${cks || '<li>沒有紀錄</li>'}</ul>
-      <div class="row">${isMobile() ? '<button class="btn" id="oRe">換一局再看</button>' : '<button class="btn" id="oRe">再來一次（R）</button>'}<button class="btn ghost" id="oDemo">${isMobile() ? '同一局再看一次' : '教學示範'}</button></div></div>`;
+      <div class="row">${isMobile() ? '<button class="btn" id="oRe">換一局再看</button>' : '<button class="btn" id="oRe">重來（R）</button>'}<button class="btn ghost" id="oDemo">${isMobile() ? '同一局再看一次' : '看示範'}</button></div></div>`;
     $('oRe').onclick = () => session.newGame(isMobile());
     $('oDemo').onclick = () => session.newGame(true, G.rng.seed);
     ov.querySelectorAll<HTMLButtonElement>('[data-ck]').forEach((b) => {

@@ -158,7 +158,7 @@ function sectionHtml(k: string): string {
 function renderPage(): void {
   $('gnav').innerHTML = GROUPS.map(([g, ks]) => `<div class="ggroup"><p>${g}</p>${ks.map((k) => `<a class="gitem" href="#k-${k}" data-k="${k}">${D_(k).name}</a>`).join('')}</div>`).join('');
   $('gsel').innerHTML = GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${D_(k).name}</option>`).join('')}</optgroup>`).join('');
-  $('foot').innerHTML = footerHtml(STRAT, '動態圖是模擬器的教學示範（照攻略站位的 Bot 自動跑），捲到哪一段就播放哪一段；黃色「你」是上方選的座位。');
+  $('foot').innerHTML = footerHtml(STRAT, '動態圖是模擬器的示範（每個角色自動照攻略站位跑），捲到哪一段就播放哪一段；黃色「你」是上方選的座位。');
   // 打法：切換時記住（和模擬器共用）並重新載入
   seg($('stratSeg'), STRATEGIES, STRAT, (v) => {
     const c = loadConfig();

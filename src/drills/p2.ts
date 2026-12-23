@@ -142,7 +142,7 @@ const GRID_SECS = 70;
 export const p2: Record<string, Drill> = {
   p2open: {
     group: 'p2',
-    name: 'P3 華容道 開場',
+    name: '華容道開場',
     sub: '深暗領域 → 戰技＋塔',
     brief: P3_BRIEF,
     card: {

@@ -1,7 +1,7 @@
 /*
  * 暗之刃（＋超賦後的 bladeRelease）
  * 時間點（相對 t0）：0 開始詠唱、王舉刀；+cast 判定。bladeRelease 在判定後接無讀條的超勁風／極死。
- * 判定規則：L／R 單手 → 安全區在沒舉手那側的王前方圓（判定圈要整個在 pocketR 內）；
+ * 判定規則：L／R 單手 → 安全區在沒舉刀那側的王前方圓（判定圈要整個在 pocketR 內）；
  *   B 雙手 → 判定圈碰到大橢圓（BLADE.bothCY/RX/RY，幾乎蓋滿魔法陣）即中。被打中為非致命失誤（DoT）。
  *   正常戰鬥 3 次暗之刃不重複；超賦後一定是單手（由時間軸組裝時保證）。
  * 估計值：詠唱 4.5 秒、安全區 (±11, −10.5) 半徑 6.5 m、雙手半徑 17 m（見 tuning.ts BLADE）。
@@ -34,14 +34,14 @@ export function blade(G: GameState, t0: number, mode: BladeMode, tagExtra = '', 
       : ((e.x / (BLADE.bothRX + HIT)) ** 2 + ((e.y - BLADE.bothCY) / (BLADE.bothRY + HIT)) ** 2 <= 1));
     const bothLabel = round ? '到地面中央正方形的北角（直角）' : '退到南側（或東西角尖）';
     const safe = (e: Entity): boolean => (mode === 'B' ? !inBoth(e) : insideCircle(e, pocket.c, pocket.r));
-    const fix: Fix = mode === 'B' ? (round ? { x: 0, y: -FLOOR_SQ + 0.8, r: 1.6, label: bothLabel } : { x: 0, y: BLADE.bothCY + BLADE.bothRY + 2.5, r: 1.8, label: bothLabel }) : { ...pocket.c, r: pocket.r - 1, label: `沒舉手那側（${side > 0 ? '東' : '西'}）` };
+    const fix: Fix = mode === 'B' ? (round ? { x: 0, y: -FLOOR_SQ + 0.8, r: 1.6, label: bothLabel } : { x: 0, y: BLADE.bothCY + BLADE.bothRY + 2.5, r: 1.8, label: bothLabel }) : { ...pocket.c, r: pocket.r - 1, label: `沒舉刀那側（${side > 0 ? '東' : '西'}）` };
     return { round, pocket, bothLabel, safe, fix };
   };
   let S = shape(false);
   at(G, t0, () => {
     S = shape(!!G.round);
     const { round, pocket, bothLabel, fix } = S;
-    setCast(G, '暗之刃', BLADE.cast, round ? '看王舉刀：單手→到沒握刀那隻手那側（場地北緣）；雙手→退到地面中央正方形的北角（直角），不用退太後面' : '看王舉刀：單手→到沒舉手那側的王前方；雙手→幾乎打滿全場，退到南側（或東西角尖）');
+    setCast(G, '暗之刃', BLADE.cast, round ? '看王舉刀：單手→到沒舉刀那側（場地北緣）；雙手→退到地面中央正方形的北角（直角），不用退太後面' : '看王舉刀：單手→到沒舉刀那側的王前方；雙手→幾乎打滿全場，退到南側（或東西角尖）');
     G.extra.arms = { mode, until: t0 + BLADE.cast + 0.1 };
     const spots = new Map(npcs(G).map((e) => {
       if (mode === 'B' && round) return [e, { x: G.rng.rnd(-3, 3), y: -FLOOR_SQ + G.rng.rnd(0.3, 1.6) }];
@@ -53,7 +53,7 @@ export function blade(G: GameState, t0: number, mode: BladeMode, tagExtra = '', 
     }));
     // 齊射途中開始詠唱（攻略：約第 3 發）：躲完第 4 發才過去
     spots.forEach((p, e) => { e.buffs.sprint = G.t + 5; goAfterVolley(G, e, p); });
-    atOrNow(G, afterVolley(G), () => { G.hints = [{ ...fix, label: mode === 'B' ? bothLabel : '沒舉手那側' }]; });
+    atOrNow(G, afterVolley(G), () => { G.hints = [{ ...fix, label: mode === 'B' ? bothLabel : '沒舉刀那側' }]; });
   });
   at(G, t0 + BLADE.cast, () => {
     G.hints = [];
@@ -63,8 +63,8 @@ export function blade(G: GameState, t0: number, mode: BladeMode, tagExtra = '', 
       : { k: 'bladeS', side, pocket: round ? { ...pocket.c, r: pocket.r } : undefined, until: G.t + 0.6 });
     G.ents.forEach((e) => { if (!e.isPlayer && !e.dead && !safe(e)) botHit(G, e, tag, '被暗之刃打中'); });
     if (P.dead) return;
-    if (safe(P)) good(G, tag, mode === 'B' ? '躲開雙手暗之刃' : '站在沒舉手那側的安全區', fix);
-    else hurtPlayer(G, tag, mode === 'B' ? (round ? '沒退到地面中央正方形的北角，被雙手暗之刃打中' : '站在王身邊，被雙手暗之刃打中') : '不在沒舉手那側的安全區', false, fix);
+    if (safe(P)) good(G, tag, mode === 'B' ? '躲開雙手暗之刃' : '站在沒舉刀那側的安全區', fix);
+    else hurtPlayer(G, tag, mode === 'B' ? (round ? '沒退到地面中央正方形的北角，被雙手暗之刃打中' : '站在王身邊，被雙手暗之刃打中') : '不在沒舉刀那側的安全區', false, fix);
   });
   return t0 + BLADE.cast;
 }

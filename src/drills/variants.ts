@@ -20,8 +20,8 @@ export const VARIANTS: Record<string, VariantGroup[]> = {
   blade: [
     {
       key: 'blade', label: '第一次暗之刃', opts: [
-        { value: 'L', label: '左手舉刀', tell: '王的<b>左手</b>舉刀', how: '到沒握刀的那側：<b>東邊</b>的王前方安全區。' },
-        { value: 'R', label: '右手舉刀', tell: '王的<b>右手</b>舉刀', how: '到沒握刀的那側：<b>西邊</b>的王前方安全區。' },
+        { value: 'L', label: '左手舉刀', tell: '王的<b>左手</b>舉刀', how: '到沒舉刀那側：<b>東邊</b>的王前方安全區。' },
+        { value: 'R', label: '右手舉刀', tell: '王的<b>右手</b>舉刀', how: '到沒舉刀那側：<b>西邊</b>的王前方安全區。' },
         { value: 'B', label: '雙手', tell: '王<b>雙手</b>構刀於身前', how: '離開王身邊（王周圍的大圓形）。' },
       ],
     },

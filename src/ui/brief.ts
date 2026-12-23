@@ -27,7 +27,7 @@ export function renderBrief(session: Session): void {
     h += `<div class="mihead"><span>機制說明</span>${open ? '' : '<span class="muted">點名稱看效果／預兆／應對</span>'}</div>`
       + `<div class="milist${open ? '' : ' scroll'}">${info.map((n) => mechInfoHtml(n, open)).join('')}</div>`;
   }
-  if (G && G.auto) h += `<div class="row"><span class="muted">教學示範中…</span><button class="btn ghost sm" id="bRe">${isMobile() ? '停止示範' : '自己練（R）'}</button></div>`;
+  if (G && G.auto) h += `<div class="row"><span class="muted">示範中…</span><button class="btn ghost sm" id="bRe">${isMobile() ? '停止示範' : '改成自己練（R）'}</button></div>`;
   $('brief').innerHTML = h;
   // 時間軸：獨立一張卡片，固定高度、內部捲動（打到哪會自動捲過去）
   const sc = $('seqCard');
@@ -35,7 +35,7 @@ export function renderBrief(session: Session): void {
   if (D.tl && G) {
     const canStart = !baseKey(session.cfg.drill).startsWith('weak:');
     let t = `<h2>時間軸</h2>`;
-    if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面由 Bot 照攻略代打）。'}${session.startAt > 0 ? `目前從 <b>${fmtT(session.startAt)}</b> 開始　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
+    if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面的部分自動照攻略跑）。'}${session.startAt > 0 ? `目前從 <b>${fmtT(session.startAt)}</b> 開始　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
     t += `<ul class="seq" id="seq">${G.seq.map((s, i) => {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');
       // 每列前面加分類色徽章（王招式金、小王招式紫、狀態用遊戲圖示）
