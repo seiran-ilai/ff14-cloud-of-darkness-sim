@@ -2,7 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import { DT, makeSession, seatOf } from './helpers';
 import { sbPos, cellAt, center } from '../src/core/p2';
-import { hitHalf, hitRing } from '../src/core/hit';
+import { hitHalf, hitRing, hitLine } from '../src/core/hit';
 import { TRIPLE, P3, HIT } from '../src/core/tuning';
 import { BOSS3 } from '../src/mechanics/p2/common';
 import { cellSafePoint } from '../src/game/p3plan';
@@ -103,4 +103,28 @@ describe('恐懼之雲環形：內緣照使用者截圖的紅圈縮小', () => {
       expect(Math.abs(p!.y)).toBeLessThan(Math.abs(c.cy));
     });
   });
+});
+
+describe('恐懼之雲：回放的正確站位（fix）本身不會被打到', () => {
+  const hitBy = (kind: 'ring' | 'cross', p: { x: number; y: number }): boolean => (kind === 'ring'
+    ? hitRing(p, BOSS3, P3.fear.r0, P3.fear.r1)
+    : hitLine(p, BOSS3, 0, P3.fear.crossHW) || hitLine(p, BOSS3, Math.PI / 2, P3.fear.crossHW));
+  for (const pre of ['', 'zy:']) {
+    for (const kind of ['ring', 'cross'] as const) {
+      it(`${pre}p3fear ${kind}：24 個座位`, () => {
+        const bad: string[] = [];
+        for (let i = 0; i < 24; i++) {
+          const { al, role } = seatOf(i);
+          const s = makeSession(`${pre}p3fear`, al, role);
+          s.pick = { fear: kind };
+          const G = s.newGame(true, 7000 + i * 13);
+          for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) s.step(DT);
+          const f = G.checks.find((c) => c.tag === '恐懼之雲')?.fix;
+          if (!f) bad.push(`${al}-${role}: 沒有 fix`);
+          else if (hitBy(kind, f)) bad.push(`${al}-${role}: fix (${f.x.toFixed(2)}, ${f.y.toFixed(2)}) 會被打到`);
+        }
+        expect(bad).toEqual([]);
+      });
+    }
+  }
 });

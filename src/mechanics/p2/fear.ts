@@ -9,7 +9,7 @@
  * 估計值：詠唱 5 秒、環形 14～29.5 m（內緣照使用者截圖的紅圈；十字路口格只有靠王那一角安全）、十字半寬 10 m（見 tuning.ts P3.fear）。
  */
 import { P3, HIT, TELE_SHOW } from '../../core/tuning';
-import { cellUnder, cellPath, center, homeE, zoneE, roleE, rel, cornerOfCell, type Cell } from '../../core/p2';
+import { cellUnder, cellPath, homeE, zoneE, roleE, rel, cornerOfCell, type Cell } from '../../core/p2';
 import type { Vec } from '../../core/constants';
 import { hitRing, hitLine } from '../../core/hit';
 import { at, setCast, alertMsg, say, seqAdd, variant, type Entity, type Fix, type GameState } from '../../game/state';
@@ -73,11 +73,27 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
   const kind: FearKind = forced ?? variant<FearKind>(G, 'fear', G.rng.chance(0.5) ? 'ring' : 'cross');
   const tR = t0 + P3.fear.cast;
   seqAdd(G, t0, `恐懼之雲（${NAME[kind]}）`);
+  // 格子裡的安全站點（十字＝格子外半邊、環形＝靠王那一側；十字路口格只剩靠王那一角）
+  const safeIn = (c: Cell): Vec | null => cellSafePoint(c, (p) => hitBy(kind, p, HIT + 0.2));
+  // イディル改外場環形：Bot 實際分到的站位（t0 + 0.8 排好，回放的正確位置也用它）
+  const ringSlot = new Map<Entity, Vec>();
+  /** 回放／提示的正確站位：點本身一定不會被打到 */
   const fixFor = (e: Entity): Fix => {
-    if (zoneE(e) === 'in') { const c = opts.inner?.(e, kind); return { ...(c ? center(c) : homeE(e)), r: 1.2, label: kind === 'ring' ? '站到靠王的格子（各條中段）' : '離開中央十字線上的格子' }; }
-    const o = opts.outer?.(e, zoneE(e) as -1 | 1, kind);
-    if (o) return { ...o, r: 1.5, label: kind === 'ring' ? '到平臺緊貼華容道的那一塊' : '到環狀地板斜角' };
-    return kind === 'ring' ? { ...rel(zoneE(e) as -1 | 1, -9.8, 0), r: 2, label: '到平臺緊貼華容道的那一塊' } : { ...crossSpot(e, zoneE(e) as -1 | 1), r: 1.5, label: '到環狀地板斜角' };
+    if (zoneE(e) === 'in') {
+      // 指定格（子言）或座位格；格子裡沒有安全點（例如環形時的凸出格）就改用同一角最近、有安全點的格子
+      const c0 = opts.inner?.(e, kind) ?? cellUnder(homeE(e));
+      let p = c0 && safeIn(c0);
+      if (!p && c0) {
+        const alt = zoneCells(G, cornerOfCell(c0)).map((c) => safeIn(c)).filter((q): q is Vec => !!q)
+          .sort((a, b) => Math.hypot(a.x - c0.cx, a.y - c0.cy) - Math.hypot(b.x - c0.cx, b.y - c0.cy));
+        p = alt[0] ?? null;
+      }
+      return { ...(p ?? homeE(e)), r: 0.8, label: kind === 'ring' ? (c0?.cross ? '十字路口格靠王那一角' : '站到靠王的格子（各條中段）') : '離開中央十字線上的格子（站格子外半邊）' };
+    }
+    const side = zoneE(e) as -1 | 1;
+    const o = opts.outer?.(e, side, kind);
+    if (o) return { ...o, r: kind === 'ring' ? 0.5 : 1.5, label: kind === 'ring' ? '到平臺緊貼華容道的那一塊' : '到環狀地板斜角' };
+    return kind === 'ring' ? { ...(ringSlot.get(e) ?? rel(side, -10.5, 0)), r: 0.6, label: '到平臺緊貼華容道的那一塊' } : { ...crossSpot(e, side), r: 1.5, label: '到環狀地板斜角' };
   };
   at(G, t0, () => {
     setCast(G, '恐懼之雲', P3.fear.cast, opts.tip ? opts.tip(kind) : kind === 'ring'
@@ -90,7 +106,7 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
   // Bot 反應後開始移動
   at(G, t0 + 0.8, () => {
     // 格子裡要有安全的站點（十字＝格子外半邊、環形＝靠王那一側；十字路口格只剩靠王那一角）
-    const spot = (c: Cell): Vec | null => cellSafePoint(c, (p) => hitBy(kind, p, HIT + 0.2));
+    const spot = safeIn;
     const safeCell = (c: Cell): boolean => !!spot(c);
     for (let k = 0; k < 4; k++) {
       // 站在這個角落、座位在別角落的人（例如種子彈補位到隔壁角、還沒回去）：座位那一角搬不到他，
@@ -115,6 +131,7 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
     }
     // 外場：十字到環狀地板斜角；月環到平臺緊貼華容道的那一塊（安全區只有那裡）
     SIDES.forEach((side) => outers(G, side).forEach((e, i) => {
+      if (kind === 'ring' && !opts.outer) ringSlot.set(e, ringSpot(side, i));
       if (!isBot(G, e)) return;
       const o = opts.outer?.(e, side, kind);
       if (kind === 'cross') ringWalk(G, e, o ?? crossSpot(e, side), G.t);
@@ -123,6 +140,10 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
     if (kind === 'cross') {
       const P = G.player;
       if (zoneE(P) !== 'in' && G.cfg.hint && !G.auto) G.hints = [{ ...(opts.outer?.(P, zoneE(P) as -1 | 1, kind) ?? crossSpot(P, zoneE(P) as -1 | 1)), r: 1.5, label: '環狀地板斜角' }];
+    } else if (zoneE(G.player) !== 'in' && G.cfg.hint && !G.auto) {
+      // 環形：外場安全帶很窄，標出自己的站位
+      const f = fixFor(G.player);
+      G.hints = [{ x: f.x, y: f.y, r: f.r, label: '平臺最靠內場的邊緣' }];
     }
   });
   at(G, tR - TELE_SHOW, () => {
