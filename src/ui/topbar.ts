@@ -8,7 +8,7 @@ import { parseRun, runKey, type Phase } from '../drills/run';
 import type { PickMode } from '../core/config';
 import { parseRand, randKey } from '../drills/random';
 import { CATALOG } from '../drills/catalog';
-import { unrelated, seatText } from '../drills/relevance';
+import { unrelated, seatHtml } from '../drills/relevance';
 
 const tl1Key = 'tl1', tl2Key = 'tl2';
 import { singleForMech, singles } from '../drills/singles';
@@ -54,7 +54,7 @@ export function renderTop(session: Session): void {
   const cfg = session.cfg;
   seg($('alSeg'), ALS, cfg.al, (v) => { cfg.al = v as Alliance; saveConfig(cfg); renderTop(session); session.newGame(); });
   seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; saveConfig(cfg); renderTop(session); renderBar(cfg); session.newGame(); });
-  $('seatInfo').textContent = seatText(cfg.al, cfg.role);
+  $('seatInfo').innerHTML = seatHtml(cfg.al, cfg.role);
   // 打法：按鈕的 key 換成目前打法的版本（子言版加 zy: 前綴），比對時用去掉前綴的 key
   const S = cfg.strategy, base = baseKey(cfg.drill), K = (k: string): string => keyFor(S, k);
   // 跟座位無關的機制變淡（還是可以點）；按鈕只顯示名稱，說明放在滑鼠提示

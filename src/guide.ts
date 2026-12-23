@@ -16,7 +16,7 @@ import { singles } from './drills/singles';
 import { p3singles } from './drills/p3singles';
 import { mechInfoHtml, setInfoStrategy } from './drills/mechinfo';
 import { VARIANTS, type VariantGroup } from './drills/variants';
-import { seatText, unrelated } from './drills/relevance';
+import { seatHtml, unrelated } from './drills/relevance';
 import { Session } from './game/session';
 import { newInput } from './game/simulation';
 import { initCanvas, resize } from './render/canvas';
@@ -178,7 +178,7 @@ function renderPage(): void {
 function renderSeat(): void {
   seg($('alSeg'), ALS, cfg.al, (v) => { cfg.al = v as Alliance; renderSeat(); restart(); });
   seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; renderSeat(); restart(); });
-  $('seatInfo').textContent = seatText(cfg.al, cfg.role);
+  $('seatInfo').innerHTML = seatHtml(cfg.al, cfg.role);
   $('gnote').textContent = `動態圖中黃色「你」＝ ${cfg.al} 隊 ${cfg.role}`;
   KEYS.forEach((k) => {
     const why = unrelated(k, cfg.al, cfg.role);
