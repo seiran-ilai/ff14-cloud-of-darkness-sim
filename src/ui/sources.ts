@@ -53,7 +53,7 @@ export function footerHtml(s: Strategy, extra = ''): string {
     <section class="fblk fsrc" aria-labelledby="sources"><p class="fhead" id="sources">資料來源<span class="fstrat">目前打法：${STRATEGY_NAME[s]}</span></p>
       <dl class="srcgrid">${rows}</dl></section>
     <section class="fblk fnotes" aria-label="說明"><p class="fhead">說明</p>
-      <p class="fnote">${extra}數值多為估計，請和資料來源對照。詠唱秒數、AOE 大小、場地尺寸都是估計值，主要用來練習順序、面向與反應。</p></section>
+      <p class="fnote">${extra}數值多為估計，請和資料來源對照。詠唱秒數、AOE 大小、場地尺寸主要用來練習順序、面向與反應。</p></section>
   </div>
   <p class="flegal">© SQUARE ENIX｜FINAL FANTASY XIV 為 SQUARE ENIX 的商標。本工具為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。</p>`;
 }

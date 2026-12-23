@@ -26,6 +26,8 @@ export interface SwapBrief {
 }
 
 const FAR: Role[] = ['MT', 'H2', 'D1'];
+/** 子言：小抄只畫北側兩角被換的情況，南側是照北側推定（西平臺↔西南角、東平臺↔東南角，職能對應相同） */
+const SOUTH_GUESS = '南側兩角被換時的配對是依北側推定（小抄只畫北側）。';
 const side = (al: Alliance): string => (al === 'A' ? '西' : '東');
 const other = (al: Alliance): string => (al === 'A' ? '東' : '西');
 /** 內場角落座位在哪一側（西北、西南角＝西；東北、東南角＝東） */
@@ -100,6 +102,7 @@ export function swapBrief(s: Strategy, al: Alliance, role: Role): SwapBrief {
       ] },
       more: zy ? [
         `換到哪一角看當下落點：${side(al)}平臺的 MT／H2／D1 和${side(al)}北角或${side(al)}南角互換（模擬器固定北角）。`,
+        SOUTH_GUESS,
         '進格子後坐對方的座位：MT↔ST、H2↔B 隊 D、D1↔H1。',
         '潛地式詠唱時的預站位：T 站角落格逆時針側那格、H 站橫向凸出格、D 站縱向凸出格。被點的人跑完一圈停在原本 T 那格。',
         '之後在內場處理：三重暗之戰技、恐懼之雲、凝聚式／分散式波動砲（照內場的站法）。',
@@ -126,6 +129,7 @@ export function swapBrief(s: Strategy, al: Alliance, role: Role): SwapBrief {
     ] },
     more: zy ? [
       `換到哪兩角看當下落點：${cn}被換時，這個角落的 3 人換到<b>${plat}平臺</b>（模擬器固定北側兩角）。`,
+      SOUTH_GUESS,
       '到外場後照本人職能補位：坦克→MT、補師→H2、DPS→D1 的位置。',
       '換位後外場：跳躍波動砲、恐懼之雲的十字 MT／D1／D3 往北、H2／D2／D4 往南；第 2 次分散式波動砲補進 MT／H2／D1 的位置。',
     ] : [

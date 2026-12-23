@@ -67,7 +67,21 @@ export function issueUrl(info: ReportInfo, env: EnvInfo = envInfo()): string {
   }
   // 環境資訊異常的長（極少見）：截斷 UA
   if (url.length > MAX_URL) url = build(title, issueFields(info, { ...env, ua: env.ua.slice(0, 300) }, []));
-  return url.length > MAX_URL ? url.slice(0, MAX_URL) : url;
+  return url.length > MAX_URL ? cutUrl(url, MAX_URL) : url;
+}
+
+/**
+ * 網址截到 max 字以內，不切斷 %XX 編碼：先退到最後一個完整的 %XX，
+ * 再確認最後一個參數值能完整解碼（中文是 3 組 %XX，不能只留一兩組），不能就再退一組。
+ */
+export function cutUrl(url: string, max: number): string {
+  let u = url.slice(0, max);
+  const pct = u.lastIndexOf('%');
+  if (pct >= 0 && pct > u.length - 3) u = u.slice(0, pct);
+  for (;;) {
+    const v = u.slice(u.lastIndexOf('=') + 1);
+    try { decodeURIComponent(v); return u; } catch { u = u.slice(0, u.lastIndexOf('%')); }
+  }
 }
 
 /** 模擬器目前的狀態；withFails＝回報這局（帶這局的失誤清單） */

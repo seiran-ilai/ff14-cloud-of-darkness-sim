@@ -34,6 +34,9 @@ export function updSwapNote(G: GameState | null, s: Strategy): void {
       el.innerHTML = swapNoteHtml(s, G.player.al, G.player.role, z);
       el.hidden = false;
       until = G.t + SHOW_SECS;
+      // 說明卡「你的位置」改成換位後所在的區（原本標「換位前」那一行）
+      const seat = document.querySelector<HTMLElement>('#bText .bseat');
+      if (seat) seat.innerHTML = `你是 ${G.player.al} 隊 ${G.player.role} → 現在在<b>${zoneLabel(z)}</b>（換位後）`;
     }
   }
   if (!el.hidden && (G.t > until || G.state !== 'run')) el.hidden = true;

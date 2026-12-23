@@ -54,11 +54,12 @@ export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = fals
   let how = '';
   if (m) {
     const zy = s === 'zy' && hasZyOverride(g.mech ?? g.name) ? '<span class="gzy">子言+MMW 專用</span>' : '';
-    const look = m.look ? `<p class="gtell">先看：${m.look}</p>` : '';
-    const body = m.cases?.length
-      ? `<dl class="gcases">${m.cases.map((c) => `<dt>${c.when}</dt><dd>${c.do}</dd>`).join('')}</dl>`
-      : `<p class="ghow">${m.how}</p>`;
-    how = `<section class="gsec"><h4>處理${zy}</h4>${look}${body}</section>`;
+    // 「處理」標籤和「先看」同一行（省一行高度）；沒有先看時標籤接在做法前面
+    const label = `<span class="glbl">處理</span>${zy}`;
+    const cases = m.cases?.length ? `<dl class="gcases">${m.cases.map((c) => `<dt>${c.when}</dt><dd>${c.do}</dd>`).join('')}</dl>` : '';
+    const head = m.look ? `<p class="gtell">${label}先看：${m.look}</p>` : cases ? `<p class="gtell">${label}</p>` : '';
+    const body = cases || `<p class="ghow">${m.look ? '' : label}${m.how}</p>`;
+    how = `<section class="gsec">${head}${body}</section>`;
   }
   const more = moreItems(g, m?.effect ?? g.effect, m?.tell);
   // 標題列不加名詞標示（名稱就是這一筆）；內文整張一起標，同一個名詞只標第一次

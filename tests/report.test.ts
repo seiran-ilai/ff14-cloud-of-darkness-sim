@@ -3,7 +3,7 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { issueUrl, issueFields, ISSUE_NEW, MAX_URL, FIELD_NAME, type ReportInfo } from '../src/ui/report';
+import { issueUrl, issueFields, cutUrl, ISSUE_NEW, MAX_URL, FIELD_NAME, type ReportInfo } from '../src/ui/report';
 import { footerHtml } from '../src/ui/sources';
 
 const env = { ua: 'Mozilla/5.0 (Test) Chrome/130', screen: '視窗 1920×1080・螢幕 1920×1080・縮放 1' };
@@ -59,6 +59,21 @@ describe('錯誤回報網址', () => {
     expect(f).toContain('共 400 筆');
     // 必要欄位仍在
     for (const k of ['version', 'strategy', 'drill', 'seat', 'seed', 'env']) expect(params(url).get(k)).toBeTruthy();
+  });
+
+  it('不得不截斷網址時，不切斷 %XX 編碼（每個參數都能完整解碼）', () => {
+    // 練習名稱長到失誤清單刪光、UA 截短之後還是超過上限
+    const url = issueUrl({ ...base, drill: '暗之刃'.repeat(1200) }, env);
+    expect(url.length).toBeLessThanOrEqual(MAX_URL);
+    expect(url).not.toMatch(/%[0-9A-F]?$/);
+    expect(() => url.split('&').forEach((kv) => decodeURIComponent(kv))).not.toThrow();
+    // 任何截斷位置都一樣
+    const full = `${ISSUE_NEW}?title=${encodeURIComponent('中文 A&B 100%')}`;
+    for (let n = ISSUE_NEW.length + 8; n <= full.length; n++) {
+      const u = cutUrl(full, n);
+      expect(u.length).toBeLessThanOrEqual(n);
+      expect(() => decodeURIComponent(u)).not.toThrow();
+    }
   });
 
   it('沒有座位、種子時寫「—」；不帶 HTML 標籤', () => {

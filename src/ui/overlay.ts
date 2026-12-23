@@ -25,7 +25,7 @@ function bindRoundReport(session: Session): void {
     const info = sessionInfo(session, true), url = issueUrl(info);
     a.href = url;
     const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
-    box.innerHTML = `<p class="muted">已在新分頁開啟 GitHub（要你自己按送出）。帶入的內容：</p><dl>${[...new URL(url).searchParams].filter(([k]) => FIELD_NAME[k]).map(([k, v]) => `<dt>${FIELD_NAME[k]}</dt><dd>${esc(v)}</dd>`).join('')}</dl><details><summary>預填網址（${url.length} 字）</summary><code>${esc(url)}</code></details>`;
+    box.innerHTML = `<p class="muted">已在新分頁開啟 GitHub，要你自己按送出。帶入的內容：</p><dl>${[...new URL(url).searchParams].filter(([k]) => FIELD_NAME[k]).map(([k, v]) => `<dt>${FIELD_NAME[k]}</dt><dd>${esc(v)}</dd>`).join('')}</dl><p class="rpgo"><a href="${esc(url)}" target="_blank" rel="noopener">到 GitHub 回報 ↗</a>（新分頁沒有跳出來時點這裡）</p>`;
     box.hidden = false;
   };
 }

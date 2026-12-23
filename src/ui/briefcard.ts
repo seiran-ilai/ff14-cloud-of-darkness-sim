@@ -6,7 +6,7 @@ import type { Alliance, Role } from '../core/constants';
 import { zoneOf } from '../core/p2';
 import { annotate } from '../core/names';
 import { markTerms, tcomWrap } from '../core/glossary';
-import { swapBrief } from '../drills/swapseat';
+import { swapBrief, swapsZone } from '../drills/swapseat';
 
 export interface Seat { al: Alliance; role: Role }
 
@@ -28,7 +28,8 @@ export function todoOf(c: BriefCard, seat: Seat): string[] {
   return [...(c.todo?.all ?? []), ...((z === 'in' ? c.todo?.in : c.todo?.out) ?? [])].slice(0, 3);
 }
 
-const seatHtml = (seat: Seat): string => `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → <b>${ZONE_NAME[String(zoneOf(seat.al, seat.role)) as keyof typeof ZONE_NAME]}</b></p>`;
+/** 你的位置。有混沌迫近的卡、會換區的座位：標「換位前」（換位後的位置看下面「換位後」那段，練習中換位時舞台會跳提示） */
+const seatHtml = (seat: Seat, swap?: boolean): string => `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → <b>${ZONE_NAME[String(zoneOf(seat.al, seat.role)) as keyof typeof ZONE_NAME]}</b>${swap ? '（換位前）' : ''}</p>`;
 
 const olHtml = (label: string, list: string[], m: Marks, cls = ''): string =>
   (list.length ? `<div${cls ? ` class="${cls}"` : ''}><p class="blabel">${label}</p><ol class="bdo">${list.map((s) => `<li>${rich(s, m)}</li>`).join('')}</ol></div>` : '');
@@ -68,7 +69,8 @@ export const flowListHtml = (steps: string[], m: Marks = newMarks()): string =>
 export function renderCard(c: BriefCard, seat: Seat, isTl: boolean, hint = true): string {
   const m = newMarks();
   let h = `<p class="blead">${rich(c.lead, m)}</p>`;
-  if (hasZoneTodo(c)) h += seatHtml(seat);
+  const sw = [c, ...(c.parts ?? []).map((p) => p.card)].find((x) => x.seatSwap)?.seatSwap;
+  if (hasZoneTodo(c)) h += seatHtml(seat, !!sw && swapsZone(sw, seat.al, seat.role));
   h += todoHtml(c, seat, m);
   (c.parts ?? []).forEach((p) => {
     const [pre, post] = todoSplit(p.card, seat, m);

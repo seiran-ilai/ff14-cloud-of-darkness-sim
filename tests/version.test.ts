@@ -19,7 +19,8 @@ describe('版本標示', () => {
       const html = readFileSync(resolve(__dirname, '..', page), 'utf8');
       expect(html).not.toContain('測試版');
       expect(html).not.toContain('betanote');
-      expect(html).toMatch(/<title>[^<]*（正式版）<\/title>/);
+      // 靜態標題（JS 載入前、分享預覽）也寫版號，和 RELEASE_LABEL 一致；改版號時記得一起改
+      expect(html).toMatch(new RegExp(`<title>[^<]*（${RELEASE_LABEL}）</title>`));
       // 回報入口在頁尾（回報錯誤按鈕＋ Threads 替代），頁首不放
       expect(html).not.toContain('reportnote');
       expect(footerHtml('idyll')).toContain('data-report');

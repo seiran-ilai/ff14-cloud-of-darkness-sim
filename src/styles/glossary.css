@@ -47,41 +47,44 @@
 .gstrat{margin:0;font-size:var(--fs-sm);color:var(--muted)}
 .gstrat b{color:var(--fg)}
 .gfilters{display:flex;gap:6px;flex-wrap:wrap}
-.glist{position:relative;overflow:auto;display:flex;flex-direction:column;gap:10px;scroll-padding-top:8px;padding-right:4px;min-height:0;flex:1}
-/* 一筆：標題列 → 摘要 → 處理 → 細節（收合）。內容不用 flex，間距用 >*+* */
-.glitem{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:block;flex:none;background:rgba(255,255,255,.015)}
-.glitem>*+*{margin-top:8px}
+.glist{position:relative;overflow:auto;display:flex;flex-direction:column;gap:8px;scroll-padding-top:8px;padding-right:4px;min-height:0;flex:1}
+/* 一筆（緊湊：3 列情況約 160px）：標題列（名稱＋分類同一行，「細節」鈕在右上）→ 摘要 → 處理（標籤和「先看」同一行）→ 情況表。內容不用 flex，間距用 >*+* */
+.glitem{position:relative;border:1px solid var(--line);border-radius:10px;padding:9px 12px 10px;display:block;flex:none;background:rgba(255,255,255,.015)}
+.glitem>*+*{margin-top:5px}
 .glitem.hl{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,185,73,.3)}
-.ghd{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:10px;row-gap:2px;align-items:start}
-.ghd>.gbadge,.ghd>.gicon{grid-row:1 / span 2}
-.ghd.nob{grid-template-columns:minmax(0,1fr)}
+.ghd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding-right:4.5em}
+.ghd>.gbadge,.ghd>.gicon{flex:none}
 .glitem .gbadge{width:28px;height:28px;font-size:var(--fs-lg);border-radius:6px}
 .glitem .gicon{height:32px;width:auto;max-width:28px;object-fit:contain}
 .gnames{display:block;min-width:0;line-height:var(--lh-tight)}
+.ghd>.gmeta{flex:none}
 .gnames b{font-size:var(--fs-xl)}
 .gnames .gcommon,.gnames .gen{margin-left:6px}
 .gmeta{margin:0;font-size:var(--fs-xs);color:var(--muted)}
 .gmeta::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--c-cat,var(--muted));margin-right:6px;vertical-align:1px}
 .gmeta.gc-boss{--c-cat:var(--c-boss)} .gmeta.gc-add{--c-cat:var(--c-add)} .gmeta.gc-status{--c-cat:var(--c-status)} .gmeta.gc-skill{--c-cat:var(--c-skill)} .gmeta.gc-pos{--c-cat:var(--c-pos)}
 .gmeta.gc-boss,.gmeta.gc-add,.gmeta.gc-status,.gmeta.gc-skill,.gmeta.gc-pos{color:var(--muted)}
-.gshort{margin:0;font-size:var(--fs-md);line-height:var(--lh-read);color:var(--fg)}
+.gshort{margin:0;font-size:var(--fs-md);line-height:1.55;color:var(--fg)}
 /* 摘要和細節不放強調；資料裡漏刪的 <b> 也不變金色 */
 .gshort b,details.gmore b{color:inherit;font-weight:inherit}
 .gsec{display:block}
-.gsec>h4{margin:0 0 4px;font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;color:var(--muted)}
-.gzy{font-size:var(--fs-xs);font-weight:500;letter-spacing:0;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:0 6px;margin-left:6px}
-.gtell{margin:0;font-size:var(--fs-sm);color:var(--muted);line-height:var(--lh-read)}
-.ghow{margin:0;font-size:var(--fs-md);line-height:var(--lh-read)}
+.glbl{font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;color:var(--muted);margin-right:8px}
+.gzy{font-size:var(--fs-xs);font-weight:500;letter-spacing:0;color:var(--accent);border:1px solid currentColor;border-radius:999px;padding:0 6px;margin-right:8px}
+.gtell{margin:0;font-size:var(--fs-sm);color:var(--muted);line-height:1.5}
+.ghow{margin:2px 0 0;font-size:var(--fs-md);line-height:1.55}
 .gsec b,dl.gcases b{color:var(--gold-2);font-weight:700}
 .gtell b{color:var(--gold-2)}
-/* 情況 → 做法：dt／dd 成對，每組之間一條線 */
-dl.gcases{display:grid;grid-template-columns:minmax(8em,34%) 1fr;gap:6px 12px;margin:6px 0 0;font-size:var(--fs-md)}
-dl.gcases dt{font-size:var(--fs-sm);font-weight:700;color:var(--fg);line-height:var(--lh-read);display:block}
-dl.gcases dd{margin:0;display:block;line-height:var(--lh-read)}
-dl.gcases dd+dt,dl.gcases dd+dt+dd{border-top:1px solid var(--line);padding-top:6px}
-details.gmore{border-top:1px solid var(--line);padding-top:8px;font-size:var(--fs-sm);line-height:var(--lh-read)}
-details.gmore summary{cursor:pointer;font-size:var(--fs-sm);font-weight:700;color:var(--muted)}
-details.gmore ul{margin:6px 0 0;padding-left:1.2em}
+/* 情況 → 做法：緊湊列（行距 1.5、列間 4px、不畫分隔線），左欄情況粗體小字 */
+dl.gcases{display:grid;grid-template-columns:minmax(8em,30%) 1fr;gap:4px 12px;margin:3px 0 0;font-size:var(--fs-md)}
+dl.gcases dt{font-size:var(--fs-sm);font-weight:700;color:var(--fg);line-height:1.5;display:block;padding-top:1px}
+dl.gcases dd{margin:0;display:block;line-height:1.5}
+/* 細節：收合時「細節」鈕放在卡片右上角（不多佔一行），展開後內容在卡片最下面 */
+details.gmore{font-size:var(--fs-sm);line-height:var(--lh-read)}
+details.gmore:not([open]){margin-top:0}
+details.gmore[open]{border-top:1px solid var(--line);padding-top:6px}
+details.gmore summary{position:absolute;top:9px;right:10px;cursor:pointer;font-size:var(--fs-xs);font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:1px 9px;background:var(--panel)}
+details.gmore summary:hover{color:var(--fg);border-color:var(--accent)}
+details.gmore ul{margin:0;padding-left:1.2em}
 details.gmore li+li{margin-top:4px}
 @media (max-width:560px){
   .gmodal{padding:0}
@@ -90,9 +93,9 @@ details.gmore li+li{margin-top:4px}
   .gfilters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
   .gfilters .chip{flex:none}
   .gltop .muted{display:none}
-  dl.gcases{grid-template-columns:1fr;gap:2px}
-  dl.gcases dd{padding-left:12px}
-  dl.gcases dd+dt{margin-top:6px}
-  dl.gcases dd+dt+dd{border-top:0;padding-top:0}
+  .glitem{padding:8px 10px 9px}
+  /* 手機也維持兩欄（情況欄窄一點、字小一級），不疊成兩行 */
+  dl.gcases{grid-template-columns:minmax(5.5em,34%) 1fr;gap:3px 8px;font-size:var(--fs-sm)}
+  dl.gcases dt{font-size:var(--fs-xs)}
 }
 .handsvg{vertical-align:-.38em;display:inline-block}

@@ -43,7 +43,7 @@ body:
   - type: input
     id: seat
     attributes:
-      label: 座位（聯盟＋職能）
+      label: 座位（隊伍＋職能）
     validations:
       required: false
   - type: input
