@@ -57,6 +57,26 @@ describe('說明卡：換位前／換位後', () => {
     }
   }
 
+  it('換位說明不能讀成預告：「這次換的是」一定是「如果這次換的是」，也不寫「沒換到」', () => {
+    for (const s of STRATEGIES) for (const seat of SEATS) {
+      const b = swapBrief(s, seat.al, seat.role);
+      const texts = [...b.before.todo, ...(b.after?.todo ?? []), ...b.more, b.note ?? '', b.after?.zone ?? '', b.before.zone];
+      for (const base of ['p3swap', 'run:one:p3']) {
+        const div = document.createElement('div');
+        div.innerHTML = renderCard(getDrill(keyFor(s, base)).card!, seat, false, true);
+        texts.push(div.textContent!);
+      }
+      for (const t of texts.map(strip)) {
+        expect(t, `${s} ${seat.al}-${seat.role}`).not.toMatch(/(^|[^果])這次換的是/);
+        expect(t, `${s} ${seat.al}-${seat.role}`).not.toContain('沒換到');
+      }
+    }
+    // 北側角落的條件寫南側、南側角落寫北側
+    expect(strip(swapBrief('zy', 'B', 'D1').after!.todo[2])).toBe('如果這次換的是南側兩角（你沒被換到）：留在原角落，照內場處理。');
+    expect(strip(swapBrief('zy', 'B', 'D4').after!.todo[2])).toBe('如果這次換的是北側兩角（你沒被換到）：留在原角落，照內場處理。');
+    expect(strip(swapBrief('idyll', 'A', 'ST').after!.todo[2])).toBe('如果這次換的是另一端（南端兩角）：你換到同一排東側的角落，接手同職能的座位。');
+  });
+
   it('沒有混沌迫近的卡不受影響', () => {
     const div = document.createElement('div');
     div.innerHTML = renderCard(getDrill('run:one:p1').card!, { al: 'A', role: 'MT' }, true);
