@@ -13,6 +13,22 @@ import { richBlock } from '../core/glossary';
 import { renderCardLite } from './briefcard';
 import { startReplay } from './replay';
 import { isMobile } from './mobile';
+import { reportBtn, threadsAlt, issueUrl, sessionInfo, FIELD_NAME } from './report';
+
+/** 回報這局：按下時才產生網址（帶這局的失誤清單），並把帶入的內容與網址列在下面給玩家看 */
+const REPORT_ROW = `<div class="orpt"><p>${reportBtn('回報這局')}${threadsAlt()}</p><div class="rpprev" hidden></div></div>`;
+function bindRoundReport(session: Session): void {
+  const a = document.querySelector<HTMLAnchorElement>('#ov a[data-report]'), box = document.querySelector<HTMLElement>('#ov .rpprev');
+  if (!a || !box) return;
+  a.dataset.fails = '1';
+  a.onclick = () => {
+    const info = sessionInfo(session, true), url = issueUrl(info);
+    a.href = url;
+    const esc = (s: string): string => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+    box.innerHTML = `<p class="muted">已在新分頁開啟 GitHub（要你自己按送出）。帶入的內容：</p><dl>${[...new URL(url).searchParams].filter(([k]) => FIELD_NAME[k]).map(([k, v]) => `<dt>${FIELD_NAME[k]}</dt><dd>${esc(v)}</dd>`).join('')}</dl><details><summary>預填網址（${url.length} 字）</summary><code>${esc(url)}</code></details>`;
+    box.hidden = false;
+  };
+}
 
 const MODE_NOTE: Record<Config['failMode'], string> = {
   stop: '犯錯就停下，看錯在哪、正確怎麼做',
@@ -72,12 +88,14 @@ function renderStop(session: Session, c: Check): void {
     <ul class="checks"><li class="ng"><span><span class="tg">${fmtT(c.t)}</span>　${c.text}</span></li></ul>
     ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（回放裡用綠圈標出）</p>` : ''}
     <div class="howto">${howTo(session, c)}</div>
+    ${REPORT_ROW}
     <div class="row">
       <button class="btn" id="oFrom">從這裡開始練（${fmtT(from)}）</button>
       <button class="btn ghost" id="oDemo">看這段示範</button>
       <button class="btn ghost" id="oRp">回放</button>
       <button class="btn ghost" id="oRe">重來（R）</button>
     </div></div>`;
+  bindRoundReport(session);
   $('oFrom').onclick = () => { session.startAt = from; session.newGame(false, G.rng.seed); };
   $('oRe').onclick = () => { session.startAt = 0; session.newGame(); };
   $('oDemo').onclick = () => session.newGame(true, G.rng.seed, from);
@@ -122,7 +140,9 @@ export function renderOverlay(session: Session): void {
     ov.innerHTML = `<div class="ocard ${ok ? 'ok' : 'ng'}"><h2>${title}</h2>
       <p class="endseed">${G.startAt > 0 ? `從 ${fmtT(G.startAt)} 開始・` : ''}點任一判定可慢動作回放並標出正確位置</p>
       <ul class="checks">${cks || '<li>沒有紀錄</li>'}</ul>
+      ${ok || G.auto ? '' : REPORT_ROW}
       <div class="row">${isMobile() ? '<button class="btn" id="oRe">換一局再看</button>' : '<button class="btn" id="oRe">重來（R）</button>'}<button class="btn ghost" id="oDemo">${isMobile() ? '同一局再看一次' : '看示範'}</button></div></div>`;
+    bindRoundReport(session);
     $('oRe').onclick = () => session.newGame(isMobile());
     $('oDemo').onclick = () => session.newGame(true, G.rng.seed);
     ov.querySelectorAll<HTMLButtonElement>('[data-ck]').forEach((b) => {

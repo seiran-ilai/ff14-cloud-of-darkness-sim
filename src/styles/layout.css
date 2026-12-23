@@ -105,23 +105,34 @@ body.mobile .tipcard{height:auto;max-height:340px}
 .stat{background:var(--panel-2);border-radius:10px;padding:6px 10px}
 .stat b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
 .stat span{font-size:var(--fs-xs);color:var(--muted)}
-/* 回報管道：標題下方一行小字 */
-footer{font-size:var(--fs-sm);color:var(--muted);border-top:1px solid var(--line);padding-top:12px;display:flex;flex-direction:column;gap:8px}
+/* 頁尾：寬螢幕三塊（回報｜資料來源｜說明），1366 這類寬度兩塊（左欄回報＋說明、右欄資料來源），手機一欄；版權單獨一行 */
+footer{font-size:var(--fs-sm);color:var(--muted);border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:14px}
 footer p{margin:0}
 footer a{color:var(--accent);text-decoration:none}
 footer a:hover{text-decoration:underline}
-footer .fhead{font-size:var(--fs-sm);font-weight:700;color:var(--fg);display:flex;align-items:center;gap:8px}
-footer .fstrat{font-size:var(--fs-xs);font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px}
-footer .srcgrid{margin:0;display:grid;grid-template-columns:max-content 1fr;gap:5px 18px;align-items:baseline}
+footer .fgrid{display:grid;grid-template-columns:minmax(13em,max-content) minmax(0,1fr) minmax(14em,22em);grid-template-areas:"rep src note";gap:12px 40px;align-items:start}
+footer .frep{grid-area:rep}
+footer .fsrc{grid-area:src;min-width:0}
+footer .fnotes{grid-area:note}
+footer .fblk{display:flex;flex-direction:column;gap:8px}
+footer .fhead{font-size:var(--fs-sm);font-weight:700;color:var(--fg);display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+footer .fstrat{font-size:var(--fs-xs);font-weight:400;color:var(--muted)}
+footer a.btn{color:var(--fg);display:inline-block;text-decoration:none}
+footer a.btn:hover{border-color:var(--accent)}
+footer .rptalt{font-size:var(--fs-xs)}
+footer .fmaker{font-size:var(--fs-xs)}
+footer .srcgrid{margin:0;display:grid;grid-template-columns:max-content minmax(0,1fr);gap:5px 18px;align-items:baseline}
 footer .srcgrid dt{font-size:var(--fs-xs);color:var(--muted);letter-spacing:.02em}
 footer .srcgrid dd{margin:0;line-height:1.6}
-footer .srcgrid .sep,footer .freport .sep{color:var(--muted);margin:0 2px}
-footer .freport{color:var(--fg)}
-footer .fnote{line-height:1.6;max-width:60em}
-footer .freport,footer .flegal{max-width:60em}
-footer .flegal{font-size:var(--fs-xs)}
-@media (max-width:640px){
-  footer .srcgrid{grid-template-columns:1fr;gap:0}
+footer .srcgrid .sep{color:var(--muted);margin:0 2px}
+footer .fnote{line-height:1.7}
+footer .flegal{font-size:var(--fs-xs);border-top:1px solid var(--line);padding-top:10px}
+@media (max-width:1500px){
+  footer .fgrid{grid-template-columns:minmax(13em,20em) minmax(0,1fr);grid-template-areas:"rep src" "note src"}
+}
+@media (max-width:720px){
+  footer .fgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"rep" "src" "note";gap:18px}
+  footer .srcgrid{grid-template-columns:minmax(0,1fr);gap:0}
   footer .srcgrid dt{margin-top:6px}
 }
 /* 手機版（body.mobile，由 src/ui/mobile.ts 依版面切換）：只看示範，隱藏自己練才用得到的東西 */

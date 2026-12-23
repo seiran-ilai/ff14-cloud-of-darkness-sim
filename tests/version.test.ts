@@ -20,9 +20,10 @@ describe('版本標示', () => {
       expect(html).not.toContain('測試版');
       expect(html).not.toContain('betanote');
       expect(html).toMatch(/<title>[^<]*（正式版）<\/title>/);
-      // 回報說明移到頁尾（資料來源上方），頁首不放
+      // 回報入口在頁尾（回報錯誤按鈕＋ Threads 替代），頁首不放
       expect(html).not.toContain('reportnote');
-      expect(footerHtml('idyll')).toContain('發現問題歡迎回報');
+      expect(footerHtml('idyll')).toContain('data-report');
+      expect(footerHtml('idyll')).not.toContain('發現問題歡迎回報');
       document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script type="module"'));
       applyVersion();
       expect(document.getElementById('ver')!.textContent).toBe('正式版 1.0');

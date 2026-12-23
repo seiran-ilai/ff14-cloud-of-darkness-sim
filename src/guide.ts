@@ -26,6 +26,7 @@ import { latestCast } from './game/state';
 import { initGlossary, openGlossary } from './ui/glossary';
 import { renderCard } from './ui/briefcard';
 import { applyVersion, RELEASE_LABEL } from './core/version';
+import { bindReport } from './ui/report';
 
 /** 教學的單元：直接用模擬器的練習項目 key */
 const GROUPS: [string, string[]][] = [
@@ -159,6 +160,8 @@ function renderPage(): void {
   $('gnav').innerHTML = GROUPS.map(([g, ks]) => `<div class="ggroup"><p>${g}</p>${ks.map((k) => `<a class="gitem" href="#k-${k}" data-k="${k}">${D_(k).name}</a>`).join('')}</div>`).join('');
   $('gsel').innerHTML = GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${D_(k).name}</option>`).join('')}</optgroup>`).join('');
   $('foot').innerHTML = footerHtml(STRAT, '動態圖是模擬器的示範（每個角色自動照攻略站位跑），捲到哪一段就播放哪一段；黃色「你」是上方選的座位。');
+  // 回報錯誤：帶入打法、目前看的段落、座位
+  bindReport(() => ({ strategy: STRAT, drill: active ? D_(active).name : undefined, drillKey: active ? DK(active) : undefined, al: cfg.al, role: cfg.role, seed, page: '機制教學' }));
   // 打法：切換時記住（和模擬器共用）並重新載入
   seg($('stratSeg'), STRATEGIES, STRAT, (v) => {
     const c = loadConfig();

@@ -27,7 +27,7 @@ beforeAll(async () => {
 describe('打法切換（模擬器）', () => {
   it('預設イディル改：上方顯示目前打法，頁尾是イディル改的來源', () => {
     expect($('#stratSeg [aria-pressed="true"]').textContent).toBe('イディル改');
-    expect($('#foot .fstrat').textContent).toBe('イディル改');
+    expect($('#foot .fstrat').textContent).toBe('目前打法：イディル改');
     expect($('#foot .srcgrid').textContent).toContain('攻略（イディル改）');
     expect($('#foot .srcgrid').textContent).not.toContain('子言');
     expect($('#foot .flegal').textContent).toContain('SQUARE ENIX');

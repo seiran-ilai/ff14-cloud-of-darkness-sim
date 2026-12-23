@@ -24,6 +24,7 @@ import { bindMouse } from './input/mouse';
 import { bindMobile, updTipCard } from './ui/mobile';
 import { initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from './ui/glossary';
 import { applyVersion } from './core/version';
+import { bindReport, sessionInfo } from './ui/report';
 
 const cfg = loadConfig();
 // 打法：網址參數 strategy=zy／idyll 優先；練習項目的前綴跟著打法
@@ -47,6 +48,8 @@ bindKeyboard(session);
 initGlossary();
 setGlossaryKeyGuard(() => isSettingsOpen() || isCapturingKey());
 applyVersion();
+// 回報錯誤（頁尾、設定視窗）：按下時帶入當下的打法、練習、座位、種子
+bindReport(() => sessionInfo(session));
 $('openGloss').onclick = (e) => { (e.target as HTMLElement).blur(); openGlossary(); };
 bindMouse(view.cv, input);
 bindMobile(session, () => { renderTop(session); resize(); });

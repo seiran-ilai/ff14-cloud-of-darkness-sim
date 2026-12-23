@@ -1,0 +1,68 @@
+name: 回報錯誤
+description: 模擬器或機制教學的錯誤。從網站的「回報錯誤」按鈕進來，版本、打法、練習、座位會自動帶入。
+title: "[錯誤回報] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        謝謝回報！請不要填個人資料。沒有 GitHub 帳號也可以到 [Threads](https://www.threads.net/@ilainosu.ffxiv) 留言。
+  - type: textarea
+    id: what
+    attributes:
+      label: 發生什麼事
+      description: 在哪個機制、做了什麼、畫面出現什麼。有截圖更好（可以直接貼上）。
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 預期應該怎樣
+      description: 照攻略應該是什麼處理或結果。
+    validations:
+      required: false
+  - type: input
+    id: version
+    attributes:
+      label: 版本
+    validations:
+      required: false
+  - type: input
+    id: strategy
+    attributes:
+      label: 打法
+      description: イディル改 或 子言+MMW
+    validations:
+      required: false
+  - type: input
+    id: drill
+    attributes:
+      label: 練習
+    validations:
+      required: false
+  - type: input
+    id: seat
+    attributes:
+      label: 座位（聯盟＋職能）
+    validations:
+      required: false
+  - type: input
+    id: seed
+    attributes:
+      label: 種子
+      description: 用來重現同一局的隨機結果
+    validations:
+      required: false
+  - type: textarea
+    id: env
+    attributes:
+      label: 瀏覽器與畫面
+    validations:
+      required: false
+  - type: textarea
+    id: fails
+    attributes:
+      label: 這局的失誤
+      description: 從失誤分析畫面按「回報這局」才會帶入
+    validations:
+      required: false

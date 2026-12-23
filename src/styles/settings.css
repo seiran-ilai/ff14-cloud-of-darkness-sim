@@ -4,7 +4,7 @@
 .mcard h2{margin:0;font-family:var(--f-display);font-size:22px}
 .mcard.narrow{max-width:520px}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.mhead.wrap{flex-wrap:wrap;gap:8px}
+.mhead.mwrap{flex-wrap:wrap;gap:8px} /* 不用 .wrap：和頁面外框 .wrap 同名，會被置中成一欄 */
 /* 設定分三組（畫面／操作／練習）＋技能列：組間 16px、組內 8px */
 .setgrp{display:flex;flex-direction:column;gap:8px}
 .setgrp+.setgrp{margin-top:4px;padding-top:12px;border-top:1px solid var(--line)}
