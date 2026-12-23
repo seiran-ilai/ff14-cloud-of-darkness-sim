@@ -1,4 +1,4 @@
-// P3 華容道機制修正（老闆實測回報）：荊棘叢生內場拉線分上下兩半、換位前恐懼之雲環形／十字各一次、小王單手球只蓋直條一半
+// P3 華容道機制修正（老闆實測回報）：荊棘叢生內場拉線分上下兩半（兩套打法）、換位前恐懼之雲環形／十字各一次、小王單手球只蓋直條一半
 import { describe, it, expect } from 'vitest';
 import { DT, makeSession, seatOf } from './helpers';
 import { sbPos } from '../src/core/p2';
@@ -23,7 +23,7 @@ function innerTethers(key: string, i: number, seed: number): { ay: number; by: n
   return got;
 }
 
-describe('荊棘叢生：子言+MMW 內場連線分上下兩半', () => {
+describe('荊棘叢生：內場連線分上下兩半（兩套打法）', () => {
   const check = (key: string, n: number, step: number): void => {
     for (let k = 0; k < n; k++) {
       const seed = 5000 + k * step;
@@ -34,8 +34,10 @@ describe('荊棘叢生：子言+MMW 內場連線分上下兩半', () => {
       expect(t.map((p) => Math.sign(p.ay)).sort(), `${key} seed=${seed} 一組北半、一組南半`).toEqual([-1, 1]);
     }
   };
-  it('單一機制（20 局）', () => check('zy:p3seed', 20, 7));
-  it('P3 全段（4 局）：種子彈後有人刷新格子、站到坦克要去的格子也一樣', () => check('zy:run:one:p3', 4, 7));
+  for (const pre of ['', 'zy:']) {
+    it(`${pre}p3seed（20 局）`, () => check(`${pre}p3seed`, 20, 7));
+    it(`${pre}run:one:p3（4 局）：種子彈後有人刷新格子、站到坦克要去的格子也一樣`, () => check(`${pre}run:one:p3`, 4, 7));
+  }
 });
 
 describe('恐懼之雲：換位前兩次一定是環形、十字各一次', () => {

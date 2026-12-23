@@ -3,6 +3,7 @@
 // p4-volley 分支刻意改了「接暗之刃的齊射式」站位（全員擠到最靠中央的安全格排一直線）後重產，只有 run:cont:p1 #10 的最後位置不同。
 // p3-bots 分支修 P3 一整角 Bot 一起失誤（刷新格子跨到別角、種子彈後的客人沒人搬、換格每步等滿 0.7 秒）後重產，P3 的局從華容道開始位置都不同，成敗不變；同時指紋加上中途兩個時間點的位置。
 // p3-mech-fix 分支（換位前恐懼之雲環形／十字各一次、小王單手球半徑 17→13.5 m）後重產：P3 全段、p3tower、p3dive、隨機局的位置不同，成敗、Bot 失誤數、結束時間不變。
+// 同分支荊棘叢生內場拉線改成北半／南半各一對（使用者指示）後再重產：P3 全段、p3seed、隨機局的位置不同，成敗、Bot 失誤數、結束時間不變。
 // 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -12,7 +12,8 @@
  * 荊棘叢生（小王）：0 詠唱；+cast 每個荊棘連線一人、內場南北各一對玩家互連，持續 18 秒，剩 5 秒時沒拉開就失誤。
  *   模擬器：荊棘直接連給小抄指定的拉線人（相對方向：H2 東北、D2 東南、D4 西北、D3 西南；
  *   西平臺＝H2／D2 往北、D3／D4 往南，東平臺左右相反），沿環狀地板拉；MT、D1 留在小王腳下；
- *   內場同一側上下兩角各一人互連，各自跑到直條的上下兩端（約 7 格）。
+ *   內場北半一對（西北＋東北）、南半一對（西南＋東南），兩人沿橫條往東西兩端的凸出格拉開（約 7 格）；
+ *   推定：由角落的坦克拉（坦克的待機格就在橫條上）。
  * 小王暗之氾濫：可打斷的全場 AOE；外場 MT 用插言打斷（玩家是外場 MT 時要自己按）。
  * 估計值：見 tuning.ts P3.seed／P3.thorn／P3.sbDeluge。
  */
@@ -218,10 +219,13 @@ const LURE: Record<string, [number, number]> = {
   H2: [3.5, 4], D4: [3.5, -4], D2: [P2.px0 - P2.sbX + 1, 2.5], D3: [P2.px0 - P2.sbX + 1, -2.5], MT: [1, 0], D1: [-1, 0],
 };
 
-/** 內場連線的人要去的直條末端格：同一側上下兩角一對，上面的跑到上端、下面的跑到下端（約 7 格） */
-const pairEnd = (west: boolean, north: boolean): Cell => cellAt(west ? 1 : 6, north ? 0 : 7)!;
-/** 這一對是西邊還是東邊（看兩人的連線位置） */
-const pairWest = (pr: [Entity, Entity]): boolean => pr[0].x + pr[1].x < 0;
+/**
+ * 內場連線的人要去的橫條末端格（凸出格）：北半一對（西北＋東北）、南半一對（西南＋東南），西邊的人跑到西端、東邊的跑到東端（約 7 格）。
+ * docs/cod-mechanics.md「內場南北側各一對」；936c131 曾依玩家回饋改成左右兩對（直條上下兩端），後來使用者指示改回上下兩半。
+ */
+const pairEnd = (north: boolean, west: boolean): Cell => cellAt(west ? 0 : 7, north ? 1 : 6)!;
+/** 這一對是北半還是南半（看兩人的連線位置） */
+const pairNorth = (pr: [Entity, Entity]): boolean => pr[0].y + pr[1].y < 0;
 
 /**
  * 內場連線（打法不同時可以換掉）：回傳連線的兩人、要走去的格子、要拉開的距離、說明；回傳 null＝照イディル改。
@@ -254,7 +258,7 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
     if (start.size) for (let k = 0; k < 4; k++) rearrange(G, k, (e, c) => !start.has(e) || c.idx !== start.get(e), G.t, tL - 0.3);
   });
   at(G, t0, () => {
-    setCast(G, '荊棘叢生', P3.thorn.cast, opts.tip ?? '荊棘連線最近的人：外場先站到自己要誘導的荊棘旁（H2／D4 平臺外側角、D2／D3 平臺內側），連線後沿環狀地板拉遠；內場同一側上下兩角各 1 人連線，各跑到直條上下兩端');
+    setCast(G, '荊棘叢生', P3.thorn.cast, opts.tip ?? '荊棘連線最近的人：外場先站到自己要誘導的荊棘旁（H2／D4 平臺外側角、D2／D3 平臺內側），連線後沿環狀地板拉遠；內場北半、南半各一對（多半是坦克）連線，沿橫條跑到東西兩端');
     say(G, '生於黑暗之物正在操縱暗之植物……', 3);
     busy(G, tCheck + 2);
   });
@@ -276,26 +280,28 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
         });
       });
     });
-    // 內場：西邊一對（西北＋西南）、東邊一對（東北＋東南），沿直條往上下兩端拉開。
-    // 依「現在站在哪一角」選人（放完種子的人可能在別的角落），而且要走得到直條末端（不被荊棘擋住）
+    // 內場：北半一對（西北＋東北）、南半一對（西南＋東南），沿橫條往東西兩端拉開。
+    // 依「現在站在哪一角」選人（放完種子的人可能在別的角落），而且要走得到橫條末端（不被荊棘擋住）；
+    // 推定：角落的坦克（待機格在橫條上）優先，坦克走不到或不在角落才由同角其他人拉
     const goals = new Map<Entity, Cell>();
     plan = opts.innerPairs?.(G) ?? null;
     if (plan) { pairs.push(...plan.pairs); plan.goals.forEach((c, e) => goals.set(e, c)); }
-    else ([[0, 2], [1, 3]] as const).forEach(([a, b]) => {
-      const west = a === 0;
-      const pick = (k: number, north: boolean): Entity | undefined => {
-        const end = cellAt(west ? 1 : 6, north ? 0 : 7)!;
+    else ([[0, 1], [2, 3]] as const).forEach(([a, b]) => {
+      const north = a === 0;
+      const pick = (k: number, west: boolean): Entity | undefined => {
+        const end = pairEnd(north, west);
         const ok = inners(G).filter((e) => {
           const c = cellUnder(e);
           return c && cornerOfCell(c) === k && !goals.has(e) && cellPath(c, end, (x) => cellGone(s, x) || cellThorn(s, x));
         });
-        return ok.length ? G.rng.pickOne(ok) : undefined;
+        const tank = ok.find((e) => roleE(e) === 'MT' || roleE(e) === 'ST');
+        return tank ?? (ok.length ? G.rng.pickOne(ok) : undefined);
       };
       const ea = pick(a, true), eb = pick(b, false);
       if (!ea || !eb) return;
       pairs.push([ea, eb]);
-      goals.set(ea, pairEnd(west, true));
-      goals.set(eb, pairEnd(west, false));
+      goals.set(ea, pairEnd(north, true));
+      goals.set(eb, pairEnd(north, false));
     });
     at(G, G.t + 0.3, () => sendTo(G, goals, tCheck));
     // 打法指定了站的點（例如補師站格子中央拉滿距離）：到了格子再站到那一點
@@ -311,7 +317,7 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
     if (myPull || myPair) alertMsg(G, '你被荊棘叢生連線：拉遠', 2.2, true);
     if (G.cfg.hint && !G.auto) {
       if (myPull) G.hints = [{ ...myPull.to, r: 1.5, label: '沿環狀地板拉遠' }];
-      if (myPair) G.hints = [{ ...(plan ? plan.fix(P) : center(goals.get(P)!)), r: 1.2, label: plan ? plan.label : '跑到直條末端' }];
+      if (myPair) G.hints = [{ ...(plan ? plan.fix(P) : center(goals.get(P)!)), r: 1.2, label: plan ? plan.label : '跑到橫條末端' }];
     }
   });
   at(G, tCheck, () => {
@@ -327,7 +333,7 @@ export function thornTether(G: GameState, t0: number, opts: ThornOpts = {}): num
       if (a.dead || b.dead) return;
       const d = dist(a, b);
       [a, b].forEach((e) => {
-        const fix = plan ? { ...plan.fix(e), r: 1.2, label: plan.label } : { ...center(pairEnd(pairWest([a, b]), e === a)), r: 1.2, label: '跑到直條末端' };
+        const fix = plan ? { ...plan.fix(e), r: 1.2, label: plan.label } : { ...center(pairEnd(pairNorth([a, b]), e === a)), r: 1.2, label: '跑到橫條末端' };
         if (d < (plan ? plan.dist : P3.thorn.pair)) failE(G, e, tag, `內場連線沒拉斷（相距 ${d.toFixed(1)} m）`, fix);
         else if (e.isPlayer) good(G, tag, `內場連線拉斷（相距 ${d.toFixed(1)} m）`, fix);
       });
