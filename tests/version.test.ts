@@ -10,9 +10,9 @@ const pkg = JSON.parse(readFileSync(resolve(__dirname, '../package.json'), 'utf8
 
 describe('版本標示', () => {
   it('版本號從 package.json 注入', () => {
-    expect(pkg.version).toBe('1.0.0-beta.1');
+    expect(pkg.version).toBe('1.0.0');
     expect(APP_VERSION).toBe(pkg.version);
-    expect(RELEASE_LABEL).toBe('正式版 v1.0.0-beta.1');
+    expect(RELEASE_LABEL).toBe('正式版 1.0');
   });
   for (const page of ['index.html', 'guide.html']) {
     it(`${page}：標題是正式版、沒有測試版與抓 BUG 說明、頁首填入版本號`, () => {
@@ -25,7 +25,8 @@ describe('版本標示', () => {
       expect(footerHtml('idyll')).toContain('發現問題歡迎回報');
       document.body.innerHTML = html.slice(html.indexOf('<body>') + 6, html.indexOf('<script type="module"'));
       applyVersion();
-      expect(document.getElementById('ver')!.textContent).toBe('正式版 v1.0.0-beta.1');
+      expect(document.getElementById('ver')!.textContent).toBe('正式版 1.0');
+      expect(document.getElementById('ver')!.textContent).not.toMatch(/beta|v\d/);
     });
   }
 });
