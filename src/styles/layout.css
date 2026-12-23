@@ -202,6 +202,9 @@ body.mobile .stage{max-width:100%}
 /* L2 你的位置 */
 .bseat{font-size:var(--fs-sm);color:var(--muted);background:var(--panel-2);border-radius:8px;padding:6px 10px}
 .bseat b{color:var(--gold-2)}
+/* 單練用換位後的身分開局的說明 */
+.bpractice{font-size:var(--fs-sm);color:var(--fg);background:rgba(92,200,255,.08);border:1px solid rgba(92,200,255,.45);border-radius:8px;padding:6px 10px}
+.bpractice small{display:block;margin-top:2px;font-size:var(--fs-xs);color:var(--muted)}
 /* 區塊小標（先記住、流程） */
 .blabel{margin:0 0 4px!important;font-size:var(--fs-xs);font-weight:700;letter-spacing:.08em;color:var(--muted)}
 /* L3 先記住 */

@@ -3,6 +3,8 @@ import type { Config } from '../core/config';
 import { createRng } from '../core/rng';
 import { SIM_DT } from '../core/tuning';
 import { getDrill } from '../drills';
+import { practiceSeat } from '../drills/swapseat';
+import { baseKey, strategyOfKey } from '../core/strategy';
 import { createState, type GameState, type Sfx } from './state';
 import { step, type InputState } from './simulation';
 import { useAct } from './actions';
@@ -48,6 +50,15 @@ export class Session {
     const drill = getDrill(this.cfg.drill);
     this.frozen = false;
     const G = createState(this.cfg, auto, createRng(seed), drill);
+    // P3 單練：機制只在另一區發生、但這個座位換位後會到那裡時，改操作換位後坐的那個角色（不動機制與 Bot）
+    const ps = practiceSeat(strategyOfKey(this.cfg.drill), baseKey(this.cfg.drill), this.cfg.al, this.cfg.role);
+    if (ps) {
+      const np = G.ents.find((e) => e.al === ps.al && e.role === ps.role)!;
+      G.player.isPlayer = false;
+      np.isPlayer = true;
+      G.player = np;
+      G.practice = { note: ps.note, example: ps.example };
+    }
     if (this.pick) G.pick = { ...this.pick };
     if (!this.cfg.cdReset && this.cdsKeep) G.cds = this.cdsKeep;
     this.G = G;

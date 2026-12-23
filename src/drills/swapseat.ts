@@ -138,3 +138,62 @@ export function swapBrief(s: Strategy, al: Alliance, role: Role): SwapBrief {
     ],
   };
 }
+
+// ---------- 單練用換位後的身分練習 ----------
+// P3 單一機制只發生在某一區（例如波動的詛咒只在外場），但這個座位換位後會到那一區時，
+// 單練直接讓玩家操作「換位後坐的那個座位」開局（只換玩家操作哪一個角色，不動機制、Bot）。
+
+/** 只在某一區發生的 P3 單練：out＝外場、outMT＝外場 MT、in＝內場格子 */
+export const PRACTICE_ZONE: Record<string, 'out' | 'outMT' | 'in'> = {
+  p3curse: 'out', p3impale: 'out', p3interrupt: 'outMT', p2grid: 'in', p3dive: 'in',
+};
+
+/** イディル改換北端時，外場 MT／H2／D1 進的角落（照 mechanics/p2/swap.ts swapPairs：A 隊進東北角、C 隊進西北角，同職能類型） */
+const IDYLL_IN_NORTH: Record<string, string> = {
+  'A-MT': 'C-ST', 'A-H2': 'C-H1', 'A-D1': 'B-D2',
+  'C-MT': 'A-ST', 'C-H2': 'A-H1', 'C-D1': 'B-D1',
+};
+/** 子言（模擬器固定換北側）：照 core/zyPositions.ts ZY_SWAP_PAIRS */
+const ZY_IN_NORTH: Record<string, string> = {
+  'A-MT': 'A-ST', 'A-H2': 'B-D1', 'A-D1': 'A-H1',
+  'C-MT': 'C-ST', 'C-H2': 'B-D2', 'C-D1': 'C-H1',
+};
+
+export interface PracticeSeat {
+  al: Alliance; role: Role;
+  /** 說明卡與舞台提示：「你這次以換位後的身分練習：外場・西平臺（原本是內場・東南角）」 */
+  note: string;
+  /** 換位有不只一種可能時，以哪一種為例 */
+  example: string;
+}
+
+const seatOfKey = (k: string): { al: Alliance; role: Role } => { const [al, role] = k.split('-'); return { al: al as Alliance, role: role as Role }; };
+const zoneText = (al: Alliance, role: Role): string => {
+  const z = zoneOf(al, role);
+  return z === 'in' ? `內場・${CORNER_NAME[`${al}-${role}`]}` : `外場・${z < 0 ? '西' : '東'}平臺`;
+};
+
+/**
+ * 單練 base（去掉 zy: 前綴的 key）要不要用換位後的身分：要的話回傳換位後操作的座位。
+ * 外場只換到內場一種（北端角落為例）；內場角落換到外場：子言到同側平臺、イディル改到另一側平臺，坐 MT／H2／D1（依本人職能類型）。
+ */
+export function practiceSeat(s: Strategy, base: string, al: Alliance, role: Role): PracticeSeat | null {
+  const need = PRACTICE_ZONE[base];
+  if (!need) return null;
+  const k = swapKind(s, al, role), key = `${al}-${role}`;
+  const from = zoneText(al, role);
+  let to: { al: Alliance; role: Role } | null = null, example = '';
+  if (need === 'in' && k === 'goIn') {
+    to = seatOfKey((s === 'zy' ? ZY_IN_NORTH : IDYLL_IN_NORTH)[key]);
+    example = `以換位到${CORNER_NAME[`${to.al}-${to.role}`]}為例（實戰北側或南側看當下落點）`;
+  } else if (need !== 'in' && k === 'maybeOut') {
+    const t = roleType(role);
+    if (need === 'outMT' && t !== 'tank') return null;
+    const cs = CORNER_SIDE[key];
+    const plat: Alliance = s === 'zy' ? (cs === '西' ? 'A' : 'C') : (cs === '西' ? 'C' : 'A');
+    to = { al: plat, role: ROLE_POS[t] };
+    example = `以你的角落（${CORNER_NAME[key]}）被換到外場為例${s === 'zy' && CORNER_NAME[key][1] === '南' ? '；南側兩角的配對依北側推定' : ''}`;
+  }
+  if (!to) return null;
+  return { ...to, example, note: `你這次以換位後的身分練習：${zoneText(to.al, to.role)}（原本是${from}）` };
+}

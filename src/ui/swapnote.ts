@@ -20,6 +20,7 @@ export function swapNoteHtml(s: Strategy, al: Alliance, role: Role, z: string): 
 let lastG: GameState | null = null;
 let lastZone: string | null = null;
 let until = 0;
+let practice = false;
 
 /** 每幀呼叫：偵測玩家所在的區改變（只看座位，不改任何狀態） */
 export function updSwapNote(G: GameState | null, s: Strategy): void {
@@ -27,17 +28,24 @@ export function updSwapNote(G: GameState | null, s: Strategy): void {
   if (!el) return;
   if (!G || !G.p2) { lastG = G; lastZone = null; el.hidden = true; return; }
   const z = String(zoneE(G.player));
-  if (G !== lastG || lastZone === null) { lastG = G; lastZone = z; el.hidden = true; return; }
+  if (G !== lastG || lastZone === null) {
+    lastG = G; lastZone = z;
+    // 單練用換位後的身分開局：開局先說明為什麼站在別的地方（準備、倒數時也顯示）
+    if (G.practice) { el.innerHTML = `<b class="swh">${G.practice.note}</b><span class="swn">${G.practice.example}</span>`; el.hidden = false; until = G.t + SHOW_SECS; practice = true; }
+    else { el.hidden = true; practice = false; }
+    return;
+  }
   if (z !== lastZone) {
     lastZone = z;
     if (G.state === 'run') {
       el.innerHTML = swapNoteHtml(s, G.player.al, G.player.role, z);
       el.hidden = false;
       until = G.t + SHOW_SECS;
+      practice = false;
       // 說明卡「你的位置」改成換位後所在的區（原本標「換位前」那一行）
       const seat = document.querySelector<HTMLElement>('#bText .bseat');
       if (seat) seat.innerHTML = `你是 ${G.player.al} 隊 ${G.player.role} → 現在在<b>${zoneLabel(z)}</b>（換位後）`;
     }
   }
-  if (!el.hidden && (G.t > until || G.state !== 'run')) el.hidden = true;
+  if (!el.hidden && (G.t > until || G.state === 'end' || (!practice && G.state !== 'run'))) el.hidden = true;
 }

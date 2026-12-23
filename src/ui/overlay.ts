@@ -42,7 +42,7 @@ function howTo(session: Session, c: Check): string {
   // 找不到機制說明：只放一句話＋先記住，不把整張說明卡塞進來
   const k = singleForMech(mechName(c.tag));
   const D = k ? singles[k] : getDrill(session.cfg.drill);
-  return `<div class="btext">${D.card ? renderCardLite(D.card, session.cfg) : richBlock(D.brief)}</div>`;
+  return `<div class="btext">${D.card ? renderCardLite(D.card, session.G?.practice ? { al: session.G.player.al, role: session.G.player.role } : session.cfg) : richBlock(D.brief)}</div>`;
 }
 
 /** 開局卡片：只選要怎麼開始（錯誤即停／錯誤不停）；練什麼在上方按鈕列選 */

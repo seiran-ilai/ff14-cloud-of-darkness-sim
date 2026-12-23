@@ -158,6 +158,8 @@ export interface GameState {
   auto: boolean;
   checks: Check[];
   fails: string[];
+  /** 單練用換位後的身分開局（drills/swapseat.ts practiceSeat）：說明卡和舞台提示用的文字 */
+  practice?: { note: string; example: string };
   endT: number;
   hints: Hint[];
   embHint: Hint | null;
