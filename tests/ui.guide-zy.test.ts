@@ -28,7 +28,7 @@ describe('機制教學頁（子言+MMW）', () => {
     expect(document.querySelector('#stratSeg [aria-pressed="true"]')!.textContent).toBe('子言+MMW');
     expect(document.getElementById('gstrat')!.textContent).toContain('子言+MMW');
     expect(document.querySelector('#k-flareholy')!.textContent).toContain('沒被點的人到王腳下集合');
-    expect(document.querySelector('#k-p3swap')!.textContent).toContain('北側兩角');
+    expect(document.querySelector('#k-p3swap')!.textContent).toContain('全員換到對面一側');
     expect(document.querySelector('#k-p3seed')!.textContent).toContain('補師不動');
     expect(document.querySelector('#k-p3fear [data-go]')!.getAttribute('data-go')).toBe('zy:p3fear');
     expect(document.querySelector('#foot .srcgrid')!.textContent).toContain('華容道（P3）');

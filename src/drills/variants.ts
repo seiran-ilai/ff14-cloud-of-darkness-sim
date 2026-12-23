@@ -85,3 +85,24 @@ export const VARIANTS: Record<string, VariantGroup[]> = {
     ],
   }],
 };
+
+/**
+ * 子言+MMW 換掉的樣式（教學頁選子言時優先用這裡的；沒有的照 VARIANTS）。
+ * 混沌迫近：東西兩側各自換北角或南角（mechanics/zy/swap.ts zySwapEnds 的 swapA／swapC）。
+ */
+export const ZY_VARIANTS: Record<string, VariantGroup[]> = {
+  p3swap: [
+    {
+      key: 'swapA', label: '西平臺進', opts: [
+        { value: 'north', label: '東北角', tell: '西平臺 MT、H2、D1 換進<b>東北角</b>', how: '東北角 3 人到<b>西平臺</b>，照本人職能補 MT／H2／D1；進角落的坦克挑釁王。' },
+        { value: 'south', label: '東南角', tell: '西平臺 MT、H2、D1 換進<b>東南角</b>', how: '東南角 3 人到<b>西平臺</b>，照本人職能補 MT／H2／D1；進角落的坦克挑釁王。' },
+      ],
+    },
+    {
+      key: 'swapC', label: '東平臺進', opts: [
+        { value: 'north', label: '西北角', tell: '東平臺 MT、H2、D1 換進<b>西北角</b>', how: '西北角 3 人到<b>東平臺</b>；剩下的兩角彼此互換（可能是對角）；D2～D4 換到對面平臺。' },
+        { value: 'south', label: '西南角', tell: '東平臺 MT、H2、D1 換進<b>西南角</b>', how: '西南角 3 人到<b>東平臺</b>；剩下的兩角彼此互換（可能是對角）；D2～D4 換到對面平臺。' },
+      ],
+    },
+  ],
+};

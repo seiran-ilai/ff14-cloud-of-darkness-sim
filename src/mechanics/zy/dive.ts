@@ -10,7 +10,7 @@ import { zySwapInCell, zyBehindCell } from '../../core/zyPositions';
 import type { Entity, GameState } from '../../game/state';
 import { dive, type DiveOpts } from '../p2/swap';
 
-// 換位不是同職能互換（core/zyPositions.ts ZY_SWAP_PAIRS）：照本人職能，不照座位
+// 換位不是同職能互換（core/zyPositions.ts zySwapPairs）：照本人職能，不照座位
 const typeOf = (e: Entity): 'T' | 'H' | 'D' => ({ tank: 'T', heal: 'H', dps: 'D' } as const)[roleType(e.role)];
 
 export const ZY_DIVE: DiveOpts = {

@@ -7,7 +7,7 @@ import { FEAR_TELL, TRIPLE_ORDER, SEED_LEAVE, DIVE_AFTER, CHARGE_TELL } from './
 import { PHASE_CARD, parseRun, PHASES, runCard } from './run';
 
 /** 混沌迫近：模擬器和實戰不同的地方 */
-const SWAP_SIM = '混沌迫近固定換北側兩角。實戰依當下落點，不一定是北側。';
+const SWAP_SIM = '混沌迫近每局東西兩側各自隨機換北角或南角（實戰看當下落點）。換位規則是照 cycleapple 資料每個座位的三種落點推定；B 隊 H2 的資料寫在平臺，模擬器照備註當成東南角。';
 
 /** 單一階段・P3 華容道（子言+MMW）：規格 3.1 */
 export const ZY_P3_CARD: BriefCard = {
@@ -59,7 +59,7 @@ const ZY_P3_CARDS: Record<string, BriefCard> = {
     todo: { in: ['看王周圍的箭頭：<b>橘色是順時針</b>，藍色是逆時針。', '危險角 3 人依 <b>T → H → D</b> 走到安全區排隊。', '確認前一人離開，再進下一格。'], out: ['MT／D1／D3 往北，H2／D2／D4 往南。', '正側：先站兩側，再進正面。', '側正：先站正面，再到兩側。'] },
   },
   p3swap: {
-    lead: '混沌迫近讓兩個內場角落和外場的 MT／H2／D1 換位。換位後坦克要挑釁。',
+    lead: '混沌迫近讓每個人都換到對面一側：外場 MT／H2／D1 進內場，內場 12 人一定會換，D2～D4 換到對面平臺。換位後坦克要挑釁。',
     // 先記住依座位分「換位前／換位後」（drills/swapseat.ts）
     seatSwap: 'zy',
     sim: [SWAP_SIM],
@@ -82,7 +82,7 @@ const ZY_FIELD_CARDS: Record<string, BriefCard> = {
 
 /** 子言版按鈕小字（只列和イディル改不同的） */
 const ZY_SUB: Record<string, string> = {
-  p3swap: '換北側兩角 → 戰技＋塔',
+  p3swap: '全員換到對面一側 → 戰技＋塔',
   p3fear: '環形／十字（子言站位）',
   p3seed: '先讓凸出格 → 放種子 → 補師＋坦克連線',
   p3charge: '沿斜對角線排一列／散開',

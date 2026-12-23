@@ -44,14 +44,14 @@ const play = (k: string): GameState => {
 const you = (G: GameState): string => `${G.player.al} 隊 ${G.player.role}`;
 
 describe('教學頁：換位後的身分示範（子言 B 隊 D4）', () => {
-  it('波動的詛咒：動畫操作 C 隊 D1，上方標示照實際的「你」寫並註明原本的座位', () => {
+  it('波動的詛咒：動畫操作 A 隊 D1，上方標示照實際的「你」寫並註明原本的座位', () => {
     const G = play('p3curse');
     expect(G.ents.filter((e) => e.isPlayer)).toEqual([G.player]);
-    expect(you(G)).toBe('C 隊 D1');
+    expect(you(G)).toBe('A 隊 D1');
     expect(document.getElementById('gnote')!.textContent).toBe(`這段以換位後的身分示範：黃色「你」＝ ${you(G)}（原本是 B 隊 D4）`);
     const sec = document.getElementById('k-p3curse')!;
-    expect(sec.querySelector('.bpractice')!.textContent).toContain('你這次以換位後的身分練習：外場・東平臺（原本是內場・東南角）');
-    expect(sec.querySelector('.bseat')!.textContent).toBe('你這次操作 C 隊 D1 的位置 → 外場・東平臺（換位後）');
+    expect(sec.querySelector('.bpractice')!.textContent).toContain('你這次以換位後的身分練習：外場・西平臺（原本是內場・東南角）');
+    expect(sec.querySelector('.bseat')!.textContent).toBe('你這次操作 A 隊 D1 的位置 → 外場・西平臺（換位後）');
   });
 
   it('沒有換身分的段落：標示回到原座位，且和動畫裡的「你」一致', () => {

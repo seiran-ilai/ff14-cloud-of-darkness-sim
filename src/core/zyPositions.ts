@@ -57,22 +57,43 @@ export const ZY_THORN_PAIRS: [string, string, [number, number]][][] = [
   [['A-H1', 'A-ST', [4, 1]], ['B-H2', 'B-ST', [3, 6]]],
 ];
 
-// ---------- 混沌迫近（換位）：子言+MMW 固定換北側兩角 ----------
-
+// ---------- 混沌迫近（換位）：子言+MMW，每個人都換到對面一側 ----------
 /** 換位後外場的身分：原內 T／H／D（從格子出來的人）與原外 D2～D4 */
 export type ZyOutLabel = 'iT' | 'iH' | 'iD' | 'D2' | 'D3' | 'D4';
 export const ZY_OUT_LABEL_TEXT: Record<ZyOutLabel, string> = { iT: '原內 T', iH: '原內 H', iD: '原內 D', D2: '原外 D2', D3: '原外 D3', D4: '原外 D4' };
 
-/**
- * 換位的座位配對（座位對座位）：A 隊 MT／H2／D1 和西北角（A ST／H1、B D1）互換，C 隊 MT／H2／D1 和東北角（C ST／H1、B D2）互換；
- * 南側兩角與外場 D2～D4 不動。
- * 小抄 postswap-tiles-northwest-wc／aoe-spread：換進角落的 D 站縱向凸出格（原 A-H1 的座位）、H 站十字路口直向往中間那格（原 B-D1 的座位），
- * 所以不是同職能互換：MT↔ST、H2↔B 隊 D、D1↔H1。換到外場的人站位照本人職能（zyOutRole），不照座位。
- */
-export const ZY_SWAP_PAIRS: [string, string][] = [
-  ['A-MT', 'A-ST'], ['A-H2', 'B-D1'], ['A-D1', 'A-H1'],
-  ['C-MT', 'C-ST'], ['C-H2', 'B-D2'], ['C-D1', 'C-H1'],
+/** 內場四角（西北、東北、西南、東南）的座位：T＝坦克、V＝縱向凸出格、M＝十字路口直向往中間那格 */
+export const ZY_CORNER_SEATS: { T: string; V: string; M: string }[] = [
+  { T: 'A-ST', V: 'A-H1', M: 'B-D1' }, { T: 'C-ST', V: 'C-H1', M: 'B-D2' },
+  { T: 'B-MT', V: 'B-D3', M: 'B-H1' }, { T: 'B-ST', V: 'B-D4', M: 'B-H2' },
 ];
+/** 換位時外場 MT／H2／D1 換進對面一側的北角或南角 */
+export type ZyEnd = 'north' | 'south';
+const seatType = (k: string): 'T' | 'H' | 'D' => (/-(MT|ST)$/.test(k) ? 'T' : /-H/.test(k) ? 'H' : 'D');
+/**
+ * 換位的座位配對（座位對座位）。依 cycleapple 資料每個座位的三種落點（swapNote／anotherSwapNote／thirdSwapNote）反推，
+ * 每個人都換到對面一側：
+ * - 西平臺（A）MT／H2／D1 和東側一角互換（aEnd：東北或東南），東平臺（C）的和西側一角互換（cEnd：西北或西南），兩側各自決定；
+ * - 被換出來的角落 3 人到對面平臺，照本人職能補 MT／H2／D1 的位置（zyOutRole）；
+ * - 外場 D2～D4 和對面平臺的 D2～D4 互換（不進內場）；
+ * - 剩下的兩角（一定一西一東）彼此互換，同一排或對角都有可能；同職能類型對換。
+ * 進角落的人（小抄 postswap-tiles-northwest-wc／aoe-spread）：MT→坦克座位、H2→十字路口直向往中間那格、D1→縱向凸出格，
+ * 所以不是同職能互換。換到外場的人站位照本人職能（zyOutRole），不照座位。
+ */
+export function zySwapPairs(aEnd: ZyEnd, cEnd: ZyEnd): [string, string][] {
+  const ek = aEnd === 'north' ? 1 : 3, wk = cEnd === 'north' ? 0 : 2;
+  const into = (al: Alliance, k: number): [string, string][] => {
+    const c = ZY_CORNER_SEATS[k];
+    return [[key(al, 'MT'), c.T], [key(al, 'H2'), c.M], [key(al, 'D1'), c.V]];
+  };
+  const pairs: [string, string][] = (['D2', 'D3', 'D4'] as Role[]).map((r): [string, string] => [key('A', r), key('C', r)]);
+  pairs.push(...into('A', ek), ...into('C', wk));
+  const w = ZY_CORNER_SEATS[2 - wk], e = ZY_CORNER_SEATS[4 - ek];
+  const es = [e.T, e.V, e.M];
+  [w.T, w.V, w.M].forEach((k) => pairs.push([k, es.find((o) => seatType(o) === seatType(k))!]));
+  return pairs;
+}
+
 
 /**
  * 外場站位用的職能：換位後從格子出來、坐在 MT／H2／D1 座位的人，照本人職能補進 MT（坦克）／H2（補師）／D1（DPS）的位置；
