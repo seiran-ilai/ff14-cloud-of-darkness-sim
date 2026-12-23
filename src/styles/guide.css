@@ -16,7 +16,9 @@
 .gsec.playing{border-color:rgba(233,185,73,.55)}
 .ghead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .ghead h2{margin:0;font-family:var(--f-display);font-size:var(--fs-h3)}
-.gwhy{color:var(--gold-2)}
+.ghead .gsub{flex-basis:100%;margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.gwhy{font-size:var(--fs-xs);color:var(--muted);background:var(--panel-2);border-radius:999px;padding:0 8px}
+.gwhy:empty{display:none}
 .gcols{display:grid;grid-template-columns:minmax(0,480px) minmax(0,1fr);gap:16px;align-items:start}
 .gplayer{display:flex;flex-direction:column;gap:8px}
 /*
@@ -35,7 +37,7 @@
 .gcast span{font-size:var(--fs-md);font-weight:700;color:var(--gold-2);font-variant-numeric:tabular-nums}
 .gprog{display:block;height:8px;border-radius:2px;background:rgba(0,0,0,.6);border:1px solid rgba(233,185,73,.6);overflow:hidden}
 .gprog i{display:block;height:100%;background:linear-gradient(90deg,#9c6a1c,#e9b949 70%,#fff2c2)}
-.gcap em{font-style:normal;font-size:var(--fs-sm);font-weight:700;line-height:1.4;color:#ffe6a3}
+.gcap em{font-style:normal;font-size:var(--fs-sm);font-weight:700;line-height:1.4;color:var(--gold-2)}
 .gtime{font-size:var(--fs-xs);color:var(--muted);font-variant-numeric:tabular-nums;white-space:nowrap}
 .galert{display:flex;flex-direction:column;gap:1px;font-size:var(--fs-md);line-height:1.35;min-width:0}
 .galert b{color:var(--gold-2)}
@@ -46,14 +48,18 @@
 .gvrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
 .gvinfo{display:flex;flex-direction:column;gap:6px}
 .gvopt{display:flex;flex-direction:column;gap:3px;border:1px solid transparent;border-radius:8px;padding:5px 8px}
-.gvopt>b{font-size:var(--fs-sm);color:var(--gold-2)}
+.gvopt>b{font-size:var(--fs-md);color:var(--fg)}
+.gvopt.sel>b{color:var(--gold-2)}
 .gvopt.sel{border-color:var(--gold);background:#231c12}
-.gmigo{margin-top:6px}
+.gmigo{all:unset;display:inline-block;margin-top:6px;font-size:var(--fs-sm);color:var(--muted);cursor:pointer}
+.gmigo:hover,.gmigo:focus-visible{color:var(--fg);text-decoration:underline}
 .gtext{display:flex;flex-direction:column;gap:10px;min-width:0}
 .gtext .milist{gap:8px}
 .gtext details.mi summary{pointer-events:none;list-style:none}
 .gtext details.mi summary::-webkit-details-marker{display:none}
 @media (max-width:1100px){.gcols{grid-template-columns:minmax(0,1fr)}.gplayer{max-width:560px}}
+/* 兩欄版：讀右邊的長說明時，動態圖跟著留在畫面裡 */
+@media (min-width:1101px){.gplayer{position:sticky;top:64px;align-self:start}}
 @media (max-width:720px){
   .gmain{grid-template-columns:minmax(0,1fr)}
   .gnav{display:none}

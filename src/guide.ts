@@ -128,14 +128,14 @@ const MECH_DRILL: Record<string, string> = {
 const drillForMech = (n: string, sectionKey: string): string =>
   DK(sectionKey === 'opener' || sectionKey === 'p2open' ? sectionKey : MECH_DRILL[n] ?? sectionKey);
 
-/** 機制說明卡（全部展開）＋「到模擬器練這個」 */
+/** 機制說明卡（全部展開）＋灰字小連結「練這招 →」（大按鈕「到模擬器練這個」只在動態圖下方放一個） */
 const mechCard = (n: string, sectionKey: string): string =>
-  mechInfoHtml(n, true).replace('</details>', `<button class="btn ghost sm gmigo" data-go="${drillForMech(n, sectionKey)}">到模擬器練這個</button></details>`);
+  mechInfoHtml(n, true).replace('</details>', `<button class="gmigo" data-go="${drillForMech(n, sectionKey)}">練這招 →</button></details>`);
 
 function sectionHtml(k: string): string {
   const D = D_(k), info = D.info ?? [];
   return `<section class="gsec card" id="k-${k}" data-k="${k}">
-    <div class="ghead"><h2>${D.name}</h2><span class="muted">${D.sub}</span><span class="gwhy muted"></span></div>
+    <div class="ghead"><h2>${D.name}</h2><span class="gwhy"></span><p class="gsub">${D.sub}</p></div>
     <div class="gcols">
       <div class="gplayer">
         <div class="gstage" title="點畫面暫停／播放"><canvas class="gcv"></canvas>
@@ -145,7 +145,7 @@ function sectionHtml(k: string): string {
         ${groupsOf(k).length ? `<div class="gvar" data-var></div>` : ''}
         <div class="gctrl">
           <button class="btn ghost sm" data-go="${DK(k)}">到模擬器練這個</button>
-          <span class="muted">點畫面＝暫停／播放・播完自動重播</span>
+          <span class="muted">點畫面可以暫停或播放，播完會自動重播</span>
         </div>
       </div>
       <div class="gtext">
@@ -169,7 +169,7 @@ function renderPage(): void {
     location.href = u.toString();
   }, (v) => STRATEGY_NAME[v as Strategy]);
   $('gstrat').innerHTML = STRAT === 'zy'
-    ? '目前打法：<b>子言+MMW</b>。華容道（P3）的恐懼之雲、荊棘叢生、凝聚式、換位、換位後的戰技＋塔照子言；火光沒被點的人到王腳下集合。子言資料沒寫到的部分暫時照イディル改（說明裡會註明）。'
+    ? '目前打法：<b>子言+MMW</b>。P3 華容道的恐懼之雲、荊棘叢生、凝聚式波動砲、混沌迫近和之後的三重暗之戰技、波動球照子言+MMW；火光沒被點的人到王腳下集合。其他部分和イディル改相同。'
     : '目前打法：<b>イディル改</b>。';
   $('gbody').innerHTML = GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('');
 }
@@ -182,7 +182,7 @@ function renderSeat(): void {
   $('gnote').textContent = `動態圖中黃色「你」＝ ${cfg.al} 隊 ${cfg.role}`;
   KEYS.forEach((k) => {
     const why = unrelated(k, cfg.al, cfg.role);
-    q(k, 'gwhy').textContent = why ? `・你的座位：${why}` : '';
+    q(k, 'gwhy').textContent = why ? `跟你的座位無關：${why}` : '';
     // 說明卡的「你的位置」「先記住」跟著座位換
     const card = D_(k).card, bt = sec(k).querySelector('.gbtext');
     if (card && bt) bt.innerHTML = renderCard(card, cfg, false);
@@ -214,7 +214,7 @@ function updCaption(): void {
   const line = G.line && G.t < G.line.until ? G.line.text : '';
   const al = G.alert && G.t < G.alert.until ? G.alert.text : '';
   put(q(active, 'galert'), [line && `<span class="gline"><small>暗黑之雲</small>${line}</span>`, al && `<b>${al}</b>`].filter(Boolean).join(''));
-  q(active, 'gtime').textContent = !playing ? '⏸ 已暫停・點畫面繼續' : G.state === 'end' ? '結束，馬上重播' : fmtT(G.t);
+  q(active, 'gtime').textContent = !playing ? '已暫停，點畫面繼續' : G.state === 'end' ? '結束，馬上重播' : fmtT(G.t);
 }
 
 function togglePlay(): void {

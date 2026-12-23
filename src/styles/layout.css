@@ -213,7 +213,7 @@ details.bsim{font-size:var(--fs-sm);color:var(--muted)}
 .milist.scroll{max-height:360px;overflow:auto;padding-right:4px}
 details.mi{background:var(--panel-2);border-radius:9px;padding:6px 10px}
 details.mi summary{cursor:pointer;font-weight:700;font-size:var(--fs-md)}
-details.mi[open] summary{color:var(--gold-2);margin-bottom:4px}
+details.mi[open] summary{color:var(--fg);margin-bottom:4px}
 .midl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:8px 10px;font-size:var(--fs-md);line-height:1.65}
 .midl b{color:var(--gold-2)}
 .midl dt{font-size:var(--fs-xs);font-weight:700;padding:1px 6px;border-radius:5px;align-self:start;margin-top:1px;white-space:nowrap}
@@ -228,7 +228,7 @@ details.mi[open] summary{color:var(--gold-2);margin-bottom:4px}
 /* 打法：上方切換、目前打法說明 */
 .stratgrp{border:1px solid var(--accent);border-radius:10px;padding:2px 4px 2px 8px}
 .stratgrp .lbl{color:var(--muted);font-weight:400}
-.stratnote{margin:0;font-size:var(--fs-sm);color:var(--muted)}
+.stratnote{margin:0;max-width:60em;font-size:var(--fs-sm);color:var(--muted)}
 .stratnote b{color:var(--fg)}
 .bstrat{float:right;font-size:var(--fs-xs);font-weight:500;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px}
 .ostrat{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0 0}
