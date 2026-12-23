@@ -70,13 +70,13 @@ function renderStop(session: Session, c: Check): void {
   ov.style.background = '';
   ov.innerHTML = `<div class="ocard ng"><h2>失誤：${c.tag}</h2>
     <ul class="checks"><li class="ng"><span><span class="tg">${fmtT(c.t)}</span>　${c.text}</span></li></ul>
-    ${c.fix ? `<p><b style="color:var(--ok)">正確處理：</b>${c.fix.label}（回放裡用綠圈標出）</p>` : ''}
-    <div class="howto"><b>攻略</b>${howTo(session, c)}</div>
+    ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（回放裡用綠圈標出）</p>` : ''}
+    <div class="howto">${howTo(session, c)}</div>
     <div class="row">
       <button class="btn" id="oFrom">從這裡開始練（${fmtT(from)}）</button>
-      <button class="btn ghost" id="oRe">重新開始</button>
-      <button class="btn ghost" id="oRp">回放</button>
       <button class="btn ghost" id="oDemo">看這段示範</button>
+      <button class="btn ghost" id="oRp">回放</button>
+      <button class="btn ghost" id="oRe">重來（R）</button>
     </div></div>`;
   $('oFrom').onclick = () => { session.startAt = from; session.newGame(false, G.rng.seed); };
   $('oRe').onclick = () => { session.startAt = 0; session.newGame(); };

@@ -88,7 +88,7 @@ describe('全站名詞標示不被拆成一字一行', () => {
       const ov = document.getElementById('ov')!, bad: string[] = [];
       for (const n of names) {
         ov.innerHTML = `<div class="ocard ng"><h2>失誤：${n}</h2><ul class="checks"><li class="ng"><span><span class="tg">0:12</span>　${richText(MECH_INFO[n].how ?? '')}</span></li></ul>`
-          + `<div class="howto"><b>處理方式</b>${mechDl(MECH_INFO[n], ['tell', 'how'])}</div></div>`;
+          + `<p class="ofix"><span class="olabel">正確處理</span>${richText(MECH_INFO[n].tell ?? '')}</p><div class="howto">${mechDl(MECH_INFO[n], ['tell', 'how'])}</div></div>`;
         bad.push(...broken(ov).map((b) => `${n} ${b}`));
       }
       expect(bad).toEqual([]);
