@@ -97,7 +97,7 @@ function items(s: Strategy, key: string, p3 = false): TlItem[] {
 export function guideTimeline(s: Strategy): TlSeg[] {
   const p3 = items(s, 'run:one:p3', true);
   return [
-    { id: 'p1', title: 'P1 開場', sub: '暗之刃有左手、右手、雙手三種，P1 出其中兩種，P2 不帶雲之魔刃的那次是第三種。', items: items(s, 'opener') },
+    { id: 'p1', title: 'P1 開場', sub: '暗之刃有左手、右手、雙手三種：P1 出其中兩種，第三種留給之後第一次不帶雲之魔刃的暗之刃（P2 是時間軸 2 時會延到 P4）。', items: items(s, 'opener') },
     { id: 'tl1', title: 'P2 第一次魔法陣・時間軸 1', sub: '兩套時間軸隨機一套；P4 用另一套。', items: items(s, 'tl1') },
     { id: 'tl2', title: 'P2 第一次魔法陣・時間軸 2', sub: '兩套時間軸隨機一套；P4 用另一套。', items: items(s, 'tl2') },
     { id: 'p3a', title: 'P3 華容道・換位前', sub: '從暗之大氾濫進場到混沌迫近。', items: p3.filter((x) => !x.after) },
