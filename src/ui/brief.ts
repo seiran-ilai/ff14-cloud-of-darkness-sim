@@ -11,6 +11,7 @@ import { randPanelHtml, bindRandPanel } from './randpanel';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
 import { renderCard } from './briefcard';
+import { mitHtml, mitLegend } from '../drills/mitigation';
 
 export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
@@ -39,11 +40,12 @@ export function renderBrief(session: Session): void {
     const canStart = !baseKey(session.cfg.drill).startsWith('weak:');
     let t = `<h2>時間軸</h2>`;
     if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面的部分自動照攻略跑）。'}${session.startAt > 0 ? `目前從 <b>${fmtT(session.startAt)}</b> 開始　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
+    t += mitLegend(isMobile());
     t += `<ul class="seq" id="seq">${G.seq.map((s, i) => {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');
-      // 每列前面加分類色徽章（王招式金、小王招式紫、狀態用遊戲圖示）
+      // 每列前面加分類色徽章（王招式金、小王招式紫、狀態用遊戲圖示）；招式名後面是減傷標記（drills/mitigation.ts）
       const g = glossIn(s.label);
-      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${s.label}</span></span>`;
+      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${s.label}</span>${s.emb ? '' : mitHtml(s.label)}</span>`;
       return `<li class="${cls}">${canStart && !s.emb && s.t > 0 ? `<button data-from="${i}" title="從這裡開始練">${inner}</button>` : inner}</li>`;
     }).join('')}</ul>`;
     sc.innerHTML = t;

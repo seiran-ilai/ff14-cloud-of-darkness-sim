@@ -28,6 +28,18 @@ import { renderCard } from './ui/briefcard';
 import { applyVersion, RELEASE_LABEL } from './core/version';
 import { bindReport } from './ui/report';
 import { practiceSeat } from './drills/swapseat';
+import { mechDl, mechInfo } from './drills/mechinfo';
+import { guideTimeline, type TlItem, type TlSeg } from './drills/guidetl';
+import { mitHtml, mitLegend } from './drills/mitigation';
+import { glossIn } from './core/glossary';
+import { badgeHtml } from './ui/glossary';
+import { store } from './core/storage';
+
+/** 排序：依機制（原本的段落）／依時間軸（照實戰先後，P3 分換位前後）；玩家的選擇記在 localStorage */
+type View = 'mech' | 'tl';
+const VIEWS: readonly View[] = ['mech', 'tl'];
+const VIEW_NAME: Record<View, string> = { mech: '依機制', tl: '依時間軸' };
+let view: View = store.get<string>('guideSort', 'mech') === 'tl' ? 'tl' : 'mech';
 
 /** 教學的單元：直接用模擬器的練習項目 key */
 const GROUPS: [string, string[]][] = [
@@ -158,9 +170,53 @@ function sectionHtml(k: string): string {
     </div></section>`;
 }
 
-function renderPage(): void {
-  $('gnav').innerHTML = GROUPS.map(([g, ks]) => `<div class="ggroup"><p>${g}</p>${ks.map((k) => `<a class="gitem" href="#k-${k}" data-k="${k}">${D_(k).name}</a>`).join('')}</div>`).join('');
+// ---------- 依時間軸排序（資料：drills/guidetl.ts，直接排一次練習項目的時間軸） ----------
+const TL: TlSeg[] = guideTimeline(STRAT);
+/** 這招在「依機制」排序時是哪一段（看動態圖用） */
+const secOf = (n: string): string | undefined => KEYS.find((k) => (D_(k).info ?? []).includes(n));
+
+function tlItemHtml(i: TlItem): string {
+  const g = glossIn(i.label), see = i.info.map(secOf).find(Boolean);
+  const more = i.info.filter((n) => mechInfo(n)).map((n) => `<p class="gtlmn">${n}</p>${mechDl(mechInfo(n)!)}`).join('');
+  return `<li class="gtli${i.after ? ' after' : ''}"><div class="gtlrow"><span class="gtlt">${fmtT(i.t)}</span>`
+    + `<span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${i.name}</span>`
+    + `${i.nth ? `<span class="gtlnth">第 ${i.nth} 次</span>` : ''}${mitHtml(i.label)}</span></div>`
+    + `${i.note ? `<p class="gtlnote">${richText(i.note)}</p>` : ''}`
+    + `${more ? `<details class="gtlmore"><summary>效果／預兆／應對</summary>${more}<p class="gtlgo">`
+      + `${see ? `<button class="gmigo" data-see="${see}">看動態圖 →</button>` : ''}<button class="gmigo" data-go="${drillForMech(i.info[0], see ?? '')}">練這招 →</button></p></details>` : ''}</li>`;
+}
+const tlHtml = (): string => `<p class="gtlhint">時間是單獨練那一段時，練習畫面時間軸上的時間。展開一招看效果／預兆／應對；「看動態圖」會切回依機制排序、跳到那一段。</p>${mitLegend(false)}`
+  + TL.map((s) => `<section class="card gtlseg" id="t-${s.id}"><h2 class="gphase">${s.title}</h2><p class="gtlsub">${richText(s.sub)}</p>`
+    + `${s.items.length ? `<ol class="gtl">${s.items.map(tlItemHtml).join('')}</ol>` : ''}</section>`).join('');
+
+/** 索引（左側／手機下拉）跟著排序換 */
+function renderNav(): void {
+  if (view === 'tl') {
+    $('gnav').innerHTML = `<div class="ggroup"><p>時間軸</p>${TL.map((s) => `<a class="gitem" href="#t-${s.id}" data-t="${s.id}">${s.title}</a>`).join('')}</div>`;
+    $('gsel').innerHTML = TL.map((s) => `<option value="t:${s.id}">${s.title}</option>`).join('');
+    if (location.hash.startsWith('#t-')) ($('gsel') as HTMLSelectElement).value = `t:${location.hash.slice(3)}`;
+    return;
+  }
+  $('gnav').innerHTML = GROUPS.map(([g, ks]) => `<div class="ggroup"><p>${g}</p>${ks.map((k) => `<a class="gitem${k === active ? ' on' : ''}" href="#k-${k}" data-k="${k}">${D_(k).name}</a>`).join('')}</div>`).join('');
   $('gsel').innerHTML = GROUPS.map(([g, ks]) => `<optgroup label="${g}">${ks.map((k) => `<option value="${k}">${D_(k).name}</option>`).join('')}</optgroup>`).join('');
+  if (active) ($('gsel') as HTMLSelectElement).value = active;
+}
+
+/** 換排序：save＝記住玩家的選擇（從時間軸點「看動態圖」暫時切回時不記） */
+function setView(v: View, save: boolean): void {
+  view = v;
+  if (save) store.set('guideSort', v);
+  seg($('gSort'), VIEWS, view, (x) => setView(x as View, true), (x) => VIEW_NAME[x as View]);
+  $('gmech').hidden = v !== 'mech';
+  $('gtl').hidden = v !== 'tl';
+  renderNav();
+  // 動態圖的說明和速度只在依機制排序有用
+  $('gnote').hidden = v === 'tl';
+  $('gSpeed').parentElement!.hidden = v === 'tl';
+  if (v === 'mech') resize();
+}
+
+function renderPage(): void {
   $('foot').innerHTML = footerHtml(STRAT, '動態圖是模擬器的示範（每個角色自動照攻略站位跑），捲到哪一段就播放哪一段；黃色「你」是上方選的座位。');
   // 回報錯誤：帶入打法、目前看的段落、座位
   bindReport(() => ({ strategy: STRAT, drill: active ? D_(active).name : undefined, drillKey: active ? DK(active) : undefined, al: cfg.al, role: cfg.role, seed, page: '機制教學' }));
@@ -176,7 +232,7 @@ function renderPage(): void {
   $('gstrat').innerHTML = STRAT === 'zy'
     ? '目前打法：<b>子言+MMW</b>。P3 華容道的恐懼之雲、荊棘叢生、凝聚式波動砲、混沌迫近和之後的三重暗之戰技、波動球照子言+MMW；火光沒被點的人到王腳下集合。其他部分和イディル改相同。'
     : '目前打法：<b>イディル改</b>。';
-  $('gbody').innerHTML = GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('');
+  $('gbody').innerHTML = `<div id="gmech">${GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('')}</div><div id="gtl" hidden>${tlHtml()}</div>`;
 }
 
 /** 上方「你」的說明：照動畫裡實際操作的角色（isPlayer）寫；以換位後的身分示範時註明原本的座位 */
@@ -241,7 +297,7 @@ function frame(now: number): void {
   last = now;
   const G = session.G;
   if (G && playing) {
-    if (G.state === 'end') { endWait += real; if (endWait > 2) restart(); }
+    if (view === 'tl') { /* 時間軸排序看不到動態圖，不推進 */ } else if (G.state === 'end') { endWait += real; if (endWait > 2) restart(); }
     else session.advance(real * speed);
   }
   draw(session.G, cfg, { alpha: session.alpha });
@@ -259,13 +315,16 @@ renderSeat();
 const renderSpeed = (): void => seg($('gSpeed'), SPEEDS, speed, (v) => { speed = +v; renderSpeed(); }, (v) => `${v}x`);
 renderSpeed();
 
+const jumpTl = (id: string): void => { $(`t-${id}`).scrollIntoView({ behavior: 'smooth', block: 'start' }); history.replaceState(null, '', `#t-${id}`); ($('gsel') as HTMLSelectElement).value = `t:${id}`; };
 $('gnav').onclick = (e) => {
+  const t = (e.target as HTMLElement).closest<HTMLElement>('[data-t]');
+  if (t) { e.preventDefault(); jumpTl(t.dataset.t!); return; }
   const a = (e.target as HTMLElement).closest<HTMLElement>('[data-k]');
   if (!a) return;
   e.preventDefault();
   jump(a.dataset.k!);
 };
-($('gsel') as HTMLSelectElement).onchange = (e) => jump((e.target as HTMLSelectElement).value);
+($('gsel') as HTMLSelectElement).onchange = (e) => { const v = (e.target as HTMLSelectElement).value; if (v.startsWith('t:')) jumpTl(v.slice(2)); else jump(v); };
 $('gbody').onclick = (e) => {
   const t = e.target as HTMLElement;
   // 點動態圖：暫停／播放（還沒在播的那段就開始播）
@@ -275,6 +334,9 @@ $('gbody').onclick = (e) => {
     if (k !== active) { activate(k); if (!playing) togglePlay(); } else togglePlay();
     return;
   }
+  // 依時間軸排序的「看動態圖」：暫時切回依機制排序，跳到那一段
+  const see = t.closest<HTMLElement>('[data-see]');
+  if (see) { setView('mech', false); jump(see.dataset.see!); if (!playing) togglePlay(); return; }
   // 到模擬器練這個：帶著座位與練習項目回到模擬器
   const go = t.closest<HTMLElement>('[data-go]');
   if (go) {
@@ -310,5 +372,8 @@ window.addEventListener('resize', resize);
 
 const start = location.hash.startsWith('#k-') ? location.hash.slice(3) : '';
 activate(KEYS.includes(start) ? start : KEYS[0]);
+// 網址指定了某一段（#k-）就用依機制排序看那一段（不改記住的排序）
+setView(KEYS.includes(start) ? 'mech' : view, false);
 if (KEYS.includes(start)) sec(start).scrollIntoView();
+else if (location.hash.startsWith('#t-') && view === 'tl') document.getElementById(location.hash.slice(1))?.scrollIntoView();
 requestAnimationFrame(frame);

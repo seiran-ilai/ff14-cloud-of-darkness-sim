@@ -13,6 +13,28 @@
 .gbody{display:flex;flex-direction:column;gap:16px;min-width:0}
 .gphase{margin:10px 0 0;font-family:var(--f-display);font-size:var(--fs-h2);color:var(--gold)}
 .gsec{scroll-margin-top:64px}
+#gmech,#gtl{display:flex;flex-direction:column;gap:16px;min-width:0}
+#gmech[hidden],#gtl[hidden],.gbar [hidden]{display:none}
+/* 依時間軸排序：每段一張卡，每招一列（時間｜圖示＋招式名＋第幾次／換位後＋減傷標記），下面是差異與收合的說明 */
+.gtlseg{scroll-margin-top:64px}
+.gtlseg .gphase{margin:0}
+.gtlsub,.gtlhint{margin:4px 0 0;font-size:var(--fs-sm);color:var(--muted)}
+.gtlhint{margin:0}
+.gtl{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:2px}
+.gtli{border-radius:8px;padding:5px 8px}
+.gtli:hover{background:var(--panel-2)}
+.card.gtlseg>h2.gphase{font-family:var(--f-display);font-size:var(--fs-h2);font-weight:700;letter-spacing:0;color:var(--gold)}
+.gtlrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:8px;align-items:center;font-size:var(--fs-md)}
+.gtlt{color:var(--muted);font-variant-numeric:tabular-nums}
+.gtlrow .seql{flex-wrap:wrap}
+.gtlnth{flex:none;font-size:var(--fs-xs);color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 7px;white-space:nowrap}
+.gtlnote{margin:2px 0 0 60px;font-size:var(--fs-sm);color:var(--fg);line-height:1.6}
+.gtlmore{margin:2px 0 0 60px}
+.gtlmore summary{cursor:pointer;font-size:var(--fs-sm);color:var(--muted)}
+.gtlmn{margin:8px 0 2px;font-weight:700;color:var(--fg)}
+.gtlgo{margin:4px 0 0}
+.gtlgo .gmigo{margin-right:14px}
+@media (max-width:720px){.gtlrow{grid-template-columns:44px minmax(0,1fr)}.gtlnote,.gtlmore{margin-left:0}}
 .gsec.playing{border-color:rgba(233,185,73,.55)}
 .ghead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .ghead h2{margin:0;font-family:var(--f-display);font-size:var(--fs-h3)}
