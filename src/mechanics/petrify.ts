@@ -1,6 +1,7 @@
 /*
  * 超石化
- * 時間點（相對 t0）：0 台詞＋詠唱、場外出現 3 個邪眼（正面 1 個＋隨機東或西 2 個）；+3 Bot 轉身；+cast 判定。
+ * 時間點（相對 t0）：0 台詞＋詠唱、場外出現 2 個邪眼（隨機東或西，同一側、南北各一）；+3 Bot 轉身；+cast 判定。
+ * 邪眼配置依據：灰機 wiki「在場外召喚兩個邪眼」；consolegameswiki「只有東或西其中一側可以看」，所以兩個在同一側。
  * 判定規則：面向王或任一邪眼 gazeAngle 以內 → 石化 stoneDur 秒（無法行動，非致命失誤）。
  * 處理（兩種都可以，判定只看面向）：
  *   原地背對（攻略）：面向沒有邪眼的東或西。
@@ -16,11 +17,8 @@ import { at, setCast, say, seqAdd, variant, type Entity, type GameState } from '
 import { good, hurtPlayer, botHit } from '../game/results';
 import { npcs } from '../game/bots';
 
-/** 正面的邪眼（王的北邊、場外） */
-export const FRONT_EYE: Vec = { x: 0, y: -(R + PETRIFY.eyeOut) };
-
-/** 王與三個邪眼的位置（正面 1 個＋側邊 2 個）；side = −1 西、1 東 */
-export const gazeSources = (side: number): Vec[] => [BOSS, FRONT_EYE, { x: side * (R + PETRIFY.eyeOut), y: -PETRIFY.eyeY }, { x: side * (R + PETRIFY.eyeOut), y: PETRIFY.eyeY }];
+/** 王與兩個邪眼的位置（同一側、南北各一）；side = −1 西、1 東 */
+export const gazeSources = (side: number): Vec[] => [BOSS, { x: side * (R + PETRIFY.eyeOut), y: -PETRIFY.eyeY }, { x: side * (R + PETRIFY.eyeOut), y: PETRIFY.eyeY }];
 
 /** 角落面壁：王最左（s = −1）／最右（s = 1）側的角落位置，以及面向場外的方向（西北／東北） */
 export const cornerSpot = (s: number): Vec => ({ x: s * PETRIFY.cornerX, y: PETRIFY.cornerY });

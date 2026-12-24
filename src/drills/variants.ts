@@ -35,14 +35,14 @@ export const VARIANTS: Record<string, VariantGroup[]> = {
   petrify: [
     {
       key: 'petrifyHow', label: '處理方式', opts: [
-        { value: 'stay', label: '原地背對', tell: '看側邊的邪眼在東還是西', how: '留在原地，判定時<b>面向沒有邪眼的東或西</b>（背對王、正面邪眼和側邊邪眼）。在場地中央要同時背對三個方向，視角比較難調。' },
-        { value: 'corner', label: '角落面壁（更安全）', tell: '超石化開始詠唱就可以跑，不用等邪眼位置', how: '跑到<b>王最左側或最右側的角落</b>（王的翅膀邊緣是盲區），<b>面向場外</b>（看著場地外牆）；讀條快結束前保持不動，判定結束再回頭。不管側邊邪眼在哪邊都安全。' },
+        { value: 'stay', label: '原地背對', tell: '看 2 個邪眼在東還是西', how: '留在原地，判定時<b>面向沒有邪眼的東或西</b>（同時背對王和 2 個邪眼）。' },
+        { value: 'corner', label: '角落面壁（更安全）', tell: '超石化開始詠唱就可以跑，不用等邪眼位置', how: '跑到<b>王最左側或最右側的角落</b>（王的翅膀邊緣是盲區），<b>面向場外</b>（看著場地外牆）；讀條快結束前保持不動，判定結束再回頭。不管邪眼在哪邊都安全。' },
       ],
     },
     {
-      key: 'petrify', label: '側邊邪眼', opts: [
-        { value: 'west', label: '邪眼在西', tell: '正面 1 個＋場外<b>西側</b> 2 個邪眼', how: '原地背對：判定時<b>面向東</b>。' },
-        { value: 'east', label: '邪眼在東', tell: '正面 1 個＋場外<b>東側</b> 2 個邪眼', how: '原地背對：判定時<b>面向西</b>。' },
+      key: 'petrify', label: '邪眼位置', opts: [
+        { value: 'west', label: '邪眼在西', tell: '場外<b>西側</b> 2 個邪眼', how: '原地背對：判定時<b>面向東</b>。' },
+        { value: 'east', label: '邪眼在東', tell: '場外<b>東側</b> 2 個邪眼', how: '原地背對：判定時<b>面向西</b>。' },
       ],
     },
   ],

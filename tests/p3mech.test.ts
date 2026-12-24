@@ -5,6 +5,8 @@ import { sbPos, cellAt, center, cellUnder, zoneE } from '../src/core/p2';
 import { hitHalf, hitRing, hitLine } from '../src/core/hit';
 import { TRIPLE, P3, HIT } from '../src/core/tuning';
 import { BOSS3 } from '../src/mechanics/p2/common';
+import { gazeSources } from '../src/mechanics/petrify';
+import { BOSS } from '../src/core/constants';
 import { cellSafePoint } from '../src/game/p3plan';
 import { halfDir } from '../src/mechanics/p2/triple';
 import type { GameState } from '../src/game/state';
@@ -227,5 +229,16 @@ describe('時間軸 1 單獨練：暗之刃規則沿用原本（超賦後單手�
       if (m.length !== 2 || m[1] === 'B' || m[0] === m[1]) bad.push(`seed=${seed}: ${m.join(',')}`);
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('超石化：場外 2 個邪眼，同在東或西一側', () => {
+  it('gazeSources＝王＋2 個邪眼', () => {
+    for (const side of [-1, 1]) {
+      const [boss, ...eyes] = gazeSources(side);
+      expect(boss).toEqual(BOSS);
+      expect(eyes).toHaveLength(2);
+      eyes.forEach((e) => expect(Math.sign(e.x)).toBe(side));
+    }
   });
 });
