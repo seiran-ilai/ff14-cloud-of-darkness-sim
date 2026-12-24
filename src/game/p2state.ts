@@ -48,6 +48,10 @@ export interface P2State {
   reserve: Map<number, number>;
   /** 這段時間內 Bot 不去刷新格子（機制進行中） */
   busyUntil: number;
+  /** 潛地式最後一發追擊打完的時間（之後的三重暗之戰技等追擊結束才讓內場換格） */
+  chaseUntil: number;
+  /** 三重暗之戰技最後一擊後 0.5 秒（期間潛地式不把內場搬回座位；換位後追擊打完的人等到這時才跑完一圈） */
+  tripleUntil: number;
   thorns: Thorn[];
   links: Link[];
   /** 恐懼之雲的特效（王身邊的環形／方形暗雲） */
@@ -64,7 +68,7 @@ export function createP2(): P2State {
   return {
     cells: CELLS.map(() => ({ who: -1, stand: 0, doomAt: null, goneUntil: null })),
     sb: [{ side: -1, glow: null }, { side: 1, glow: null }],
-    innerTowers: [], outerTowers: [], bleedUntil: 0, reserve: new Map(), busyUntil: 0,
+    innerTowers: [], outerTowers: [], bleedUntil: 0, reserve: new Map(), busyUntil: 0, chaseUntil: 0, tripleUntil: 0,
     thorns: [], links: [], fear: null, aura: null, vanished: false, plan: [0, 0, 0, 0],
   };
 }

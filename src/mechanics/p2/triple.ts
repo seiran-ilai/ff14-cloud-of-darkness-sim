@@ -83,6 +83,7 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
   const P = G.player;
   // 換位後玩家的區域會變：判定時才讀
   const pzOf = (): ReturnType<typeof zoneE> => zoneE(P);
+  at(G, t0, () => { G.p2!.tripleUntil = t0 + TRIPLE.cast + 2 * TRIPLE.gap + 0.5; });
   at(G, t0, () => { setCast(G, '三重暗之戰技', TRIPLE.cast, '記住小王依序亮的三個球！單手球→躲到沒球那半邊；雙手球→兩人分攤；黑霧→照相對方向散開'); });
   let last = t0;
   for (let k = 0; k < 3; k++) {
@@ -99,7 +100,8 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
     at(G, show + TRIPLE.showFor, () => ([-1, 1] as Side[]).forEach((side) => { G.p2!.sb[side < 0 ? 0 : 1].glow = null; }));
     // 內場：靠這一側小王的兩個角落，換到單手球打不到的格子。球的順序詠唱中就看得到，
     // 所以第一擊在詠唱一開始、之後在上一擊一打完就開始換（一次只能走一格，3 秒常常不夠）
-    at(G, k === 0 ? t0 + 0.6 : hit - TRIPLE.gap + 0.2, () => {
+    // 換位後的三重暗之戰技和潛地式的追擊重疊：追擊還沒打完時先不換格（被點的人在跑、其他人在凸出格讓路）
+    const dodge = (): void => {
       // 內場這段時間不要去刷新格子（會走進半場範圍）
       busy(G, hit + 0.5);
       ([-1, 1] as Side[]).forEach((side) => {
@@ -110,11 +112,18 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
         (side < 0 ? [0, 2] : [1, 3]).forEach((corner) => {
           // 正在換格的人（例如詠唱前剛開始刷新格子）也要看他要走去的那格
           const ok = (c: Cell | undefined): boolean => !c || safe(c);
-          if (cornerMembers(G, corner).every((e) => ok(cellUnder(e)) && (!e.mt || ok(cellUnder(e.mt))))) return;
-          rearrange(G, corner, (_e, cell) => safe(cell), G.t, hit - 0.2);
+          // 站在別的角落的人（換位後潛地式跑到一半停下的人）跟著所在的角落一起躲；不在這一角的成員交給所在的角落
+          const inZone = (e: Entity): boolean => { const u = cellUnder(e); return !!u && cornerOfCell(u) === corner; };
+          const mem = cornerMembers(G, corner);
+          const guests = G.ents.filter((e) => !e.dead && isBot(G, e) && zoneE(e) === 'in' && inZone(e) && !mem.includes(e));
+          const away = new Set(mem.filter((e) => cellUnder(e) && !inZone(e)));
+          if ([...mem, ...guests].every((e) => ok(cellUnder(e)) && (!e.mt || ok(cellUnder(e.mt))))) return;
+          rearrange(G, corner, (_e, cell) => safe(cell), G.t, hit - 0.2, undefined, away, guests);
         });
       });
-    });
+    };
+    const wait = (): void => { const w = G.p2!.chaseUntil; if (w > G.t) at(G, w, wait); else dodge(); };
+    at(G, k === 0 ? t0 + 0.6 : hit - TRIPLE.gap + 0.2, wait);
     // 放招：不再亮球，照記住的順序處理（Bot 記得順序）
     at(G, hit - TRIPLE.tell, () => {
       ([-1, 1] as Side[]).forEach((side) => {

@@ -33,8 +33,8 @@ export const ZY_WAVE2: WaveballOpts = {
   groupName: ['原內組（12／9 點）', '原外組（6／3 點）'],
 };
 
-/** 換位後的波動球＋跳躍波動砲（和イディル改同一時間軸：跳躍波動砲 t0+1，外場躲完才去踩塔）；回傳塔判定的時間 */
-export function zyWave2(G: GameState, t0: number): number {
-  const jEnd = zyJump(G, t0 + 1);
-  return waveball(G, t0, jEnd + 0.5, ['MT', 'H2', 'D1'], ZY_WAVE2);
+/** 換位後的波動球＋跳躍波動砲（和イディル改同一時間軸：t0 波動球、jumpAt 跳躍波動砲，外場躲完才去踩塔）；回傳塔判定的時間 */
+export function zyWave2(G: GameState, t0: number, jumpAt: number, soak?: number): number {
+  const jEnd = zyJump(G, jumpAt);
+  return waveball(G, t0, jEnd + 0.5, ['MT', 'H2', 'D1'], { ...ZY_WAVE2, soak });
 }

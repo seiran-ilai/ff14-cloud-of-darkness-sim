@@ -49,6 +49,8 @@ export interface WaveballOpts {
   tip?: string;
   /** 外場塔的說明（第 1 組、第 2 組） */
   groupName?: [string, string];
+  /** 塔出現後幾秒判定（預設 WAVEBALL.soak；換位後照 cactbot 用 POSTSWAP.soak） */
+  soak?: number;
 }
 
 /** g1：踩 12／9 點塔的外場座位（第二次：換位前在內場的人＝MT、H2、D1） */
@@ -56,7 +58,7 @@ export function waveball(G: GameState, t0: number, outerAfter: number, g1: Role[
   const gOf = (r: Role): 1 | 2 => (g1.includes(r) ? 1 : 2);
   const tag = '波動球（踩塔）';
   seqAdd(G, t0, '波動球（出塔）');
-  const tOn = t0 + WAVEBALL.cast, tRes = tOn + WAVEBALL.soak;
+  const tOn = t0 + WAVEBALL.cast, tRes = tOn + (opts.soak ?? WAVEBALL.soak);
   const P = G.player;
   // 換位後玩家的區域會變：判定時才讀
   const pzOf = (): ReturnType<typeof zoneE> => zoneE(P);

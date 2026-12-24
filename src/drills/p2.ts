@@ -9,7 +9,7 @@ import { p2Walkable } from '../game/p2state';
 import { greatDeluge } from '../mechanics/greatDeluge';
 import { enterP2 } from '../mechanics/p2/enter';
 import { domain } from '../mechanics/p2/domain';
-import { DOMAIN, P3 } from '../core/tuning';
+import { DOMAIN, P3, POSTSWAP, WAVEBALL, DELUGE } from '../core/tuning';
 import { triple } from '../mechanics/p2/triple';
 import { waveball } from '../mechanics/p2/waveball';
 import { curse } from '../mechanics/p2/curse';
@@ -19,7 +19,7 @@ import { type FearKind } from '../mechanics/p2/fear';
 import { jump, spinJumpAt } from '../mechanics/p2/spin';
 import { impale, vanish } from '../mechanics/p2/swap';
 import { deluge } from '../mechanics/deluge';
-import { allSettle } from '../mechanics/p2/common';
+import { allSettle, outerSettle } from '../mechanics/p2/common';
 import { flowHtml } from './mechinfo';
 import { fearS, thornS, chargeS, swapS, tripleS, seedsS, spinS, jumpS, diveS, waveball1S } from './strat';
 import { zyWave2 } from '../mechanics/zy/art';
@@ -50,9 +50,9 @@ export function p3Open(G: GameState, t0: number): number {
 }
 
 /**
- * P3 華容道全段（攻略順序，docs/p2-strategy.md 第 3 節；各機制起點秒數都是估計）：
+ * P3 華容道全段（攻略順序，docs/p2-strategy.md 第 3 節；換位前起點秒數是估計，換位後照 cactbot 的相對時間）：
  * 開場 → 恐懼之雲 → 波動的詛咒 → 種子彈 → 恐懼之雲 → 荊棘叢生＋小王暗之氾濫 → 凝聚式／分散式 → 磔殺
- * → 迴旋式＋跳躍波動砲 → 混沌迫近 → 波動球 2 回＋跳躍波動砲＋波動的詛咒 2 回 → 深暗領域 → 潛地式＋三重暗之戰技（只有分攤）
+ * → 迴旋式＋跳躍波動砲 → 混沌迫近 → 波動的詛咒 2 回 → 波動球 2 回＋跳躍波動砲 → 深暗領域 → 潛地式＋三重暗之戰技（只有分攤）
  * → 恐懼之雲 → 跳躍波動砲 → 分散式／凝聚式（和第一次相反）→ 小王暗之氾濫 → 雲散 → 暗之氾濫（場地恢復）。
  * 回傳暗之氾濫結束的時間（連續模式接 P4）。
  * 子言+MMW（G.strategy＝'zy'）：順序相同，恐懼之雲／種子彈／荊棘叢生／凝聚式／分散式／迴旋式／跳躍波動砲／換位／
@@ -90,39 +90,35 @@ export function p3Seg(G: GameState, t0: number): number {
   // 第一次詛咒最長 97 秒：全部放完才換位（換位前上的詛咒不會留到換位後）
   const i = Math.max(spinEnd + 3.4, c1 + 3);
   swapS(G, i);
-  const j = i + 9;
-  // 王的時間軸兩套打法相同（cactbot：換位後波動球＋跳躍波動砲，三重暗之戰技在潛地式之後）；子言只換外場站位
-  const wEnd = zy ? zyWave2(G, j) : waveball(G, j, jump(G, j + 1) + 0.5, ['MT', 'H2', 'D1']);
-  const c2 = curse(G, j + 8, [25, 56, 104]);
-  // 換位後的深暗領域（cactbot：塔判定 841.5 → 深暗領域判定 847.5 → 潛地式詠唱 856.5，即塔判定後 +6、+15）
-  domain(G, wEnd + 6 - DOMAIN.cast);
-  const k = wEnd + 15;
-  diveS(G, k);
-  // 三重暗之戰技等潛地式被點的人跑完一圈、25 秒的詛咒放完才開始（內場要躲單手球、外場要站位）
-  // 躲完回座位：內場躲單手球時換到別的格子，不搬回來的話，下一個恐懼之雲要從亂掉的格子出發，
-  // 一整角的人要排隊穿過交叉格，常常來不及到位
-  allSettle(G, tripleS(G, k + 19, true) + 0.3);
-  // 第三次恐懼之雲在第二次詛咒 56 秒那一發之後才詠唱（cactbot：詛咒 876.1 → 恐懼之雲 891.1；
-  // 補上深暗領域後潛地式往後 12 秒，不等的話恐懼之雲判定剛好撞上詛咒結束，外場站位和面向會打架）
-  const l = Math.max(k + 32, j + 8 + P3.curse.cast + 56 + 2);
-  fearS(G, l);
-  const m = l + 9;
-  jumpS(G, m);
-  const n = m + 10;
-  chargeS(G, n, first === 'charge' ? 'spread' : 'charge');
-  const o = n + 10;
-  sbDeluge(G, o);
-  // 第二次波動的詛咒最長 104 秒：等最後一發打完才雲散
-  const p = Math.max(o + 8, Math.max(c1, c2) + 2);
+  // 換位後照 cactbot 的相對時間（core/tuning.ts POSTSWAP；S＝混沌迫近判定）。王的時間軸兩套打法相同，子言只換外場站位
+  const S = i + P3.swap.cast, X = POSTSWAP;
+  const c2 = curse(G, S + X.curse - P3.curse.cast, [25, 56, 104]);
+  const jT = S + X.jumpHit - 4, wT = S + X.ballOn - WAVEBALL.cast, soak = X.tower - X.ballOn;
+  if (zy) zyWave2(G, wT, jT, soak); else waveball(G, wT, jump(G, jT) + 0.5, ['MT', 'H2', 'D1'], { soak });
+  domain(G, S + X.domain - DOMAIN.cast);
+  diveS(G, S + X.dive);
+  // 三重暗之戰技和潛地式的追擊重疊（cactbot 也是）：模擬器的追擊結束得比實戰晚一點，三重暗之戰技晚 0.7 秒詠唱，
+  // 第一擊前才有時間換格（triple.ts 等追擊打完才換）。被點的人追擊打完就停在所在的角落一起躲，戰技結束後才跑完一圈；
+  // 內場回座位由潛地式接手（swap.ts resumeRun），這裡只讓外場回待機位置。
+  // 詛咒 56 秒那一發（S+67.9）和最後一擊幾乎同時：放完詛咒外場才回待機位置，免得走進別人的扇形
+  const tEnd = tripleS(G, S + X.triple + 0.7, true);
+  outerSettle(G, Math.max(tEnd, S + X.curse + 56) + 0.3);
+  fearS(G, S + X.fear - P3.fear.cast);
+  jumpS(G, S + X.jump2Hit - 4);
+  const kind2: ChargeKind = first === 'charge' ? 'spread' : 'charge';
+  chargeS(G, S + X.charge - (kind2 === 'charge' ? P3.charge.cast : P3.spread.cast), kind2);
+  sbDeluge(G, S + X.sbDeluge);
+  // 第二次波動的詛咒最後一發（104 秒）在雲散之前
+  const p = Math.max(S + X.vanish - P3.vanish.cast, c2 - P3.vanish.cast + 1);
   vanish(G, p);
-  return deluge(G, p + 6, false);
+  return deluge(G, Math.max(S + X.flood, p + P3.vanish.cast + 4) - DELUGE.cast, false);
 }
 
 export const P3_BRIEF = '<ul class="bpts"><li>分組：內場 12 人（B 隊伍＋A／C 的 ST、H1）、西平臺 A、東平臺 C。</li>'
   + '<li>內場每格只能站 1 人，連續站 45 秒會消失：平時在自己的區域換格刷新。</li>'
   + '<li>暗之大氾濫詠唱時先跑到華容道站位（綠圈），腳下沒地板會掉下去。</li></ul>'
   + flowHtml(['深暗領域', '三重暗之戰技＋波動球（踩塔）', '恐懼之雲', '波動的詛咒', '種子彈 → 恐懼之雲', '荊棘叢生＋小王暗之氾濫（插言）',
-    '凝聚式／分散式波動砲', '磔殺', '迴旋式＋跳躍波動砲', '混沌迫近（換位）', '波動球 2 回＋波動的詛咒 2 回', '深暗領域', '潛地式波動砲＋三重暗之戰技',
+    '凝聚式／分散式波動砲', '磔殺', '迴旋式＋跳躍波動砲', '混沌迫近（換位）', '波動的詛咒 2 回 → 波動球 2 回＋跳躍波動砲', '深暗領域', '潛地式波動砲＋三重暗之戰技',
     '恐懼之雲 → 跳躍波動砲', '分散式／凝聚式（和第一次相反）', '小王暗之氾濫 → 雲散 → 暗之氾濫']);
 
 /** 華容道說明卡共用的句子 */
@@ -132,7 +128,7 @@ export const P3_DROP = '暗之大氾濫詠唱時，跑到華容道的站位（�
 export const P3_GRID = '每格只能站 1 人。同一格站滿 <b>45 秒</b>會消失，平時要在自己的區域換格。';
 /** 華容道的招式順序（流程清單：只放官方名） */
 export const P3_FLOW = ['深暗領域', '三重暗之戰技', '波動球', '恐懼之雲', '波動的詛咒', '種子彈', '恐懼之雲', '荊棘叢生', '小王暗之氾濫', '凝聚式波動砲／分散式波動砲', '磔殺',
-  '迴旋式波動砲', '跳躍波動砲', '混沌迫近', '波動球', '跳躍波動砲', '波動的詛咒', '深暗領域', '潛地式波動砲', '三重暗之戰技', '恐懼之雲', '跳躍波動砲', '分散式波動砲／凝聚式波動砲', '小王暗之氾濫', '雲散', '暗之氾濫'];
+  '迴旋式波動砲', '跳躍波動砲', '混沌迫近', '波動的詛咒', '波動球', '跳躍波動砲', '深暗領域', '潛地式波動砲', '三重暗之戰技', '恐懼之雲', '跳躍波動砲', '分散式波動砲／凝聚式波動砲', '小王暗之氾濫', '雲散', '暗之氾濫'];
 
 /** P3 華容道的說明卡（イディル改；子言版見 zy.ts ZY_P3_CARD） */
 export const P3_CARD: BriefCard = {

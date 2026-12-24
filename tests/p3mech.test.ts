@@ -3,7 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { DT, makeSession, seatOf } from './helpers';
 import { sbPos, cellAt, center, cellUnder, zoneE } from '../src/core/p2';
 import { hitHalf, hitRing, hitLine } from '../src/core/hit';
-import { TRIPLE, P3, HIT } from '../src/core/tuning';
+import { TRIPLE, P3, HIT, POSTSWAP } from '../src/core/tuning';
 import { BOSS3 } from '../src/mechanics/p2/common';
 import { gazeSources } from '../src/mechanics/petrify';
 import { BOSS } from '../src/core/constants';
@@ -269,7 +269,7 @@ describe('王的時間軸兩套打法相同（只比招式和時間；隨機的�
 });
 
 describe('換位後的深暗領域', () => {
-  it('兩套打法：華容道 2 次深暗領域，第 2 次在換位後的波動球之後、潛地式之前（判定在潛地式詠唱前 9 秒）', () => {
+  it('兩套打法：華容道 2 次深暗領域，第 2 次在換位後的波動球之後、潛地式之前（判定在潛地式詠唱前 8 秒，cactbot 39.3 → 47.3）', () => {
     for (const pre of ['', 'zy:']) {
       const seq = makeSession(`${pre}run:one:p3`, 'A', 'MT').newGame(true, 1).seq;
       const dom = seq.filter((x) => x.label === '深暗領域').map((x) => x.t);
@@ -277,7 +277,42 @@ describe('換位後的深暗領域', () => {
       const ball2 = seq.filter((x) => x.label.startsWith('波動球')).map((x) => x.t)[1];
       expect(dom.length, pre).toBe(2);
       expect(dom[1]).toBeGreaterThan(Math.max(swap, ball2));
-      expect(dive - (dom[1] + 4)).toBeCloseTo(9, 5);
+      expect(dive - (dom[1] + 4)).toBeCloseTo(8, 5);
     }
   });
+});
+
+describe('換位後的順序和時間照 cactbot（相對混沌迫近判定，誤差 ±1.5 秒）', () => {
+  // cactbot 時間軸（混沌迫近 808.2）：詠唱開始＝判定減掉模擬器的詠唱秒數；潛地式取詠唱開始 48.3 和追擊 53.3 的中間（模擬器詠唱 6 秒）
+  const CACTBOT: [string, number, number][] = [
+    ['波動的詛咒', 4, 11.9], ['波動球', 10, 22.0], ['正側跳躍波動砲|側正跳躍波動砲', 4, 25.0], ['深暗領域', 4, 39.3],
+    ['詛咒式波動砲（25', 0, 37.1], ['潛地式波動砲', 0, 48.3], ['潛地式波動砲', 6, 53.3], ['三重暗之戰技', 0, 56.2],
+    ['詛咒式波動砲（56', 0, 68.0], ['恐懼之雲', 5, 82.9], ['分散式波動砲|凝聚式波動砲', 5, 101.6], ['雲散', 5, 119.2],
+    ['詛咒式波動砲（104', 0, 116.1], ['暗之氾濫（階段結束', 4, 127.0],
+  ];
+  for (const pre of ['', 'zy:']) {
+    it(`${pre || 'イディル改：'}換位後每一招都在 cactbot 時間 ±1.5 秒內，順序相同`, () => {
+      const seq = makeSession(`${pre}run:one:p3`, 'A', 'MT').newGame(true, 1).seq;
+      const S = seq.find((x) => x.label.startsWith('混沌迫近'))!.t + P3.swap.cast;
+      const after = seq.filter((x) => x.t > S - P3.swap.cast);
+      const last = new Map<string, number>();
+      for (const [names, off, want] of CACTBOT) {
+        const hits = after.filter((x) => names.split('|').some((n) => x.label.startsWith(n)));
+        // 同名的招（跳躍波動砲、詛咒式）取換位後的第一次；第二次跳躍波動砲另外檢查
+        const t = hits[0]!.t + off - S;
+        expect(Math.abs(t - want), `${names} ${t.toFixed(1)} vs ${want}`).toBeLessThanOrEqual(1.5);
+        last.set(names, t);
+      }
+      const jumps = after.filter((x) => /跳躍波動砲/.test(x.label));
+      expect(jumps).toHaveLength(2);
+      expect(Math.abs(jumps[1].t + 4 - S - 94.0)).toBeLessThanOrEqual(1.5);
+      // 塔的判定：出塔後 soak 秒（POSTSWAP.tower 33.3）
+      expect(Math.abs(POSTSWAP.tower - 33.3)).toBeLessThanOrEqual(1.5);
+      // 順序：詛咒 → 波動球 → 跳躍 → 深暗領域 → 潛地式 → 三重 → 恐懼 → 跳躍 → 凝聚／分散 → 小王暗之氾濫 → 雲散 → 暗之氾濫
+      const order = ['波動的詛咒', '波動球', '跳躍波動砲', '深暗領域', '潛地式波動砲', '三重暗之戰技', '恐懼之雲', '跳躍波動砲', '波動砲', '暗之氾濫（小王', '雲散', '暗之氾濫（階段結束'];
+      const names = after.filter((x) => !x.label.startsWith('混沌迫近') && !x.label.startsWith('詛咒式')).map((x) => x.label);
+      expect(names.length).toBe(order.length);
+      names.forEach((n, i) => expect(n.includes(order[i]) || n.startsWith(order[i]), `${i} ${n}`).toBe(true));
+    });
+  }
 });
