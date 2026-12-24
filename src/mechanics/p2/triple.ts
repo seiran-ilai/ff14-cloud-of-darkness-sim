@@ -22,7 +22,8 @@ import { at, setCast, alertMsg, seqAdd, variant, type Entity, type Fix, type Gam
 import { good, hurtPlayer, botHit } from '../../game/results';
 import { isBot } from '../../game/bots';
 import type { TripleKind } from '../../game/p2state';
-import { cornerMembers, rearrange } from '../../game/p3plan';
+import { cornerMembers, rearrange, cellSafePoint } from '../../game/p3plan';
+import { p2Goto } from '../../game/p2nav';
 import { busy } from './common';
 
 const NAME: Record<TripleKind, string> = { L: '左手單手球（左半場）', R: '右手單手球（右半場）', B: '雙手球（2 人分攤）', C: '黑霧（直線散開）' };
@@ -100,7 +101,6 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
     at(G, show + TRIPLE.showFor, () => ([-1, 1] as Side[]).forEach((side) => { G.p2!.sb[side < 0 ? 0 : 1].glow = null; }));
     // 內場：靠這一側小王的兩個角落，換到單手球打不到的格子。球的順序詠唱中就看得到，
     // 所以第一擊在詠唱一開始、之後在上一擊一打完就開始換（一次只能走一格，3 秒常常不夠）
-    // 換位後的三重暗之戰技和潛地式的追擊重疊：追擊還沒打完時先不換格（被點的人在跑、其他人在凸出格讓路）
     const dodge = (): void => {
       // 內場這段時間不要去刷新格子（會走進半場範圍）
       busy(G, hit + 0.5);
@@ -112,18 +112,31 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
         (side < 0 ? [0, 2] : [1, 3]).forEach((corner) => {
           // 正在換格的人（例如詠唱前剛開始刷新格子）也要看他要走去的那格
           const ok = (c: Cell | undefined): boolean => !c || safe(c);
-          // 站在別的角落的人（換位後潛地式跑到一半停下的人）跟著所在的角落一起躲；不在這一角的成員交給所在的角落
-          const inZone = (e: Entity): boolean => { const u = cellUnder(e); return !!u && cornerOfCell(u) === corner; };
-          const mem = cornerMembers(G, corner);
-          const guests = G.ents.filter((e) => !e.dead && isBot(G, e) && zoneE(e) === 'in' && inZone(e) && !mem.includes(e));
-          const away = new Set(mem.filter((e) => cellUnder(e) && !inZone(e)));
-          if ([...mem, ...guests].every((e) => ok(cellUnder(e)) && (!e.mt || ok(cellUnder(e.mt))))) return;
-          rearrange(G, corner, (_e, cell) => safe(cell), G.t, hit - 0.2, undefined, away, guests);
+          if (cornerMembers(G, corner).every((e) => ok(cellUnder(e)) && (!e.mt || ok(cellUnder(e.mt))))) return;
+          rearrange(G, corner, (_e, cell) => safe(cell), G.t, hit - 0.2);
         });
       });
     };
-    const wait = (): void => { const w = G.p2!.chaseUntil; if (w > G.t) at(G, w, wait); else dodge(); };
-    at(G, k === 0 ? t0 + 0.6 : hit - TRIPLE.gap + 0.2, wait);
+    // 換位後和潛地式重疊（被點的人還在跑一圈）：不換格（追擊會打到走上外圈的人），各自在格子裡站到單手球打不到的位置。
+    // 單手球只蓋到直條外半邊：直條格站靠王那一側；橫向凸出格站靠外那一角（離角落格夠遠，經過角落格的追擊也打不到）
+    const inCell = (): void => {
+      busy(G, hit + 0.5);
+      const hz = ([-1, 1] as Side[]).filter((side) => seqs[side][k] === 'L' || seqs[side][k] === 'R').map((side) => ({ c: sbPos(side), a: halfDir(side, seqs[side][k]) }));
+      const bad = (p: Vec): boolean => hz.some((h) => hitHalf(p, h.c, TRIPLE.halfR, h.a, HIT + 0.3));
+      G.ents.forEach((e) => {
+        if (e.dead || zoneE(e) !== 'in' || e.p2direct || e.mark?.kind === 'dive') return;
+        // 正在走的人（例如補位到凸出格）看要去的那格
+        const c = (isBot(G, e) && e.mt && cellUnder(e.mt)) || cellUnder(e);
+        if (!c) return;
+        const cur: Vec = e.mt && cellUnder(e.mt) === c ? e.mt : { x: e.x, y: e.y };
+        let p: Vec | null = (c.i === 0 || c.i === 7) ? { x: c.cx, y: c.cy + Math.sign(c.cy) * 1.5 } : cur;
+        if (bad(p)) p = cellSafePoint(c, bad);
+        if (!p) return;
+        if (isBot(G, e)) { if (Math.hypot(p.x - cur.x, p.y - cur.y) > 0.05) p2Goto(G, e, p); }
+        else if (bad(e) && G.cfg.hint && !G.auto) G.hints = [{ ...p, r: 0.8, label: '單手球打不到的位置' }];
+      });
+    };
+    at(G, k === 0 ? t0 + 0.6 : hit - TRIPLE.gap + 0.2, () => { if (G.p2!.chaseUntil > hit - 0.5) at(G, Math.max(G.t, hit - 1.5), inCell); else dodge(); });
     // 放招：不再亮球，照記住的順序處理（Bot 記得順序）
     at(G, hit - TRIPLE.tell, () => {
       ([-1, 1] as Side[]).forEach((side) => {

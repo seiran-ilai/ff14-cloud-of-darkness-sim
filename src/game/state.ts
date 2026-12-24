@@ -63,6 +63,8 @@ export interface Entity {
   vol?: VolleyPlan | null;
   /** P2 格子導航：目標格、剩下的路（含目前格）、已取得進入權的下一格 */
   nav?: { goal: number; path: number[]; next: number | null };
+  /** P3 直走：不經過格子中央、直接走向 mt（換位後潛地式被點的人沿直條靠王那一側跑；p2Goto 會清掉） */
+  p2direct?: boolean;
   /** P3 波動的詛咒：結束時間（結束時朝面向射出扇形） */
   curse?: number;
   /** P3 頭上標記（種子彈、凝聚式、分散式、潛地式等）：種類與消失時間 */

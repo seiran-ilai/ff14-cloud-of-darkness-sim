@@ -9,7 +9,7 @@ import { p2Walkable } from '../game/p2state';
 import { greatDeluge } from '../mechanics/greatDeluge';
 import { enterP2 } from '../mechanics/p2/enter';
 import { domain } from '../mechanics/p2/domain';
-import { DOMAIN, P3, POSTSWAP, WAVEBALL, DELUGE } from '../core/tuning';
+import { DOMAIN, P3, POSTSWAP, WAVEBALL, DELUGE, TRIPLE } from '../core/tuning';
 import { triple } from '../mechanics/p2/triple';
 import { waveball } from '../mechanics/p2/waveball';
 import { curse } from '../mechanics/p2/curse';
@@ -19,7 +19,7 @@ import { type FearKind } from '../mechanics/p2/fear';
 import { jump, spinJumpAt } from '../mechanics/p2/spin';
 import { impale, vanish } from '../mechanics/p2/swap';
 import { deluge } from '../mechanics/deluge';
-import { allSettle, outerSettle } from '../mechanics/p2/common';
+import { allSettle } from '../mechanics/p2/common';
 import { flowHtml } from './mechinfo';
 import { fearS, thornS, chargeS, swapS, tripleS, seedsS, spinS, jumpS, diveS, waveball1S } from './strat';
 import { zyWave2 } from '../mechanics/zy/art';
@@ -96,13 +96,12 @@ export function p3Seg(G: GameState, t0: number): number {
   const jT = S + X.jumpHit - 4, wT = S + X.ballOn - WAVEBALL.cast, soak = X.tower - X.ballOn;
   if (zy) zyWave2(G, wT, jT, soak); else waveball(G, wT, jump(G, jT) + 0.5, ['MT', 'H2', 'D1'], { soak });
   domain(G, S + X.domain - DOMAIN.cast);
-  diveS(G, S + X.dive);
-  // 三重暗之戰技和潛地式的追擊重疊（cactbot 也是）：模擬器的追擊結束得比實戰晚一點，三重暗之戰技晚 0.7 秒詠唱，
-  // 第一擊前才有時間換格（triple.ts 等追擊打完才換）。被點的人追擊打完就停在所在的角落一起躲，戰技結束後才跑完一圈；
-  // 內場回座位由潛地式接手（swap.ts resumeRun），這裡只讓外場回待機位置。
-  // 詛咒 56 秒那一發（S+67.9）和最後一擊幾乎同時：放完詛咒外場才回待機位置，免得走進別人的扇形
-  const tEnd = tripleS(G, S + X.triple + 0.7, true);
-  outerSettle(G, Math.max(tEnd, S + X.curse + 56) + 0.3);
+  diveS(G, S + X.dive - P3.dive.cast - P3.dive.lag);
+  // 三重暗之戰技和潛地式的追擊重疊（cactbot：追擊 +53.3 起、第一擊 +56.2）：被點的人跑一圈時經過直條走靠王那一側，
+  // 其他人不換格、在格子裡站到單手球打不到的位置（swap.ts lanePath、triple.ts inCell）；跑完一圈（約 +63.8）潛地式自己送回座位。
+  // 詛咒 56 秒那一發（S+67.9）在最後一擊之後：放完詛咒才整理一次，免得外場走進別人的扇形
+  const tEnd = tripleS(G, S + X.triple - TRIPLE.cast, true);
+  allSettle(G, Math.max(tEnd, S + X.curse + 56) + 0.3);
   fearS(G, S + X.fear - P3.fear.cast);
   jumpS(G, S + X.jump2Hit - 4);
   const kind2: ChargeKind = first === 'charge' ? 'spread' : 'charge';

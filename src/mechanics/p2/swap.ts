@@ -13,9 +13,9 @@
  * 雲散（小王）：小王消失（不判定）。
  * 估計值：見 tuning.ts P3.swap／P3.dive／P3.impale／P3.vanish。
  */
-import { P3, TELE_SHOW } from '../../core/tuning';
+import { P3, TELE_SHOW, TRIPLE, HIT } from '../../core/tuning';
 import { roleType, type Alliance, type Role, type Vec } from '../../core/constants';
-import { cellAt, cellUnder, center, rel, zoneE, roleE, homeE, seatOf, zoneOf, CORNERS, cornerOfCell, type Cell, type Side } from '../../core/p2';
+import { cellAt, cellUnder, center, rel, sbPos, zoneE, roleE, homeE, seatOf, zoneOf, CORNERS, cornerOfCell, type Cell, type Side } from '../../core/p2';
 import { dist } from '../../core/geometry';
 import { hitCircle } from '../../core/hit';
 import { at, setCast, alertMsg, say, seqAdd, variant, type Entity, type GameState } from '../../game/state';
@@ -23,7 +23,7 @@ import { good } from '../../game/results';
 import { isBot } from '../../game/bots';
 import { entIndex } from '../../game/p2state';
 import { p2Goto } from '../../game/p2nav';
-import { cornerMembers, rearrange, innerHome, curCorner, homeCorner } from '../../game/p3plan';
+import { cornerMembers, rearrange, innerHome } from '../../game/p3plan';
 import { failE, busy, outerSettle, outerGo, SIDES, outers } from './common';
 
 type Seat = { al: Alliance; role: Role };
@@ -163,35 +163,38 @@ export interface DiveOpts {
 const DIVE_HOP = 3;
 /** 被點的人離角落格中心多遠後補位的人才出發（追擊落在 lag 秒前的位置：約 1 秒的跑速＋圓形半徑） */
 const FILL_CLEAR = 7.5;
+/** 換位後直走（lanePath）不在格子中央停頓，跑得比較快：多等約 1 秒的跑速（追擊落在 1 秒前的位置） */
+const FILL_CLEAR_LANE = 11;
 
-/** 三重暗之戰技結束：其他人進凸出格讓路，停下的被點者跑完剩下的路，跑完（或逾時）全體回座位 */
-function resumeRun(G: GameState, held: Map<Entity, () => void>): void {
-  if (!G.p2) return;
-  const run = [...held.keys()].filter((e) => !e.dead);
-  if (!run.length) { innerHome(G, G.t, G.t + 6); return; }
-  let left = 4, homeAt = 0;
-  // 這段時間不要去刷新格子（會擋到跑的人）；回座位後再給 4 秒
-  const home = (): void => { if (homeAt || !G.p2) return; homeAt = G.t; busy(G, G.t + 4); innerHome(G, G.t, G.t + 6); };
-  const start = (): void => {
-    if (--left !== 0) return;
-    held.forEach((go) => go());
-    // 跑完就回座位（最多等到戰技結束後 8 秒）
-    const poll = (): void => { if (homeAt || !G.p2) return; if (G.t > t0 + 8 || run.every((e) => e.dead || (curCorner(e) === homeCorner(e) && (!e.mt || dist(e, e.mt) < 0.3)))) home(); else at(G, G.t + 0.3, poll); };
-    at(G, G.t + 0.5, poll);
-  };
-  const t0 = G.t;
-  busy(G, t0 + 9);
-  for (let k = 0; k < 4; k++) {
-    const [ci, cj] = CORNERS[k];
-    const bumps = [cellAt(ci, cj === 1 ? 0 : 7)!, cellAt(ci === 1 ? 0 : 7, cj)!];
-    const inZone = (e: Entity): boolean => { const u = cellUnder(e); return !!u && cornerOfCell(u) === k; };
-    const mem = cornerMembers(G, k);
-    const guests = run.filter((e) => inZone(e) && !mem.includes(e));
-    const away = new Set(mem.filter((e) => cellUnder(e) && !inZone(e)));
-    rearrange(G, k, (e, c) => (run.includes(e) ? !bumps.includes(c) : bumps.includes(c)), G.t, G.t + 4, start, away, guests);
-  }
-  // 有角落一直排不好就時間到了也先跑
-  at(G, G.t + 3, () => { if (left > 0) { left = 1; start(); } });
+/** 換位後追擊和三重暗之戰技重疊時，被點的人經過直條走這條線（|x|＝8.6 m）：單手球只蓋到直條外半邊（halfR 13.5 m，邊緣在直條中線） */
+const LANE_X = 8.6;
+
+/**
+ * 換位後的跑法（和三重暗之戰技重疊）：照順時針的角落一路直走，經過直條時走靠王那一側（單手球打不到），
+ * 終點在單手球範圍內就站同一格靠王那一側（戰技結束後回座位時再站回定點）。from＝起點（目前位置）。
+ */
+function lanePath(from: Vec, corners: Vec[], end: Vec): Vec[] {
+  const sb = (x: number): Vec => sbPos(x < 0 ? -1 : 1);
+  const danger = (p: Vec): boolean => dist(p, sb(p.x)) <= TRIPLE.halfR + HIT + 0.3;
+  const out: Vec[] = [];
+  const push = (p: Vec): void => { const q = out[out.length - 1] ?? from; if (dist(p, q) > 0.3) out.push(p); };
+  let prev = corners[0];
+  push(prev);
+  const legs = [...corners.slice(1), end];
+  legs.forEach((tgt, n) => {
+    const last = n === legs.length - 1;
+    const fin = last && danger(tgt) ? { x: Math.sign(tgt.x) * LANE_X, y: tgt.y } : tgt;
+    // 直條：兩端 x 相同（|x|＝10）
+    if (Math.abs(prev.x - tgt.x) < 0.5 && Math.abs(Math.abs(prev.x) - 10) < 0.5) {
+      const xi = Math.sign(prev.x) * LANE_X, d = Math.sign(tgt.y - prev.y), span = Math.abs(tgt.y - prev.y);
+      if (span > 4.5) push({ x: xi, y: prev.y + d * 4 });
+      const y2 = Math.abs(Math.abs(tgt.y) - 10) < 0.5 ? tgt.y - d * 4 : tgt.y;
+      if ((y2 - (prev.y + d * 4)) * d > 0) push({ x: xi, y: y2 });
+    }
+    push(fin);
+    prev = tgt;
+  });
+  return out;
 }
 
 export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
@@ -206,7 +209,8 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
     setCast(G, '潛地式波動砲', P3.dive.cast, opts.tip ?? '內場每角點 1 人：被點的人詠唱一結束就沿外圈順時針跑一圈回角落格（追擊約半圈就停）；其他人進凸出格讓路');
     say(G, '你逃得掉嗎？', 3);
     busy(G, tS + 13);
-    G.p2!.chaseUntil = end + 0.3;
+    // 被點的人大約跑完一圈的時間（之後的三重暗之戰技在這之前打的話，內場不換格、只在格子裡站到打不到的位置）
+    G.p2!.chaseUntil = tS + 11;
   });
   const tgOf = new Map<number, Entity>();
   at(G, t0 + 0.5, () => {
@@ -247,13 +251,11 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
   });
   // 被點的人沿外圈順時針跑：到一個角落格就換下一個；最後一段（回到起點角落）攻略是「回定點」：
   // 自己的定點在最後一段路上（例如角落格南邊那格）就直接停在定點，不跑過頭再折返
-  // 換位後追擊打完時三重暗之戰技已經開始：被點的人停在所在的角落跟著那一角躲單手球（held），
-  // 戰技結束後各角落的人先進凸出格讓路，被點的人再跑完剩下的路（大家都順時針，不會對撞），最後全體回座位
-  const held = new Map<Entity, () => void>();
+  // 換位後（三重暗之戰技已經開始詠唱）：一路直走、經過直條走靠王那一側（lanePath），不經過格子中央
   at(G, tS, () => {
     G.hints = [];
+    const lane = G.p2!.tripleUntil > G.t;
     targets.forEach((tg) => {
-      if (!isBot(G, tg)) return;
       const home = homeE(tg), homeCell = cellUnder(home)!;
       const k0 = LOOP.indexOf(cornerOfCell(homeCell));
       const cornerAt = (s: number): Cell => { const [i, j] = CORNERS[LOOP[(k0 + s) % 4]]; return cellAt(i, j)!; };
@@ -263,10 +265,29 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
       const homeOnLast = (homeCell.i === to.i && from.i === to.i && between(from.j, to.j, homeCell.j))
         || (homeCell.j === to.j && from.j === to.j && between(from.i, to.i, homeCell.i));
       const target = (s: number): Vec => (s === 4 && opts.runEnd ? opts.runEnd(tg, cornerOfCell(homeCell)) : s === 4 && homeOnLast ? home : center(cornerAt(s)));
+      if (lane) {
+        const pts = lanePath(tg, [0, 1, 2, 3].map((s) => center(cornerAt(s))), target(4));
+        if (tg === G.player && G.cfg.hint && !G.auto) G.hints = pts.filter((p) => Math.abs(Math.abs(p.x) - LANE_X) < 0.01).map((p) => ({ ...p, r: 0.8, label: '靠王側' }));
+        if (!isBot(G, tg)) return;
+        let idx = 0, started = false;
+        const run = (): void => {
+          // 別人下了指令（p2Goto 會清掉直走）就不再跑
+          if (tg.dead || !G.p2 || (started && !tg.p2direct)) return;
+          while (idx < pts.length && dist(tg, pts[idx]) < 0.3) idx++;
+          if (idx >= pts.length) { tg.p2direct = false; return; }
+          tg.p2direct = true;
+          started = true;
+          tg.mt = pts[idx];
+          tg.buffs.sprint = G.t + 2;
+          at(G, G.t + 0.1, run);
+        };
+        run();
+        return;
+      }
+      if (!isBot(G, tg)) return;
       let step = 1, sent = 0;
       const go = (): void => {
         if (tg.dead || step > 4 || !G.p2) return;
-        if (G.t >= end && G.p2.tripleUntil > G.t) { held.set(tg, () => { sent = 0; go(); }); return; }
         if (dist(tg, target(step)) < 0.3) step++;
         // 目標換了才重新下指令（每次下指令都會重算路，太頻繁會一直退回格子中央）
         if (step <= 4 && sent !== step) { p2Goto(G, tg, target(step)); sent = step; }
@@ -276,7 +297,7 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
       go();
     });
     const P = G.player;
-    if (targets.includes(P) && G.cfg.hint && !G.auto) alertMsg(G, '開始跑！沿外圈順時針跑一圈', 2);
+    if (targets.includes(P) && G.cfg.hint && !G.auto) alertMsg(G, lane ? '開始跑！順時針跑一圈；三重暗之戰技同時在打，經過直條走靠王那一側（綠圈）' : '開始跑！沿外圈順時針跑一圈', 2.5);
   });
   // 補位：被點的人經過自己的角落格、跑遠到追擊打不到角落格後才出發
   if (opts.fill) {
@@ -286,10 +307,11 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
       if (!f) return;
       const [ci, cj] = CORNERS[k], cc = cellAt(ci, cj)!;
       let passed = false;
+      const clear = G.p2!.tripleUntil > G.t ? FILL_CLEAR_LANE : FILL_CLEAR;
       const poll = (): void => {
         if (!G.p2 || f.who.dead || G.t > tS + 9) return;
         if (cellUnder(tg) === cc) passed = true;
-        if (tg.dead || (passed && dist(tg, center(cc)) > FILL_CLEAR)) {
+        if (tg.dead || (passed && dist(tg, center(cc)) > clear)) {
           if (isBot(G, f.who)) { f.who.buffs.sprint = G.t + 2; p2Goto(G, f.who, center(f.to)); }
           else if (G.cfg.hint && !G.auto) G.hints = [{ ...center(f.to), r: 1.2, label: '補位到凸出格' }];
           return;
@@ -316,13 +338,11 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
     targets.forEach((tg) => { tg.mark = undefined; });
     const P = G.player;
     if (zoneE(P) === 'in' && !P.dead && !G.fails.some((f) => f.startsWith(tag))) good(G, tag, targets.includes(P) ? '跑完一圈，追擊都沒打中' : '讓路成功，沒被追擊打中');
-    if (targets.includes(P) && !P.dead && G.p2!.tripleUntil > G.t) alertMsg(G, '追擊打完了：先停在這一角躲三重暗之戰技，戰技結束再跑回定點', 3);
   });
   // 外場沒事：一開始就回待機位置；內場等被點的人跑完一圈（約 10 秒）回到角落格後才回座位
   outerSettle(G, t0 + 0.3);
   // 三重暗之戰技已經開始（換位後和追擊重疊）就不在這裡回座位：戰技的換格會被打斷，戰技結束後自己會回座位
   at(G, tS + 11.5, () => { if (G.p2!.tripleUntil <= G.t) innerHome(G, G.t, tS + 17.5); });
-  at(G, end + 0.3, () => { if (G.p2!.tripleUntil > G.t) at(G, G.p2!.tripleUntil, () => resumeRun(G, held)); });
   return end;
 }
 

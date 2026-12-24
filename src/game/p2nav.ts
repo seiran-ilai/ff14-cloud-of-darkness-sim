@@ -54,6 +54,7 @@ function plan(G: GameState, e: Entity, goal: Vec): void {
 /** 機制叫 Bot 去某個位置（內場會先算好路，讓其他 Bot 知道要讓路） */
 export function p2Goto(G: GameState, e: Entity, goal: Vec, fromRefresh = false): void {
   e.mt = goal;
+  e.p2direct = false;
   if (!fromRefresh && e.p2r) e.p2r.phase = 'idle';
   plan(G, e, goal);
 }

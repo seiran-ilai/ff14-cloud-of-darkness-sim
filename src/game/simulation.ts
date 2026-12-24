@@ -91,7 +91,7 @@ export function step(G: GameState, input: InputState, dt: number): void {
     if (e.forced) moveForced(e, dt);
     else if (!(e.stun > G.t)) {
       let tg = e.ov || e.mt;
-      if (tg && G.p2) tg = cellUnder(e) ? navTarget(G, e, tg) : outerNav(G, e, tg);
+      if (tg && G.p2) tg = cellUnder(e) ? (e.p2direct ? tg : navTarget(G, e, tg)) : outerNav(G, e, tg);
       else if (tg && !G.round) tg = aroundVoid(e, tg);
       if (tg) {
         const dx = tg.x - e.x, dy = tg.y - e.y, d = Math.hypot(dx, dy), s = speedOf(G, e) * dt;
