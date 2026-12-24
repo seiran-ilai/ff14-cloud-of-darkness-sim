@@ -92,10 +92,21 @@ export function centralCell(first: { U: number[]; V: number[] }): { fu: number; 
   return best;
 }
 
+/** 最靠中央的安全格離中央超過這個距離（第一批兩個方向都只打最外側的線，只剩菱形尖端）：不擠同一格，各自到最近的尖端擠緊 */
+export const TIP_STACK = 15;
+/** 尖端擠緊時的排隊間距 */
+const TIP_GAP = 0.2;
+
+/** 交會格的排隊點（離中央最近的那一點）離中央多遠 */
+export function cellBaseDist(fu: number, fv: number): number {
+  const b = lineBase(fu, fv), p = fromUV(b.u, b.v);
+  return Math.hypot(p.x, p.y);
+}
+
 /** 排在第 k 個（共 n 人）的位置 */
-export function linePoint(fu: number, fv: number, k: number, n: number): Vec {
+export function linePoint(fu: number, fv: number, k: number, n: number, maxGap = LINE_GAP): Vec {
   const b = lineBase(fu, fv);
-  const gap = n > 1 ? Math.min(LINE_GAP, b.len / (n - 1)) : 0;
+  const gap = n > 1 ? Math.min(maxGap, b.len / (n - 1)) : 0;
   const p = fromUV(b.u + b.du * gap * k, b.v + b.dv * gap * k);
   return voidDist(p.x, p.y) < HIT + 0.5 ? cellStand(fu, fv) : p;
 }
@@ -128,7 +139,10 @@ export function volley(G: GameState, t0: number, opts: { stack?: boolean } = {})
   ];
   const first = { U: f1 === 'U' ? a1 : b1, V: f1 === 'V' ? a1 : b1 };
   // 最後全員擠進同一格（最靠中央）；走不到的人才照自己的最佳路線
-  const fin = opts.stack ? centralCell(first) ?? undefined : undefined;
+  const c0 = opts.stack ? centralCell(first) ?? undefined : undefined;
+  // 只剩尖端：全擠同一個尖端時隊伍尾巴離另一側的暗之刃安全區太遠；改成各自走最近的安全尖端、在尖端靠中央處擠緊
+  const tips = !!c0 && cellBaseDist(c0.fu, c0.fv) > TIP_STACK;
+  const fin = tips ? undefined : c0;
   const lineAt = new Map<Entity, Vec>();
   const tFirst = { U: f1 === 'U' ? t0 + f[0] : t0 + f[1], V: f1 === 'V' ? t0 + f[0] : t0 + f[1] };
   let hits = 0;
@@ -162,13 +176,15 @@ export function volley(G: GameState, t0: number, opts: { stack?: boolean } = {})
     });
     pv = plan(G.player, 0, 0);
     // 排隊順序：坦克 → 補師 → DPS（同職能照隊伍順序）
-    if (fin) {
-      const line = npcs(G).filter((e) => e.vol && e.vol.fu === fin.fu && e.vol.fv === fin.fv)
+    const cells = fin ? [fin] : tips ? [...new Map(npcs(G).filter((e) => e.vol).map((e) => [`${e.vol!.fu},${e.vol!.fv}`, { fu: e.vol!.fu, fv: e.vol!.fv }])).values()] : [];
+    cells.forEach((cc) => {
+      const line = npcs(G).filter((e) => e.vol && e.vol.fu === cc.fu && e.vol.fv === cc.fv)
         .sort((a, b) => TYPE_ORDER[roleType(a.role)] - TYPE_ORDER[roleType(b.role)] || G.ents.indexOf(a) - G.ents.indexOf(b));
-      line.forEach((e, k) => lineAt.set(e, linePoint(fin.fu, fin.fv, k, line.length)));
+      const gap = tips ? TIP_GAP : LINE_GAP;
+      line.forEach((e, k) => lineAt.set(e, linePoint(cc.fu, cc.fv, k, line.length, gap)));
       // 玩家：排在隊伍最後面
-      if (pv && pv.fu === fin.fu && pv.fv === fin.fv) playerLine = linePoint(fin.fu, fin.fv, line.length, line.length + 1);
-    }
+      if (pv && pv.fu === cc.fu && pv.fv === cc.fv) playerLine = linePoint(cc.fu, cc.fv, line.length, line.length + 1, gap);
+    });
     showHint('交會點旁待命');
   });
   const stepIn = (fam: LaneFam): void => {
@@ -176,7 +192,7 @@ export function volley(G: GameState, t0: number, opts: { stack?: boolean } = {})
     const done = (v: VolleyPlan): boolean => v.iu === v.fu && v.iv === v.fv;
     npcs(G).forEach((e) => { if (!e.vol) return; go(e.vol); e.mt = (done(e.vol) && lineAt.get(e)) || cellOf(e.vol); });
     if (pv) go(pv);
-    showHint(pv && done(pv) ? '靠中央的安全格，排在坦克後面' : '踩進剛爆完的線');
+    showHint(pv && done(pv) ? (tips ? '只剩尖端：在最近的尖端靠中央處擠緊' : '靠中央的安全格，排在坦克後面') : '踩進剛爆完的線');
   };
   at(G, tFirst.U + 0.05, () => stepIn('U'));
   at(G, tFirst.V + 0.05, () => stepIn('V'));
