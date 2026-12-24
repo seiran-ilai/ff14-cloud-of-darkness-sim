@@ -56,8 +56,8 @@ export function mitOf(label: string): { kinds: MitKind[]; why: string } {
 export const mitChip = (k: MitKind, why = ''): string =>
   `<span class="mit mit-${k}" title="${MIT_TIP[k]}${why ? `｜${why}` : ''}">${MIT_NAME[k]}</span>`;
 
-/** 時間軸列的標記串 */
-export const mitHtml = (label: string): string => { const m = mitOf(label); return m.kinds.map((k) => mitChip(k, m.why)).join(''); };
+/** 時間軸列的標記串（包在 .mits 裡：幾個標記不拆到兩行） */
+export const mitHtml = (label: string): string => { const m = mitOf(label); return m.kinds.length ? `<span class="mits">${m.kinds.map((k) => mitChip(k, m.why)).join('')}</span>` : ''; };
 
 /** 時間軸卡片的圖例（手機沒有滑過，只列名稱） */
 export const mitLegend = (mobile: boolean): string =>

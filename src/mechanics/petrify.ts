@@ -47,7 +47,8 @@ export function petrify(G: GameState, t0: number): number {
     G.extra.eyes = { side, until: t0 + PETRIFY.cast + 0.5 };
     G.hints = corner
       ? [-1, 1].map((s) => ({ ...cornerSpot(s), r: 2.5, label: '角落面壁' }))
-      : [{ x: -side * 6, y: 0, r: 0, label: `背對王與${side < 0 ? '西' : '東'}側邪眼` }];
+      // 提示字放在大家站位（y −1～6）的南邊，才不會被 Bot 圖示蓋住
+      : [{ x: -side * 6, y: 11, r: 0, label: `背對王與${side < 0 ? '西' : '東'}側邪眼` }];
   });
   // 邪眼出現（預兆）後：原地背對＝走回空曠處（原位）；角落面壁＝跑到自己那一側的角落，才轉身
   at(G, t0 + REACT, () => npcs(G).forEach((e) => {

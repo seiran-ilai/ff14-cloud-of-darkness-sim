@@ -30,3 +30,11 @@ describe('時間軸減傷標記', () => {
     }
   });
 });
+
+describe('減傷標記不拆行', () => {
+  it('同一列的幾個標記包在 .mits 裡；沒有標記就不輸出', () => {
+    expect(mitHtml('深暗領域')).toMatch(/^<span class="mits">.*<\/span>$/);
+    expect(mitHtml('深暗領域').match(/class="mit /g)?.length).toBe(2);
+    expect(mitHtml('【P1 開場】')).toBe('');
+  });
+});

@@ -269,6 +269,7 @@ details.mi[open] summary{color:var(--fg);margin-bottom:4px}
 /* 時間軸的減傷標記（drills/mitigation.ts）：招式名後面的小框字，不是強調樣式；圖例在清單上方 */
 .mit{display:inline-block;margin-left:4px;vertical-align:1px;font-size:var(--fs-xs);font-weight:500;line-height:1.35;padding:0 4px;border-radius:4px;border:1px solid;white-space:nowrap;cursor:help;font-variant-numeric:normal}
 .mit+.mit{margin-left:3px}
+.mits{display:inline-block;white-space:nowrap}
 .mit-boss{color:#e0a7ff;border-color:rgba(200,140,255,.55);background:rgba(160,90,230,.12)}
 .mit-party{color:#8fd3ff;border-color:rgba(110,190,255,.55);background:rgba(70,150,230,.12)}
 .mit-shield{color:var(--gold-2);border-color:rgba(233,185,73,.6);background:rgba(233,185,73,.12)}
