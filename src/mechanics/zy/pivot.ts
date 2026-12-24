@@ -8,7 +8,7 @@
  * 單檔版是一條連續掃 95° 的寬光束（半寬 5 m），專案是 5 擊、每擊轉 22.5°、半寬 2 m：
  * 依同樣的格子排隊，檢查過每一格在專案的 5 擊裡只在「往前補」之後才會被打到。
  */
-import { cellUnder, homeE, seatOf, zoneE, type Cell } from '../../core/p2';
+import { cellAt, cellUnder, homeE, seatOf, zoneE, type Cell } from '../../core/p2';
 import { cornerMembers, rearrange } from '../../game/p3plan';
 import { ZY_NORTH, zyOutRole, zyPivotPlan, zyPivotPt } from '../../core/zyPositions';
 import { at, type Entity, type GameState } from '../../game/state';
@@ -61,6 +61,8 @@ function zySpinInner(G: GameState, t0: number, dir: 1 | -1, hits: { t: number; a
 
 export const ZY_SPIN: SpinOpts = {
   inner: zySpinInner,
+  // 刷新格子不要換進別人的排隊格（例如安全區坦克要去的橫向凸出格）：換進去的人要再出來時會和要進去的人卡在同一條路上
+  refreshOk: (dir, e, c) => { const s = seatOf(e), me = `${s.al}-${s.role}`; return !zyPivotPlan(dir).some((r) => r[0] !== me && cellAt(r[1][0], r[1][1])?.idx === c.idx); },
   outSide: (e) => ((ZY_NORTH as readonly string[]).includes(zyOutRole(e)) ? -1 : 1),
   tip: (dir) => `${dir > 0 ? '西北、東南' : '東北、西南'}角是危險區：安全區坦克到橫向凸出格，危險區照 T→H→D 沿橫條排隊，光束轉開後補 1 格；外場 MT／D1／D3 北、H2／D2／D4 南`,
 };

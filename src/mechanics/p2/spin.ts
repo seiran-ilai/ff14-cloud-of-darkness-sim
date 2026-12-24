@@ -32,9 +32,11 @@ const spinHit = (p: Vec, a: number, hb?: number): boolean =>
 
 /**
  * 打法掛勾：inner＝內場 Bot 的處理（取代預設的「每一擊前先算好格子」，從 t0 + 2.1 起；之前先刷新站太久的格子）；
- * outSide＝外場躲第一擊時站平臺中線的哪一側（-1 北、1 南；預設看自己現在在哪一側）；tip＝詠唱說明。
+ * outSide＝外場躲第一擊時站平臺中線的哪一側（-1 北、1 南；預設看自己現在在哪一側）；tip＝詠唱說明；
+ * refreshOk＝詠唱一開始刷新格子時可以換到哪些格子（例如不要佔走別人等一下要去的格子）。
  */
 export interface SpinOpts {
+  refreshOk?: (dir: 1 | -1, e: Entity, c: Cell) => boolean;
   inner?: (G: GameState, t0: number, dir: 1 | -1, hits: { t: number; a: number }[]) => void;
   outSide?: (e: Entity) => -1 | 1;
   tip?: (dir: 1 | -1) => string;
@@ -66,7 +68,7 @@ export function spin(G: GameState, t0: number, opts: SpinOpts = {}): number {
       if (!e.dead && zoneE(e) === 'in' && c && s.cells[c.idx].who === G.ents.indexOf(e) && s.cells[c.idx].stand >= REFRESH) start.set(e, c.idx);
     });
     if (start.has(G.player)) alertMsg(G, '先刷新格子：迴旋式期間可能沒機會換格', 3, true);
-    for (let k = 0; k < 4; k++) rearrange(G, k, (e, c) => !start.has(e) || c.idx !== start.get(e), G.t, t0 + 2);
+    for (let k = 0; k < 4; k++) rearrange(G, k, (e, c) => (!start.has(e) || c.idx !== start.get(e)) && (!opts.refreshOk || opts.refreshOk(dir, e, c)), G.t, t0 + 2);
   });
   if (opts.inner) opts.inner(G, t0, dir, hits);
   else for (let k = 0; k < 4; k++) {
