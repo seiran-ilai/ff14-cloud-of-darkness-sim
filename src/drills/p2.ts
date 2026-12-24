@@ -21,7 +21,7 @@ import { deluge } from '../mechanics/deluge';
 import { allSettle } from '../mechanics/p2/common';
 import { flowHtml } from './mechinfo';
 import { fearS, thornS, chargeS, swapS, tripleS, seedsS, spinS, jumpS, diveS, waveball1S } from './strat';
-import { zyArt } from '../mechanics/zy/art';
+import { zyWave2 } from '../mechanics/zy/art';
 
 /**
  * P3 華容道開場：暗之大氾濫進 P3 → 深暗領域 → 三重暗之戰技＋波動球。
@@ -56,7 +56,7 @@ export function p3Open(G: GameState, t0: number): number {
  * 回傳暗之氾濫結束的時間（連續模式接 P4）。
  * 子言+MMW（G.strategy＝'zy'）：順序相同，恐懼之雲／種子彈／荊棘叢生／凝聚式／分散式／迴旋式／跳躍波動砲／換位／
  * 換位後戰技／潛地式照子言站位，開場第一次波動球照子言（Dz）分配塔格（drills/strat.ts）；
- * 換位後「波動球 2 回」改成三重暗之戰技＋波動球（子言單檔版的順序），沒有第二次的跳躍波動砲。
+ * 招式和時間兩套打法完全相同，只有站位不同（換位後波動球＋跳躍波動砲用 mechanics/zy/art.ts zyWave2）。
  * TODO(確認)：子言打法未確認——波動的詛咒、磔殺、小王暗之氾濫、雲散子言單檔版沒有寫，照イディル改的位置與時間排。
  */
 export function p3Seg(G: GameState, t0: number): number {
@@ -90,7 +90,8 @@ export function p3Seg(G: GameState, t0: number): number {
   const i = Math.max(spinEnd + 3.4, c1 + 3);
   swapS(G, i);
   const j = i + 9;
-  const wEnd = zy ? zyArt(G, j) : waveball(G, j, jump(G, j + 1) + 0.5, ['MT', 'H2', 'D1']);
+  // 王的時間軸兩套打法相同（cactbot：換位後波動球＋跳躍波動砲，三重暗之戰技在潛地式之後）；子言只換外場站位
+  const wEnd = zy ? zyWave2(G, j) : waveball(G, j, jump(G, j + 1) + 0.5, ['MT', 'H2', 'D1']);
   const c2 = curse(G, j + 8, [25, 56, 104]);
   const k = wEnd + 3;
   diveS(G, k);
@@ -126,7 +127,7 @@ export const P3_DROP = '暗之大氾濫詠唱時，跑到華容道的站位（�
 export const P3_GRID = '每格只能站 1 人。同一格站滿 <b>45 秒</b>會消失，平時要在自己的區域換格。';
 /** 華容道的招式順序（流程清單：只放官方名） */
 export const P3_FLOW = ['深暗領域', '三重暗之戰技', '波動球', '恐懼之雲', '波動的詛咒', '種子彈', '恐懼之雲', '荊棘叢生', '小王暗之氾濫', '凝聚式波動砲／分散式波動砲', '磔殺',
-  '迴旋式波動砲', '跳躍波動砲', '混沌迫近', '三重暗之戰技', '波動球', '潛地式波動砲', '三重暗之戰技', '恐懼之雲', '跳躍波動砲', '分散式波動砲／凝聚式波動砲', '小王暗之氾濫', '雲散', '暗之氾濫'];
+  '迴旋式波動砲', '跳躍波動砲', '混沌迫近', '波動球', '跳躍波動砲', '波動的詛咒', '潛地式波動砲', '三重暗之戰技', '恐懼之雲', '跳躍波動砲', '分散式波動砲／凝聚式波動砲', '小王暗之氾濫', '雲散', '暗之氾濫'];
 
 /** P3 華容道的說明卡（イディル改；子言版見 zy.ts ZY_P3_CARD） */
 export const P3_CARD: BriefCard = {

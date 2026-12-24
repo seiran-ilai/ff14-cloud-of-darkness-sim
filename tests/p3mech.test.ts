@@ -242,3 +242,28 @@ describe('超石化：場外 2 個邪眼，同在東或西一側', () => {
     }
   });
 });
+
+describe('王的時間軸兩套打法相同（只比招式和時間；隨機的樣式不比）', () => {
+  // 樣式（正側／側正、環形／十字、超勁風／極死、陰冷擁抱點到誰等）由亂數決定，兩套打法 Bot 用掉的亂數不同，所以不比
+  const norm = (label: string): string => label.replace(/（[^）]*）/g, '').replace(/^(正側|側正)/, '').replace(/超勁風|極死/g, '超勁風／極死').replace(/← 你/, '');
+  for (const key of ['run:one:p3', 'run:cont:p1']) {
+    it(`${key}：イディル改與子言的招式序列相同（20 個 seed）`, () => {
+      for (let k = 0; k < 20; k++) {
+        const seed = 9300 + k * 7;
+        const a = makeSession(key, 'A', 'MT').newGame(true, seed).seq.map((x) => `${x.t.toFixed(2)} ${norm(x.label)}`);
+        const b = makeSession(`zy:${key}`, 'A', 'MT').newGame(true, seed).seq.map((x) => `${x.t.toFixed(2)} ${norm(x.label)}`);
+        expect(b, `seed=${seed}`).toEqual(a);
+      }
+    });
+  }
+  it('華容道只有 2 次三重暗之戰技：開場、潛地式之後', () => {
+    for (const pre of ['', 'zy:']) {
+      const seq = makeSession(`${pre}run:one:p3`, 'A', 'MT').newGame(true, 1).seq;
+      const tr = seq.filter((x) => x.label.startsWith('三重暗之戰技')).map((x) => x.t);
+      const swap = seq.find((x) => x.label.startsWith('混沌迫近'))!.t, dive = seq.find((x) => x.label.startsWith('潛地式'))!.t;
+      expect(tr.length, pre).toBe(2);
+      expect(tr[0]).toBeLessThan(swap);
+      expect(tr[1]).toBeGreaterThan(dive);
+    }
+  });
+});

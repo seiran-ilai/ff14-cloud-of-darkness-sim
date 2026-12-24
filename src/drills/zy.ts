@@ -82,7 +82,7 @@ const ZY_FIELD_CARDS: Record<string, BriefCard> = {
 
 /** 子言版按鈕小字（只列和イディル改不同的） */
 const ZY_SUB: Record<string, string> = {
-  p3swap: '全員換到對面一側 → 戰技＋塔',
+  p3swap: '全員換到對面一側',
   p3fear: '環形／十字（子言站位）',
   p3seed: '先讓凸出格 → 放種子 → 補師＋坦克連線',
   p3charge: '沿斜對角線排一列／散開',

@@ -10,7 +10,6 @@ import { spinJumpAt } from '../mechanics/p2/spin';
 import { impale } from '../mechanics/p2/swap';
 import { allSettle } from '../mechanics/p2/common';
 import { fearS, thornS, chargeS, swapS, tripleS, seedsS, spinS, jumpS, diveS, waveball1S } from './strat';
-import { zyArt } from '../mechanics/zy/art';
 import { singles } from './singles';
 
 export type Field = 'round' | 'gem' | 'p3';
@@ -46,8 +45,8 @@ export const CATALOG: MechEntry[] = [
   { id: 'p3seed', phase: 'p3', name: '種子彈＋荊棘叢生', field: 'p3', seg: (G, t0) => { const e = seedsS(G, t0) + 3; return thornS(G, e) + 3; } },
   { id: 'p3charge', phase: 'p3', name: '凝聚式／分散式波動砲', field: 'p3', seg: (G, t0) => chargeS(G, t0, variant(G, 'charge', G.rng.chance(0.5) ? 'charge' : 'spread')) + 3 },
   { id: 'p3spin', phase: 'p3', name: '迴旋式＋跳躍波動砲', field: 'p3', seg: (G, t0) => { jumpS(G, spinJumpAt(t0)); return spinS(G, t0) + 3; } },
-  // 子言：換位後接三重暗之戰技＋波動球（外場站位照換位後的身分）
-  { id: 'p3swap', phase: 'p3', name: '混沌迫近（換位）', field: 'p3', seg: (G, t0) => (G.strategy === 'zy' ? zyArt(G, swapS(G, t0) + 2) : swapS(G, t0)) + 2 },
+  // 王的時間軸兩套打法相同：只練換位本身（換位後的波動球＋跳躍波動砲在 P3 全段裡練）
+  { id: 'p3swap', phase: 'p3', name: '混沌迫近（換位）', field: 'p3', seg: (G, t0) => swapS(G, t0) + 2 },
   { id: 'p3dive', phase: 'p3', name: '潛地式波動砲', field: 'p3', seg: (G, t0) => { const tEnd = tripleS(G, t0 + 19, true); return Math.max(diveS(G, t0) + 3, tEnd + 1); } },
   { id: 'p3impale', phase: 'p3', name: '磔殺（坦克死刑）', field: 'p3', seg: (G, t0) => impale(G, t0) + 1.5 },
   { id: 'p3interrupt', phase: 'p3', name: '暗之氾濫（小王）', field: 'p3', seg: (G, t0) => sbDeluge(G, t0) + 1 },
