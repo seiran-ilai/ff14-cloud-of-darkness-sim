@@ -25,6 +25,7 @@ import { entIndex } from '../../game/p2state';
 import { p2Goto } from '../../game/p2nav';
 import { cornerMembers, rearrange, innerHome } from '../../game/p3plan';
 import { failE, busy, outerSettle, outerGo, SIDES, outers } from './common';
+import { LANE_HINT } from './triple';
 
 type Seat = { al: Alliance; role: Role };
 const seatKey = (s: Seat): string => `${s.al}-${s.role}`;
@@ -184,8 +185,8 @@ function lanePath(from: Vec, corners: Vec[], end: Vec): Vec[] {
   legs.forEach((tgt, n) => {
     const last = n === legs.length - 1;
     const fin = last && danger(tgt) ? { x: Math.sign(tgt.x) * LANE_X, y: tgt.y } : tgt;
-    // 直條：兩端 x 相同（|x|＝10）
-    if (Math.abs(prev.x - tgt.x) < 0.5 && Math.abs(Math.abs(prev.x) - 10) < 0.5) {
+    // 直條：起點是角落格（|x|＝10），終點在同一條直條上（定點不一定在格子中央）
+    if (Math.abs(Math.abs(prev.x) - 10) < 0.5 && Math.sign(prev.x) === Math.sign(tgt.x) && Math.abs(Math.abs(tgt.x) - 10) <= 2) {
       const xi = Math.sign(prev.x) * LANE_X, d = Math.sign(tgt.y - prev.y), span = Math.abs(tgt.y - prev.y);
       if (span > 4.5) push({ x: xi, y: prev.y + d * 4 });
       const y2 = Math.abs(Math.abs(tgt.y) - 10) < 0.5 ? tgt.y - d * 4 : tgt.y;
@@ -267,12 +268,19 @@ export function dive(G: GameState, t0: number, opts: DiveOpts = {}): number {
       const target = (s: number): Vec => (s === 4 && opts.runEnd ? opts.runEnd(tg, cornerOfCell(homeCell)) : s === 4 && homeOnLast ? home : center(cornerAt(s)));
       if (lane) {
         const pts = lanePath(tg, [0, 1, 2, 3].map((s) => center(cornerAt(s))), target(4));
-        if (tg === G.player && G.cfg.hint && !G.auto) G.hints = pts.filter((p) => Math.abs(Math.abs(p.x) - LANE_X) < 0.01).map((p) => ({ ...p, r: 0.8, label: '靠王側' }));
+        if (tg === G.player && G.cfg.hint && !G.auto) {
+          G.hints = pts.filter((p) => Math.abs(Math.abs(p.x) - LANE_X) < 0.01).map((p) => ({ ...p, r: 0.8, label: LANE_HINT }));
+          // 跑完一圈（或時間到）就清掉綠圈
+          const clear = (): void => { if (!G.p2) return; const last = pts[pts.length - 1]; if (G.t >= tS + 11 || tg.dead || dist(tg, last) < 1) G.hints = G.hints.filter((h) => h.label !== LANE_HINT); else at(G, G.t + 0.2, clear); };
+          at(G, tS + 1, clear);
+        }
         if (!isBot(G, tg)) return;
         let idx = 0, started = false;
         const run = (): void => {
           // 別人下了指令（p2Goto 會清掉直走）就不再跑
           if (tg.dead || !G.p2 || (started && !tg.p2direct)) return;
+          // 改成自己操作（例如示範中按「改成自己練」）：不再替他跑
+          if (!isBot(G, tg)) { tg.p2direct = false; return; }
           while (idx < pts.length && dist(tg, pts[idx]) < 0.3) idx++;
           if (idx >= pts.length) { tg.p2direct = false; return; }
           tg.p2direct = true;

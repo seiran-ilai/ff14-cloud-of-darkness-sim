@@ -30,6 +30,7 @@ export function attachDebug(session: Session): void {
 
 /**
  * 截圖用：?drill=tl1&seed=7&t=41&auto=1&cam=follow&al=B&role=MT
+ * &self=秒：示範跑到這個時間改成自己練（看玩家才有的提示，例如潛地式被點名的綠圈）。
  * 直接快轉到 t 秒並停住（session.frozen，不動設定；開新局就解除）。
  */
 function freezeFromUrl(session: Session): void {
@@ -46,7 +47,8 @@ function freezeFromUrl(session: Session): void {
   const G = session.newGame(q.get('auto') === '1', q.has('seed') ? Number(q.get('seed')) : undefined);
   G.state = 'run';
   const t = Number(q.get('t'));
-  while (G.t < t && G.state === 'run') session.step(1 / 120);
+  const self = q.has('self') ? Number(q.get('self')) : Infinity;
+  while (G.t < t && G.state === 'run') { if (G.auto && G.t >= self) { G.auto = false; G.player.nav = undefined; } session.step(1 / 120); }
   // 只凍結這個工作階段，不動設定（設定會被其他操作存起來）
   session.frozen = true;
   session.alpha = 1;

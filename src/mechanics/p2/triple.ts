@@ -26,6 +26,11 @@ import { cornerMembers, rearrange, cellSafePoint } from '../../game/p3plan';
 import { p2Goto } from '../../game/p2nav';
 import { busy } from './common';
 
+/** 潛地式跑一圈的綠圈（swap.ts 寫入；判定時不清） */
+export const LANE_HINT = '靠王側';
+const SAFE_IN = '單手球打不到的位置';
+/** 玩家正在照潛地式的綠圈跑一圈 */
+const runningHint = (G: GameState): boolean => G.hints.some((h) => h.label === LANE_HINT);
 const NAME: Record<TripleKind, string> = { L: '左手單手球（左半場）', R: '右手單手球（右半場）', B: '雙手球（2 人分攤）', C: '黑霧（直線散開）' };
 const PAIR: Partial<Record<Role, Role>> = { H2: 'MT', D3: 'D1', D4: 'D2' };
 /** 雙手球站位（相對 f, r） */
@@ -119,27 +124,40 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
     };
     // 換位後和潛地式重疊（被點的人還在跑一圈）：不換格（追擊會打到走上外圈的人），各自在格子裡站到單手球打不到的位置。
     // 單手球只蓋到直條外半邊：直條格站靠王那一側；橫向凸出格站靠外那一角（離角落格夠遠，經過角落格的追擊也打不到）
+    const overlap = (): boolean => G.p2!.chaseUntil > hit - 0.5;
+    const hz = (): { c: Vec; a: number }[] => ([-1, 1] as Side[]).filter((side) => seqs[side][k] === 'L' || seqs[side][k] === 'R').map((side) => ({ c: sbPos(side), a: halfDir(side, seqs[side][k]) }));
+    const badAt = (p: Vec): boolean => hz().some((h) => hitHalf(p, h.c, TRIPLE.halfR, h.a, HIT + 0.3));
+    /** 重疊時這個人在格子裡要站的點（不換格）；正在跑一圈的人回傳 null */
+    const spotIn = (e: Entity): { p: Vec; cur: Vec } | null => {
+      if (e.dead || zoneE(e) !== 'in' || e.p2direct || e.mark?.kind === 'dive' || (e === G.player && runningHint(G))) return null;
+      // 正在走的人（例如補位到凸出格）看要去的那格
+      const c = (isBot(G, e) && e.mt && cellUnder(e.mt)) || cellUnder(e);
+      if (!c) return null;
+      const cur: Vec = e.mt && cellUnder(e.mt) === c ? e.mt : { x: e.x, y: e.y };
+      let p: Vec | null = (c.i === 0 || c.i === 7) ? { x: c.cx, y: c.cy + Math.sign(c.cy) * 1.5 } : cur;
+      if (badAt(p)) p = cellSafePoint(c, badAt);
+      return p ? { p, cur } : null;
+    };
     const inCell = (): void => {
       busy(G, hit + 0.5);
-      const hz = ([-1, 1] as Side[]).filter((side) => seqs[side][k] === 'L' || seqs[side][k] === 'R').map((side) => ({ c: sbPos(side), a: halfDir(side, seqs[side][k]) }));
-      const bad = (p: Vec): boolean => hz.some((h) => hitHalf(p, h.c, TRIPLE.halfR, h.a, HIT + 0.3));
       G.ents.forEach((e) => {
-        if (e.dead || zoneE(e) !== 'in' || e.p2direct || e.mark?.kind === 'dive') return;
-        // 正在走的人（例如補位到凸出格）看要去的那格
-        const c = (isBot(G, e) && e.mt && cellUnder(e.mt)) || cellUnder(e);
-        if (!c) return;
-        const cur: Vec = e.mt && cellUnder(e.mt) === c ? e.mt : { x: e.x, y: e.y };
-        let p: Vec | null = (c.i === 0 || c.i === 7) ? { x: c.cx, y: c.cy + Math.sign(c.cy) * 1.5 } : cur;
-        if (bad(p)) p = cellSafePoint(c, bad);
-        if (!p) return;
-        if (isBot(G, e)) { if (Math.hypot(p.x - cur.x, p.y - cur.y) > 0.05) p2Goto(G, e, p); }
-        else if (bad(e) && G.cfg.hint && !G.auto) G.hints = [{ ...p, r: 0.8, label: '單手球打不到的位置' }];
+        const r = spotIn(e);
+        if (!r) return;
+        if (isBot(G, e)) { if (Math.hypot(r.p.x - r.cur.x, r.p.y - r.cur.y) > 0.05) p2Goto(G, e, r.p); }
+        else if (badAt(e) && G.cfg.hint && !G.auto) G.hints = [{ ...r.p, r: 0.8, label: SAFE_IN }];
       });
     };
-    at(G, k === 0 ? t0 + 0.6 : hit - TRIPLE.gap + 0.2, () => { if (G.p2!.chaseUntil > hit - 0.5) at(G, Math.max(G.t, hit - 1.5), inCell); else dodge(); });
+    at(G, k === 0 ? t0 + 0.6 : hit - TRIPLE.gap + 0.2, () => { if (overlap()) at(G, Math.max(G.t, hit - 1.5), inCell); else dodge(); });
     // 放招：不再亮球，照記住的順序處理（Bot 記得順序）
     at(G, hit - TRIPLE.tell, () => {
-      ([-1, 1] as Side[]).forEach((side) => {
+      // 和潛地式重疊：不換格。正在跑一圈的人照綠圈跑，不提醒；其他人站的位置會被打到就標出格子裡打不到的位置
+      if (overlap()) {
+        const P = G.player, r = spotIn(P);
+        if (r && badAt(P)) {
+          alertMsg(G, `第 ${k + 1} 擊會打到你站的位置：不要換格，在格子裡站到綠圈`, 2, true);
+          if (G.cfg.hint && !G.auto) G.hints = [{ ...r.p, r: 0.8, label: SAFE_IN }];
+        }
+      } else ([-1, 1] as Side[]).forEach((side) => {
         const kind = seqs[side][k];
         if (kind !== 'L' && kind !== 'R') return;
         const c = sbPos(side), a = halfDir(side, kind);
@@ -169,7 +187,8 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
       });
     });
     at(G, hit, () => {
-      G.hints = [];
+      // 只清這一擊的提示；潛地式跑一圈的綠圈（靠王側）留著
+      G.hints = G.hints.filter((h) => h.label === LANE_HINT);
       strikes.forEach((s) => {
         resolve(G, s, tag, k, pzOf() === s.side, spot);
       });
