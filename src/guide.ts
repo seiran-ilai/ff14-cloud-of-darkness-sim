@@ -179,8 +179,8 @@ function tlItemHtml(i: TlItem): string {
   const g = glossIn(i.label), see = i.info.map(secOf).find(Boolean);
   const more = i.info.filter((n) => mechInfo(n)).map((n) => `<p class="gtlmn">${n}</p>${mechDl(mechInfo(n)!)}`).join('');
   return `<li class="gtli${i.after ? ' after' : ''}"><div class="gtlrow"><span class="gtlt">${fmtT(i.t)}</span>`
-    + `<span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${i.name}</span>`
-    + `${i.nth ? `<span class="gtlnth">第 ${i.nth} 次</span>` : ''}${mitHtml(i.label)}</span></div>`
+    + `<span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${i.name}`
+    + `${i.nth ? `<span class="gtlnth">第 ${i.nth} 次</span>` : ''}${mitHtml(i.label)}</span></span></div>`
     + `${i.note ? `<p class="gtlnote">${richText(i.note)}</p>` : ''}`
     + `${more ? `<details class="gtlmore"><summary>效果／預兆／應對</summary>${more}<p class="gtlgo">`
       + `${see ? `<button class="gmigo" data-see="${see}">看動態圖 →</button>` : ''}<button class="gmigo" data-go="${drillForMech(i.info[0], see ?? '')}">練這招 →</button></p></details>` : ''}</li>`;

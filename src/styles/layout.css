@@ -258,14 +258,17 @@ details.mi[open] summary{color:var(--fg);margin-bottom:4px}
 .ostrat{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:4px 0 0}
 .drills .lbl small{display:block;font-size:var(--fs-xs);color:var(--accent);font-weight:500}
 /* 時間軸每列的分類徽章（王招式金、小王招式紫、狀態用遊戲圖示） */
-.seql{display:inline-flex;align-items:center;gap:6px;min-width:0}
+.seql{display:inline-flex;align-items:flex-start;gap:6px;min-width:0}
+/* 招式名換行時，圖示對齊第一行（一行高＝字級×行高） */
+.seql>.gbadge.sm{margin-top:calc((var(--fs-md) * var(--lh-ui) - 18px) / 2)}
+.seql>.gicon.sm{margin-top:calc((var(--fs-md) * var(--lh-ui) - 20px) / 2)}
 .seqn{min-width:0}
 .gbadge.sm{width:18px;height:18px;font-size:var(--fs-xs);border-radius:4px}
 .gicon.sm{height:20px}
 .gb-none{background:transparent;box-shadow:none}
 /* 時間軸的減傷標記（drills/mitigation.ts）：招式名後面的小框字，不是強調樣式；圖例在清單上方 */
-.mit{flex:none;display:inline-block;font-size:var(--fs-xs);font-weight:500;line-height:1.35;padding:0 4px;border-radius:4px;border:1px solid;white-space:nowrap;cursor:help;font-variant-numeric:normal}
-.mit+.mit{margin-left:-2px}
+.mit{display:inline-block;margin-left:4px;vertical-align:1px;font-size:var(--fs-xs);font-weight:500;line-height:1.35;padding:0 4px;border-radius:4px;border:1px solid;white-space:nowrap;cursor:help;font-variant-numeric:normal}
+.mit+.mit{margin-left:3px}
 .mit-boss{color:#e0a7ff;border-color:rgba(200,140,255,.55);background:rgba(160,90,230,.12)}
 .mit-party{color:#8fd3ff;border-color:rgba(110,190,255,.55);background:rgba(70,150,230,.12)}
 .mit-shield{color:var(--gold-2);border-color:rgba(233,185,73,.6);background:rgba(233,185,73,.12)}

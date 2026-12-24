@@ -45,7 +45,7 @@ export function renderBrief(session: Session): void {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');
       // 每列前面加分類色徽章（王招式金、小王招式紫、狀態用遊戲圖示）；招式名後面是減傷標記（drills/mitigation.ts）
       const g = glossIn(s.label);
-      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${s.label}</span>${s.emb ? '' : mitHtml(s.label)}</span>`;
+      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${s.label}${s.emb ? '' : mitHtml(s.label)}</span></span>`;
       return `<li class="${cls}">${canStart && !s.emb && s.t > 0 ? `<button data-from="${i}" title="從這裡開始練">${inner}</button>` : inner}</li>`;
     }).join('')}</ul>`;
     sc.innerHTML = t;
