@@ -267,3 +267,17 @@ describe('王的時間軸兩套打法相同（只比招式和時間；隨機的�
     }
   });
 });
+
+describe('換位後的深暗領域', () => {
+  it('兩套打法：華容道 2 次深暗領域，第 2 次在換位後的波動球之後、潛地式之前（判定在潛地式詠唱前 9 秒）', () => {
+    for (const pre of ['', 'zy:']) {
+      const seq = makeSession(`${pre}run:one:p3`, 'A', 'MT').newGame(true, 1).seq;
+      const dom = seq.filter((x) => x.label === '深暗領域').map((x) => x.t);
+      const swap = seq.find((x) => x.label.startsWith('混沌迫近'))!.t, dive = seq.find((x) => x.label.startsWith('潛地式'))!.t;
+      const ball2 = seq.filter((x) => x.label.startsWith('波動球')).map((x) => x.t)[1];
+      expect(dom.length, pre).toBe(2);
+      expect(dom[1]).toBeGreaterThan(Math.max(swap, ball2));
+      expect(dive - (dom[1] + 4)).toBeCloseTo(9, 5);
+    }
+  });
+});

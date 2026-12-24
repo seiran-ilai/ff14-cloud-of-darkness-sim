@@ -18,11 +18,13 @@ import { failE, SIDES, outers } from './common';
 const victims = (G: GameState, e: Entity, a: number, hb = HIT): Entity[] =>
   G.ents.filter((o) => o !== e && !o.dead && hitFan(o, e, P3.curse.r, a, P3.curse.w, hb));
 
-/** Bot 選面向：從「朝外」開始左右找，第一個不會打到人的方向（找不到 ok＝false） */
+/** Bot 選面向：從「朝外」開始左右找，第一個不會打到人的方向（先留 1 m 餘裕；人擠在一起找不到時才改用實際判定圈；都找不到 ok＝false） */
 function bestFace(G: GameState, e: Entity): { a: number; ok: boolean } {
   const out = angOf(e.x, e.y);
-  for (let d = 0; d <= Math.PI; d += Math.PI / 24) {
-    for (const a of [out + d, out - d]) if (!victims(G, e, a, HIT + 1).length) return { a, ok: true };
+  for (const [hb, step] of [[HIT + 1, Math.PI / 24], [HIT + 0.1, Math.PI / 72]]) {
+    for (let d = 0; d <= Math.PI; d += step) {
+      for (const a of [out + d, out - d]) if (!victims(G, e, a, hb).length) return { a, ok: true };
+    }
   }
   return { a: out, ok: false };
 }

@@ -50,7 +50,7 @@ const ACTION_META: Record<string, { cat: 'boss' | 'add'; badge: string; short: s
   附魔超勁風: { cat: 'boss', badge: '賦', short: '把超勁風存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
   附魔極死: { cat: 'boss', badge: '賦', short: '把極死存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
   超石化: { cat: 'boss', badge: '石', short: '凝視：判定時面向王或邪眼就會石化。', phases: ['P2', 'P4'], keys: ['邪眼', '背對', '凝視'] },
-  深暗領域: { cat: 'boss', badge: '域', short: '華容道開場的全場 AOE，外圍地板變成出血區域。', phases: ['P3'] },
+  深暗領域: { cat: 'boss', badge: '域', short: '華容道開場與換位後踩塔之後的全場 AOE，外圍地板變成出血區域。', phases: ['P3'] },
   波動球: { cat: 'boss', badge: '塔', short: '內場和外場出現塔，漏踩會全場 AOE。', phases: ['P3'], keys: ['塔', '踩塔'] },
   恐懼之雲: { cat: 'boss', badge: '懼', short: '王身邊的暗雲炸開，環形或十字範圍。', phases: ['P3'], keys: ['甜甜圈', '環形', '十字', '月環'] },
   種子彈: { cat: 'boss', badge: '種', short: '點名放圓形 AOE，炸完留下暗之荊棘。', phases: ['P3'], keys: ['荊棘', '點名'] },
