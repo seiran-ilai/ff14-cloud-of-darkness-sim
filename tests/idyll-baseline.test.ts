@@ -8,6 +8,8 @@
 // p3-donut-14 分支環形內緣 14.8→14 m（十字路口格只剩靠王那一角）、外場環形站位改成 |x| 13 m、南北 ±2.5 m 後重產：P3 全段的位置不同，成敗、Bot 失誤數、結束時間不變。
 // p3-postswap 分支換位後的順序與秒數照 cactbot（詛咒移到波動球前；潛地式追擊 +53.3、三重暗之戰技第一擊 +56.2 重疊，被點的人走直條靠王側）後重產（第二版再重產一次，對 main 的差異相同）：P3 全段、連續全程的位置不同，
 //   P3 結束時間提早 5 秒（284.5→279.5、連續 579.5→574.5，P4 跟著提前）；成敗、失誤、Bot 失誤數不變，單項練習與隨機局完全相同。
+// timeline-cactbot 分支全時間軸照 cactbot（P1→P2、魔法陣、P3 換位前、階段間隔；種子彈落地 8→12.5 秒、跳躍波動砲提早到迴旋式第一擊前 5.2 秒）後重產：
+//   成敗、失誤、Bot 失誤數全部不變；結束時間：連續 574.5→676.6、P3 279.5→330.8、p3seed 37.0→41.5、隨機局 318.6→327.6（抽到兩次種子彈），p3spin 只有位置不同。
 // 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

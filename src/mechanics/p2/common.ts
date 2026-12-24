@@ -26,17 +26,23 @@ export const busy = (G: GameState, until: number): void => { G.p2!.busyUntil = M
  * 機制結束：回待機位置。華容道的攻略有固定的待機位置（小抄的「待機」欄），
  * 所以和魔法陣階段不同，機制之間要回座位（內場一格一格搬回去、外場沿環狀地板走回平臺）。
  */
-export function allSettle(G: GameState, t: number): void {
-  outerSettle(G, t);
+export function allSettle(G: GameState, t: number, hold?: (e: Entity) => boolean): void {
+  outerSettle(G, t, hold);
   innerHome(G, t, t + 6);
 }
 
 /** 只有外場回平臺待機位置 */
-export function outerSettle(G: GameState, t: number): void {
+/** hold：這些外場 Bot 先留在原地，身上的詛咒放完（e.curse）才回座位 */
+export function outerSettle(G: GameState, t: number, hold?: (e: Entity) => boolean): void {
   at(G, t, () => {
     if (!G.p2) return;
     G.ents.forEach((e) => {
       if (!isBot(G, e) || e.dead || zoneE(e) === 'in') return;
+      if (hold?.(e) && e.curse) {
+        const E = e.curse;
+        at(G, E + 0.1, () => { if (!e.dead && G.p2 && zoneE(e) !== 'in') { e.faceLock = null; outerGo(G, e, homeE(e)); } });
+        return;
+      }
       e.faceLock = null;
       outerGo(G, e, homeE(e));
     });

@@ -21,8 +21,8 @@ import { isBot } from '../../game/bots';
 import { dodge, rearrange, type Hazard } from '../../game/p3plan';
 import { failE, busy, allSettle, SIDES, outers, BOSS3 } from './common';
 
-/** 跳躍波動砲比迴旋式早幾秒開始：兩發（開始後 4 秒、5.6 秒）都在迴旋式第一擊之前打完 */
-const JUMP_LEAD = 7;
+/** 跳躍波動砲比迴旋式第一擊早幾秒開始：第一發（開始後 4 秒）在迴旋式第一擊前 5.2 秒（cactbot 776.1 → 781.3），兩發都在第一擊之前打完 */
+const JUMP_LEAD = 9.2;
 /** 和迴旋式一起出的跳躍波動砲的開始時間（迴旋式從 t0 開始詠唱） */
 export const spinJumpAt = (t0: number): number => t0 + P3.spin.cast - JUMP_LEAD;
 

@@ -1,0 +1,186 @@
+// 全時間軸照 cactbot（cloud_of_darkness_chaotic.txt）的判定／生效時間：每段取一個錨點，每一招離錨點的秒數和 cactbot 差 ±1.5 秒內。
+// 時間軸清單（G.seq）記的是詠唱開始，加上模擬器的詠唱秒數＝判定（多段的招取第一段）。換位後另見 p3mech.test.ts。
+// 例外（差超過 1.5 秒）都是魔法陣的攥魂之手：cactbot 沒有攥魂之手的判定列，減益秒數照灰機 wiki，
+// 照 cactbot 排會和分攤／齊射式／連射式／極死撞在一起，改到最近的空檔（core/tuning.ts TL1／TL2 的註解）。
+import { describe, expect, it } from 'vitest';
+import { DT, makeSession } from './helpers';
+import type { SeqItem } from '../src/game/state';
+
+const TOL = 1.5;
+
+/** 找第 n 個符合的項目（label 開頭；可用 | 分隔多個名稱） */
+function find(seq: SeqItem[], names: string, n = 0, after = -Infinity): SeqItem {
+  const hits = seq.filter((x) => x.t > after && names.split('|').some((m) => x.label.startsWith(m)));
+  const h = hits[n];
+  if (!h) throw new Error(`找不到 ${names} #${n}`);
+  return h;
+}
+
+type Row = [name: string, labels: string, n: number, cast: number, cactbot: number];
+/** 例外：模擬器實際放的秒數（離錨點）與原因 */
+type Except = Record<string, { sim: number; why: string }>;
+
+function check(seq: SeqItem[], anchor: number, rows: Row[], except: Except = {}, after = -Infinity): void {
+  for (const [name, labels, n, cast, want] of rows) {
+    const got = find(seq, labels, n, after).t + cast - anchor;
+    const ex = except[name];
+    if (ex) {
+      // 例外：照註明的秒數放，而且確實差超過容許值（不然就不該列成例外）
+      expect(Math.abs(got - ex.sim), `${name}（例外）${got.toFixed(2)} vs ${ex.sim}`).toBeLessThanOrEqual(0.05);
+      expect(Math.abs(got - want), `${name} 例外原因：${ex.why}`).toBeGreaterThan(TOL);
+    } else {
+      expect(Math.abs(got - want), `${name} ${got.toFixed(2)} vs cactbot ${want}`).toBeLessThanOrEqual(TOL);
+    }
+  }
+}
+
+const seqOf = (key: string, seed = 1): SeqItem[] => makeSession(key, 'A', 'MT').newGame(true, seed).seq;
+
+describe('P1 開場照 cactbot（錨點：第一次暗之刃判定 14.3）', () => {
+  it('兩次暗之刃、暗之大氾濫', () => {
+    const seq = seqOf('run:one:p1');
+    const A = find(seq, '暗之刃').t + 4.5;
+    check(seq, A, [
+      ['暗之刃 2', '暗之刃', 1, 4.5, 12.2],
+      ['暗之大氾濫', '暗之大氾濫（進入 P2', 0, 6, 24.6],
+    ]);
+  });
+  it('暗之大氾濫判定 → 第一次陰冷擁抱上減益 14.1 秒（38.9 → 53.0）', () => {
+    const seq = seqOf('run:cont:p1');
+    const d = find(seq, '暗之大氾濫（進入 P2').t + 6;
+    expect(Math.abs(find(seq, '陰冷擁抱').t + 3 - d - 14.1)).toBeLessThanOrEqual(TOL);
+  });
+});
+
+// 錨點：第一次陰冷擁抱上減益（詠唱 3 秒）
+const TL1_ROWS: Row[] = [
+  ['陰冷擁抱 2', '陰冷擁抱', 1, 3, 8.0],
+  ['齊射式 1', '齊射式波動砲', 0, 4, 20.0],
+  ['火光', '火光', 0, 6.5, 31.1],
+  ['黑暗神聖', '黑暗神聖', 0, 4, 38.9],
+  ['暗之刃', '暗之刃', 0, 4.5, 45.9],
+  ['附魔', '附魔', 0, 2.5, 52.2],
+  ['超石化', '超石化', 0, 4.5, 71.2],
+  ['暗之刃＋存的招', '暗之刃＋', 0, 4.5, 82.9],
+  ['齊射式 2', '齊射式波動砲', 1, 4, 97.2],
+  ['極死／超勁風', '極死|超勁風', 0, 4.5, 115.6],
+];
+const TL1_EXCEPT: Except = {
+  黑暗神聖: { sim: 34.0, why: '+40 的攥魂之手 +34 就去外周，分攤要在那之前判定' },
+  '齊射式 2': { sim: 105.5, why: '+99 的攥魂之手 +93～+100.5 在外周，手回來後 1 秒才開始詠唱' },
+  '極死／超勁風': { sim: 125.0, why: '+119 的攥魂之手 +113～+120.5 在外周，手回來之後才開始詠唱' },
+};
+const TL2_ROWS: Row[] = [
+  ['陰冷擁抱 2', '陰冷擁抱', 1, 3, 8.0],
+  ['齊射式 1', '齊射式波動砲', 0, 4, 20.0],
+  ['極死／超勁風', '極死|超勁風', 0, 5, 29.2],
+  ['附魔', '附魔', 0, 2.5, 40.2],
+  ['連射式', '連射式波動砲', 0, 4, 52.1],
+  ['齊射式 2', '齊射式波動砲', 1, 4, 78.3],
+  ['暗之刃＋存的招', '暗之刃＋', 0, 4.5, 88.2],
+  ['火光', '火光', 0, 6.5, 112.6],
+];
+const TL2_EXCEPT: Except = {
+  附魔: { sim: 37.4, why: '連射式提前，附魔要在它開始詠唱前放完' },
+  連射式: { sim: 41.4, why: '+51、+58 的攥魂之手 +45 起去外周，四發要在那之前打完' },
+};
+
+describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減益 53.0／965.4）', () => {
+  for (const pre of ['', 'zy:']) {
+    it(`${pre || 'イディル改：'}時間軸 1 每一招 ±1.5 秒（例外 3 招）、暗之氾濫 +130.6`, () => {
+      const seq = seqOf(`${pre}tl1`);
+      const A = find(seq, '陰冷擁抱').t + 3;
+      check(seq, A, TL1_ROWS, TL1_EXCEPT);
+      expect(Math.abs(find(seq, '暗之氾濫（階段結束').t + 4 - A - 130.6)).toBeLessThanOrEqual(TOL);
+    });
+    it(`${pre || 'イディル改：'}時間軸 2 每一招 ±1.5 秒（例外 2 招）、暗之氾濫 +130.8`, () => {
+      const seq = seqOf(`${pre}tl2`);
+      const A = find(seq, '陰冷擁抱').t + 3;
+      check(seq, A, TL2_ROWS, TL2_EXCEPT);
+      expect(Math.abs(find(seq, '暗之氾濫（階段結束').t + 4 - A - 130.8)).toBeLessThanOrEqual(TOL);
+    });
+  }
+
+  it('攥魂之手的減益秒數照灰機 wiki：時間軸 1 結束在 +40／+64／+99／+119，時間軸 2 在 +51／+58／+65／+107', () => {
+    for (const [key, want] of [['tl1', [40, 64, 99, 119]], ['tl2', [51, 58, 65, 107]]] as const) {
+      const seq = seqOf(key);
+      const A = find(seq, '陰冷擁抱').t + 3;
+      const ends = seq.filter((x) => x.emb).map((x) => Math.round((x.t - A) * 10) / 10).sort((a, b) => a - b);
+      expect(ends, key).toEqual([...want]);
+    }
+  });
+
+  it('P4 用另一條時間軸，最後的暗之大氾濫（強制團滅）在 +135.7／+135.9', () => {
+    const seen = new Set<number>();
+    for (let seed = 1; seed < 40 && seen.size < 2; seed++) {
+      const seq = seqOf('run:one:p4', seed);
+      const one = seq.some((x) => x.label.includes('時間軸 1'));
+      if (seen.has(one ? 1 : 2)) continue;
+      seen.add(one ? 1 : 2);
+      const A = find(seq, '陰冷擁抱').t + 3;
+      check(seq, A, one ? TL1_ROWS : TL2_ROWS, one ? TL1_EXCEPT : TL2_EXCEPT);
+      expect(Math.abs(find(seq, '暗之大氾濫（強制團滅').t + 6 - A - (one ? 135.7 : 135.9))).toBeLessThanOrEqual(TOL);
+    }
+    expect(seen.size).toBe(2);
+  });
+});
+
+describe('階段之間的間隔照 cactbot', () => {
+  it('P2 暗之氾濫 → P3 暗之大氾濫 14.1；P3 暗之氾濫 → P4 暗之大氾濫 16.1 → 陰冷擁抱上減益 14.1', () => {
+    for (const seed of [1, 2, 3, 4]) {
+      const seq = seqOf('run:cont:p1', seed);
+      const f2 = find(seq, '暗之氾濫（階段結束').t + 4;
+      const d3 = find(seq, '暗之大氾濫（進入 P3').t + 6;
+      expect(Math.abs(d3 - f2 - 14.1), `seed ${seed} P2→P3`).toBeLessThanOrEqual(TOL);
+      const f3 = find(seq, '暗之氾濫（階段結束', 1).t + 4;
+      const d4 = find(seq, '暗之大氾濫（進入 P4').t + 6;
+      expect(Math.abs(d4 - f3 - 16.1), `seed ${seed} P3→P4`).toBeLessThanOrEqual(TOL);
+      expect(Math.abs(find(seq, '陰冷擁抱', 0, d4).t + 3 - d4 - 14.1), `seed ${seed} P4 擁抱`).toBeLessThanOrEqual(TOL);
+    }
+  });
+});
+
+describe('P3 換位前照 cactbot（錨點：進 P3 的暗之大氾濫判定 621.0）', () => {
+  const ROWS: Row[] = [
+    ['深暗領域', '深暗領域', 0, 4, 18.5],
+    ['三重暗之戰技', '三重暗之戰技', 0, 5, 31.5],
+    ['波動球出塔', '波動球', 0, 10, 30.5],
+    ['恐懼之雲 1', '恐懼之雲', 0, 5, 62.5],
+    ['波動的詛咒', '波動的詛咒', 0, 4, 70.7],
+    ['詛咒式波動砲 7 秒', '詛咒式波動砲（7', 0, 0, 77.8],
+    ['種子彈詠唱結束', '種子彈', 0, 4, 79.7],
+    ['種子彈落地', '種子彈', 0, 4 + 12.5, 93.7],
+    ['恐懼之雲 2', '恐懼之雲', 1, 5, 99.9],
+    ['詛咒式波動砲 33 秒', '詛咒式波動砲（33', 0, 0, 103.9],
+    ['荊棘叢生', '荊棘叢生', 0, 4, 113.0],
+    ['凝聚式／分散式', '凝聚式波動砲|分散式波動砲', 0, 5, 141.2],
+    ['跳躍波動砲', '正側跳躍波動砲|側正跳躍波動砲', 0, 4, 155.1],
+    ['迴旋式', '迴旋式波動砲', 0, 11, 160.3],
+    ['詛咒式波動砲 97 秒', '詛咒式波動砲（97', 0, 0, 167.6],
+    ['磔殺', '磔殺', 0, 4, 173.2],
+    ['混沌迫近', '混沌迫近', 0, 5, 187.2],
+  ];
+  for (const pre of ['', 'zy:']) {
+    it(`${pre || 'イディル改：'}換位前每一招都在 cactbot 時間 ±1.5 秒內，磔殺在迴旋式之後`, () => {
+      const seq = seqOf(`${pre}run:one:p3`);
+      const F = find(seq, '暗之大氾濫（進入 P3').t + 6;
+      check(seq, F, ROWS);
+      // 塔判定（662.7，+41.7）：實際跑一局，量第一次塔消失（判定）的時間
+      const s2 = makeSession(`${pre}run:one:p3`, 'A', 'MT'); const G2 = s2.newGame(true, 1);
+      let had = false, tRes = -1;
+      while (G2.t < F + 60 && G2.state !== 'end') {
+        s2.step(DT);
+        if (!G2.p2) continue;
+        const n = G2.p2.innerTowers.length + G2.p2.outerTowers.length;
+        if (n > 0) had = true; else if (had) { tRes = G2.t - F; break; }
+      }
+      expect(Math.abs(tRes - 41.7), `tower ${tRes.toFixed(2)}`).toBeLessThanOrEqual(TOL);
+      // 順序（判定時間）：凝聚式／分散式 → 跳躍波動砲 → 迴旋式 → 磔殺 → 混沌迫近
+      const swap = find(seq, '混沌迫近').t;
+      const order: [string, number][] = [['凝聚式波動砲|分散式波動砲', 5], ['正側跳躍波動砲|側正跳躍波動砲', 4], ['迴旋式波動砲', 11], ['磔殺', 4], ['混沌迫近', 5]];
+      const ts = order.map(([n, c]) => find(seq, n).t + c);
+      ts.slice(1).forEach((t, i) => expect(t, order[i + 1][0]).toBeGreaterThan(ts[i]));
+      expect(seq.filter((x) => x.label.startsWith('磔殺') && x.t > swap)).toHaveLength(0);
+    });
+  }
+});

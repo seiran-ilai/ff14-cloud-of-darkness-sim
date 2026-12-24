@@ -25,16 +25,17 @@ describe('從某個機制開始練', () => {
   it('時間軸 1 從超石化開始：之前由 Bot 代打，紀錄清空、重新倒數', () => {
     const s = makeSession('tl1', 'C', 'H1');
     s.cfg.failMode = 'continue'; // 站著不動也要繼續推進時間
-    const G = s.newGame(false, 99, 47.5);
+    // 超石化 69.7 秒開始詠唱（照 cactbot：上減益 3 秒 + 71.2 − 詠唱 4.5）
+    const G = s.newGame(false, 99, 69.7);
     expect(G.state).toBe('ready');
     s.start();
     expect(G.state).toBe('count');
-    expect(G.t).toBeGreaterThan(45);
-    expect(G.t).toBeLessThan(47.5);
+    expect(G.t).toBeGreaterThan(67);
+    expect(G.t).toBeLessThan(69.7);
     expect(G.checks).toEqual([]);
-    expect(G.player.embs.length).toBeGreaterThan(0); // 99／111 秒的減益還在
-    for (let i = 0; i < 10 * 120 && G.t < 47; i++) s.step(1 / 120);
-    expect(G.stored).not.toBeNull(); // 44 秒的超賦在 46.5 秒儲存
+    expect(G.ents.some((e) => e.embs.some((b) => b.exp > G.t))).toBe(true); // 99／111 秒的減益還在
+    for (let i = 0; i < 10 * 120 && G.t < 69; i++) s.step(1 / 120);
+    expect(G.stored).not.toBeNull(); // 超賦在 55.2 秒儲存（Bot 代打的那段）
   });
   it('示範模式從中途開始也能跑完且成功', () => {
     const r = runDemo('tl2', 'B', 'MT', 7, 66.3);

@@ -167,7 +167,9 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
     if (!mine && !P.dead) good(G, tag, `躲開${NAME[kind]}恐懼之雲`, fixFor(P));
     if (mine) alertMsg(G, '恐怖：不能動', 2, true);
   });
-  allSettle(G, tR + 0.4);
+  // 十字：外場在環狀地板斜角躲完，詛咒 5 秒內就結束的人先在原地放完（斜角彼此分得開，面向外不會打到人），
+  // 不跟著走回平臺（回程沿平臺中線會擠成一串，怎麼轉都打到人；cactbot 換位前 33 秒那發在恐懼之雲後 4 秒）
+  allSettle(G, tR + 0.4, kind === 'cross' ? (e) => !!e.curse && e.curse - G.t < 5 : undefined);
   return tR;
 }
 

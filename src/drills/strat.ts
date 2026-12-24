@@ -32,7 +32,7 @@ export const spinS = (G: GameState, t0: number): number => (zy(G) ? zySpin(G, t0
 export const jumpS = (G: GameState, t0: number, order?: JumpOrder): number => (zy(G) ? zyJump(G, t0, order) : jump(G, t0, order));
 export const diveS = (G: GameState, t0: number): number => (zy(G) ? zyDive(G, t0) : dive(G, t0));
 /** 第一次波動球（換位前） */
-export const waveball1S = (G: GameState, t0: number, outerAfter: number): number => (zy(G) ? zyWaveball1(G, t0, outerAfter) : waveball(G, t0, outerAfter));
+export const waveball1S = (G: GameState, t0: number, outerAfter: number, soak?: number): number => (zy(G) ? zyWaveball1(G, t0, outerAfter, soak) : waveball(G, t0, outerAfter, undefined, { soak }));
 /** 三重暗之戰技：子言在換位後外場照子言站位（換位前和イディル改相同） */
 export const tripleS = (G: GameState, t0: number, noSniper = false): number => {
   if (!zy(G)) return triple(G, t0, noSniper);

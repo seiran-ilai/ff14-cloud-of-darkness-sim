@@ -5,6 +5,7 @@ import { at, seqAdd } from '../game/state';
 import { p1Seg, tl1Seg, tl2Seg, toGem, OPENER_BRIEF, TL1_BRIEF, TL2_BRIEF, OPENER_CARD, P2_PHASE_CARD, P4_PHASE_CARD } from './timelines';
 import { p3Seg, P3_BRIEF, P3_CARD } from './p2';
 import { PHASE_MECHS, P2_MECHS } from './mechinfo';
+import { EMBRACE, GREAT_DELUGE, PHASE_GAP } from '../core/tuning';
 
 export type RunMode = 'cont' | 'one';
 export type Phase = 'p1' | 'p2' | 'p3' | 'p4';
@@ -25,6 +26,7 @@ export function parseRun(key: string): { mode: RunMode; start: Phase } | null {
 /**
  * 依序排各階段。魔法陣的時間軸：P2 隨機一套，P4 用另一套（docs：第二次魔法陣用第一次沒用到的）。
  * 階段之間：P1 暗之大氾濫 → P2；P2 暗之氾濫（場地回到大圓形）→ P3 暗之大氾濫；P3 暗之氾濫 → P4 暗之大氾濫。
+ * 間隔照 cactbot（core/tuning.ts PHASE_GAP，判定到判定）。暗之氾濫（deluge）回傳的是判定後 1 秒，所以先減 1。
  */
 function runPhases(G: GameState, phases: Phase[]): number {
   let t = 0.5;
@@ -33,17 +35,17 @@ function runPhases(G: GameState, phases: Phase[]): number {
     const last = k === phases.length - 1;
     if (ph === 'p1') {
       seqAdd(G, t, '【P1 開場】');
-      t = p1Seg(G, t) + 3;
+      t = p1Seg(G, t) + PHASE_GAP.gemToGrim - EMBRACE.cast;
     } else if (ph === 'p2' || ph === 'p4') {
       const one = ph === 'p2' || k === 0 ? first : !first;
       first = one;
       seqAdd(G, t, `【${PHASE_NAME[ph]}・時間軸 ${one ? 1 : 2}】`);
       // P4 從 P3 接過來：先暗之大氾濫回到魔法陣
-      if (ph === 'p4' && k > 0) t = toGem(G, t, '進入 P4 第二次魔法陣') + 3;
-      t = (one ? tl1Seg : tl2Seg)(G, t, ph === 'p4' ? 'enrage' : last ? 'game' : 'next') + 1;
+      if (ph === 'p4' && k > 0) t = toGem(G, t, '進入 P4 第二次魔法陣') + PHASE_GAP.gemToGrim - EMBRACE.cast;
+      t = (one ? tl1Seg : tl2Seg)(G, t, ph === 'p4' ? 'enrage' : last ? 'game' : 'next') - 1 + PHASE_GAP.floodToP3 - GREAT_DELUGE.cast;
     } else {
       seqAdd(G, t, '【P3 華容道】');
-      t = p3Seg(G, t) + 1;
+      t = p3Seg(G, t) - 1 + PHASE_GAP.floodToP4 - GREAT_DELUGE.cast;
     }
   });
   return t;

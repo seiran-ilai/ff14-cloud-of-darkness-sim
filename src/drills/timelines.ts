@@ -1,4 +1,5 @@
-// P1 開場與魔法陣階段的兩種時間軸（P2 第一次、P4 第二次魔法陣用另一套；docs 第 1、2、4 節）。各機制起點秒數為估計。
+// P1 開場與魔法陣階段的兩種時間軸（P2 第一次、P4 第二次魔法陣用另一套；docs 第 1、2、4 節）。
+// 魔法陣的秒數照 cactbot 的判定時間（core/tuning.ts TL1／TL2，錨點＝第一次陰冷擁抱上減益）。
 // 每段都是 seg(G, t0) → 結束時間，可以單獨練，也可以串成連續模式（drills/run.ts）。
 import type { BladeMode, BriefCard, Drill, GameState, StoredKind } from '../game/state';
 import { seqAdd, setCast, alertMsg } from '../game/state';
@@ -15,7 +16,7 @@ import { beam } from '../mechanics/beam';
 import { deluge } from '../mechanics/deluge';
 import { greatDeluge } from '../mechanics/greatDeluge';
 import { at } from '../game/state';
-import { OPENER, GREAT_DELUGE, REACT } from '../core/tuning';
+import { OPENER, GREAT_DELUGE, REACT, EMBRACE, VOLLEY, FLARE, HOLY, BLADE, ENHANCE, PETRIFY, BEAM, DELUGE, TL1, TL2 } from '../core/tuning';
 import { inArena } from '../core/geometry';
 import { homePos } from '../core/positions';
 import { npcs } from '../game/bots';
@@ -67,21 +68,24 @@ export function tl1Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   // 帶雲之魔刃（超賦後）的那次一定單手，和這個時間軸前一次暗之刃不同手（沿用原本的處理，不受上面規則限制）
   const m2 = rng.pickOne((['L', 'R'] as BladeMode[]).filter((x) => x !== m1));
   // 減益秒數照 docs：第一次 40／99、第二次 56／111；兩次各 12 人，每人只拿一次
+  // A＝第一次陰冷擁抱上減益；每一招從「判定時間 − 詠唱秒數」開始詠唱（X＝TL1）
+  const A = t0 + EMBRACE.cast, X = TL1;
   const g1 = embraceCast(G, t0, [40, 99]);
-  embraceCast(G, t0 + 3, [56, 111], { after: g1 });
-  volley(G, t0 + 10);
-  // 攻略：齊射途中點名火光（估計在第 3 發，t0+7.5），火光後立刻詠唱黑暗神聖
-  flare(G, t0 + 17.5);
-  holy(G, t0 + 24.3);
-  blade(G, t0 + 29.6, m1);
-  seqAdd(G, t0 + 29.6, '暗之刃');
-  enhance(G, t0 + 44, k);
-  petrify(G, t0 + 47.5);
-  bladeRelease(G, t0 + 66.3, m2, k);
-  volley(G, t0 + 77.4);
+  embraceCast(G, A + X.grim2 - EMBRACE.cast, [56, 111], { after: g1 });
+  volley(G, A + X.volley1 - VOLLEY.fire[0]);
+  // 齊射途中點名火光，火光後接黑暗神聖
+  flare(G, A + X.flare - FLARE.cast);
+  holy(G, A + X.holy - HOLY.cast);
+  const tB = A + X.blade - BLADE.cast;
+  blade(G, tB, m1);
+  seqAdd(G, tB, '暗之刃');
+  enhance(G, A + X.enhance - ENHANCE.cast, k);
+  petrify(G, A + X.petrify - PETRIFY.cast);
+  bladeRelease(G, A + X.blade2 - BLADE.cast, m2, k);
+  volley(G, A + X.volley2 - VOLLEY.fire[0]);
   // TODO(確認): 最後的超勁風／極死固定用「沒被超賦儲存的那一個」，docs 沒寫是否一定如此
-  (k2 === 'aero' ? aero : death)(G, t0 + 86.8, 4.5);
-  return tlEnd(G, t0 + 121, end);
+  (k2 === 'aero' ? aero : death)(G, A + X.final - 4.5, 4.5);
+  return tlEnd(G, A + (end === 'enrage' ? X.enrage - GREAT_DELUGE.cast : X.flood - DELUGE.cast), end);
 }
 
 /** 時間軸 2（P2 或 P4）；回傳階段結束時間 */
@@ -90,18 +94,19 @@ export function tl2Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   const k1: StoredKind = rng.chance(0.5) ? 'aero' : 'death', k2: StoredKind = rng.chance(0.5) ? 'aero' : 'death';
   const m = rng.pickOne<BladeMode>(['L', 'R']);
   // 減益秒數照 docs：第一次 51／107、第二次 50／57；兩次各 12 人，每人只拿一次
+  const A = t0 + EMBRACE.cast, X = TL2;
   const g1 = embraceCast(G, t0, [51, 107]);
-  embraceCast(G, t0 + 3, [50, 57], { after: g1 });
-  volley(G, t0 + 10);
-  (k1 === 'aero' ? aero : death)(G, t0 + 19.5, 5);
-  enhance(G, t0 + 29.2, k2);
-  beam(G, t0 + 32);
+  embraceCast(G, A + X.grim2 - EMBRACE.cast, [50, 57], { after: g1 });
+  volley(G, A + X.volley1 - VOLLEY.fire[0]);
+  (k1 === 'aero' ? aero : death)(G, A + X.first - 5, 5);
+  enhance(G, A + X.enhance - ENHANCE.cast, k2);
+  beam(G, A + X.beam - BEAM.cast);
   // 接暗之刃：最後全員擠到最靠中央的安全格排一直線（不要散到菱形尖端，暗之刃往哪邊都走得到）
-  volley(G, t0 + 66.3, { stack: true });
-  // 攻略：約第 3 發時開始詠唱暗之刃（t0+7.5）
-  bladeRelease(G, t0 + 75, m, k2);
-  flare(G, t0 + 87);
-  return tlEnd(G, t0 + 113, end);
+  volley(G, A + X.volley2 - VOLLEY.fire[0], { stack: true });
+  // 齊射式還在打的時候開始詠唱暗之刃
+  bladeRelease(G, A + X.blade - BLADE.cast, m, k2);
+  flare(G, A + X.flare - FLARE.cast);
+  return tlEnd(G, A + (end === 'enrage' ? X.enrage - GREAT_DELUGE.cast : X.flood - DELUGE.cast), end);
 }
 
 export const OPENER_BRIEF = '場地是大圓形，地面中央有一個正方形（轉 45°）。'

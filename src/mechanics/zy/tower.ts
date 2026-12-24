@@ -34,4 +34,4 @@ export const ZY_WAVE1: WaveballOpts = {
   tip: '出塔：內場 B 隊 H1／H2／D1／D2 先選最近的塔格，同角另外 2 人踩剩下的；外場 MT/D1/D3 踩 12／9 點、H2/D2/D4 踩 6／3 點',
 };
 
-export const zyWaveball1 = (G: GameState, t0: number, outerAfter: number): number => waveball(G, t0, outerAfter, undefined, ZY_WAVE1);
+export const zyWaveball1 = (G: GameState, t0: number, outerAfter: number, soak?: number): number => waveball(G, t0, outerAfter, undefined, { ...ZY_WAVE1, soak });

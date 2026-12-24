@@ -120,7 +120,7 @@ describe('UI 冒煙測試', () => {
     (document.querySelector('[data-k="tl1"]') as HTMLButtonElement).click();
     const from = [...document.querySelectorAll<HTMLButtonElement>('#seq [data-from]')].find((b) => b.textContent!.includes('超石化'))!;
     from.click();
-    expect(document.querySelector('#ov .ocard')!.textContent).toContain('從 0:4');
+    expect(document.querySelector('#ov .ocard')!.textContent).toContain('從 1:07');
     key('keydown', 'Enter');
     frames(60 * 6);
     expect(document.getElementById('castN')!.textContent).toBe('超石化');
