@@ -30,6 +30,8 @@ export function p1Seg(G: GameState, t0: number): number {
   const modes = G.rng.shuffle<BladeMode>(['L', 'R', 'B']);
   OPENER.blades.forEach((t, i) => { blade(G, t0 + t, modes[i]); seqAdd(G, t0 + t, '暗之刃'); });
   G.extra.bladeLeft = modes[2];
+  // 暗之大氾濫詠唱時全員回到 P2 的站位（不留在暗之刃的安全區附近；否則開場站的位置會讓之後被點火光的人離自己角落太遠）
+  at(G, t0 + OPENER.deluge + REACT, () => npcs(G).forEach((e) => { if (!e.dead) e.mt = homePos(e.al, e.role); }));
   return toGem(G, t0 + OPENER.deluge, '進入 P2 第一次魔法陣');
 }
 
