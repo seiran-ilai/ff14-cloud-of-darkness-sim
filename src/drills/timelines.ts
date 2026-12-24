@@ -21,11 +21,15 @@ import { homePos } from '../core/positions';
 import { npcs } from '../game/bots';
 import { flowHtml, PHASE_MECHS } from './mechinfo';
 
-/** P1 開場：3 次暗之刃（攻擊方式不重複）→ 暗之大氾濫，圓形外圍消失、進入 P2 魔法陣。回傳場地變化的時間 */
+/**
+ * P1 開場：2 次暗之刃（左手、右手、雙手三選二，兩次不同）→ 暗之大氾濫，圓形外圍消失、進入 P2 魔法陣。回傳場地變化的時間。
+ * 沒出現的第三種留給之後第一個時間軸 1 不帶雲之魔刃的那次（灰機 wiki：不觸發雲之魔刃的全部三次暗之刃攻擊方式一定不重複）。
+ */
 export function p1Seg(G: GameState, t0: number): number {
   G.round = true;
   const modes = G.rng.shuffle<BladeMode>(['L', 'R', 'B']);
   OPENER.blades.forEach((t, i) => { blade(G, t0 + t, modes[i]); seqAdd(G, t0 + t, '暗之刃'); });
+  G.extra.bladeLeft = modes[2];
   return toGem(G, t0 + OPENER.deluge, '進入 P2 第一次魔法陣');
 }
 
@@ -55,8 +59,10 @@ function tlEnd(G: GameState, t0: number, end: TlEnd): number {
 export function tl1Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   const { rng } = G;
   const k: StoredKind = rng.chance(0.5) ? 'aero' : 'death', k2: StoredKind = k === 'aero' ? 'death' : 'aero';
-  const m1 = rng.pickOne<BladeMode>(['L', 'R', 'B']);
-  // 超賦後一定單手（和這個時間軸前一次暗之刃不同手：沿用原本的處理；「3 次不重複」指的是 P1 開場）
+  // 不帶雲之魔刃的那次：前面有 P1 開場就用 P1 沒出現的第三種（只用一次）；單獨練這段時隨機
+  const m1 = G.extra.bladeLeft ?? rng.pickOne<BladeMode>(['L', 'R', 'B']);
+  G.extra.bladeLeft = undefined;
+  // 帶雲之魔刃（超賦後）的那次一定單手，和這個時間軸前一次暗之刃不同手（沿用原本的處理，不受上面規則限制）
   const m2 = rng.pickOne((['L', 'R'] as BladeMode[]).filter((x) => x !== m1));
   // 減益秒數照 docs：第一次 40／99、第二次 56／111；兩次各 12 人，每人只拿一次
   const g1 = embraceCast(G, t0, [40, 99]);
@@ -97,7 +103,7 @@ export function tl2Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
 }
 
 export const OPENER_BRIEF = '場地是大圓形，地面中央有一個正方形（轉 45°）。'
-  + flowHtml(['暗之刃 ×3（攻擊方式不會重複）', '暗之大氾濫 → 場地變成鑽石形魔法陣']);
+  + flowHtml(['暗之刃 ×2（左手、右手、雙手三選二，兩次不同）', '暗之大氾濫 → 場地變成鑽石形魔法陣']);
 export const TL1_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '火光', '黑暗神聖', '暗之刃', '附魔超勁風／附魔極死', '超石化', '暗之刃＋存的超勁風／極死', '齊射式波動砲', '極死／超勁風'])
   + '<p class="bnote">陰冷擁抱的減益 40／56／99／111 秒，會穿插在其他機制之間結束。</p>';
 export const TL2_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '超勁風／極死', '附魔超勁風／附魔極死', '連射式波動砲', '齊射式波動砲', '暗之刃＋存的超勁風／極死', '火光'])
@@ -108,10 +114,10 @@ const EMBRACE_TODO = '陰冷擁抱的減益會穿插在其他機制之間結束�
 const TL1_MORE = '時間軸 1 的陰冷擁抱減益是 40／56／99／111 秒。';
 const TL2_MORE = '時間軸 2 的陰冷擁抱減益是 51／107 與 50／57 秒。';
 export const OPENER_CARD: BriefCard = {
-  lead: '場地是大圓形。王連放 3 次暗之刃，接著暗之大氾濫把場地變成鑽石形魔法陣。',
+  lead: '場地是大圓形。王連放 2 次暗之刃，接著暗之大氾濫把場地變成鑽石形魔法陣。',
   todo: { all: ['單手舉刀：走到王<b>沒舉刀那側</b>的前方。', '雙手舉刀：退到地面中央正方形的<b>北角</b>。', '暗之大氾濫詠唱時，站到不會消失的地板上。'] },
-  more: ['3 次暗之刃的攻擊方式不會重複。'],
-  flow: ['暗之刃', '暗之刃', '暗之刃', '暗之大氾濫'],
+  more: ['2 次暗之刃的攻擊方式不同（左手、右手、雙手三選二）；沒出現的那種會留到魔法陣時間軸 1 的第一次暗之刃。'],
+  flow: ['暗之刃', '暗之刃', '暗之大氾濫'],
 };
 export const TL1_CARD: BriefCard = {
   lead: '鑽石形魔法陣的時間軸 1：火光和黑暗神聖在前段，超石化在後段。',
@@ -140,7 +146,7 @@ export const P4_PHASE_CARD: BriefCard = {
 export const opener: Drill = {
   tl: true,
   name: 'P1 開場',
-  sub: '暗之刃×3 → 暗之大氾濫',
+  sub: '暗之刃×2 → 暗之大氾濫',
   brief: OPENER_BRIEF,
   card: OPENER_CARD,
   info: PHASE_MECHS.p1,

@@ -159,23 +159,73 @@ describe('恐懼之雲環形：回放標籤照退路實際選到的格子', () =
   });
 });
 
-describe('P1 開場：3 次暗之刃是左手、右手、雙手各一次', () => {
+/** 跑到 untilT 為止，記下每次暗之刃詠唱開始時王舉的手（G.extra.arms 換新物件就是新的一次） */
+function bladeModes(key: string, seed: number, untilT: number): { t: number; mode: string }[] {
+  const s = makeSession(key, 'A', 'MT');
+  const G = s.newGame(true, seed);
+  const out: { t: number; mode: string }[] = [];
+  let last: unknown = null;
+  for (let n = 0; n < untilT / DT && G.state !== 'end'; n++) {
+    s.step(DT);
+    const a = G.extra.arms;
+    if (a && a !== last) { out.push({ t: G.t, mode: a.mode }); last = a; }
+  }
+  return out;
+}
+
+describe('P1 開場：2 次暗之刃，左手、右手、雙手三選二', () => {
   for (const pre of ['', 'zy:']) {
     it(`${pre}opener（100 個 seed）`, () => {
       const bad: string[] = [];
       for (let k = 0; k < 100; k++) {
-        const s = makeSession(`${pre}opener`, 'A', 'MT');
-        const G = s.newGame(true, 9000 + k * 17);
-        const modes: string[] = [];
-        let last: unknown = null;
-        for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) {
-          s.step(DT);
-          const a = G.extra.arms;
-          if (a && a !== last) { modes.push(a.mode); last = a; }
-        }
-        if (modes.length !== 3 || new Set(modes).size !== 3) bad.push(`seed=${9000 + k * 17}: ${modes.join(',')}`);
+        const modes = bladeModes(`${pre}opener`, 9000 + k * 17, 900).map((x) => x.mode);
+        if (modes.length !== 2 || new Set(modes).size !== 2) bad.push(`seed=${9000 + k * 17}: ${modes.join(',')}`);
       }
       expect(bad).toEqual([]);
     });
   }
+});
+
+describe('連續全程：第一個時間軸 1 不帶雲之魔刃的暗之刃，是 P1 沒出現的第三種', () => {
+  for (const pre of ['', 'zy:']) {
+    it(`${pre}run:cont:p1（60 個 seed，P2 是時間軸 1 或 2 都要涵蓋）`, () => {
+      const bad: string[] = [];
+      const tls = new Set<string>();
+      for (let k = 0; k < 60; k++) {
+        const seed = 9100 + k * 13;
+        const s = makeSession(`${pre}run:cont:p1`, 'A', 'MT');
+        const G = s.newGame(true, seed);
+        // 時間軸是開局就排好的：找出不帶雲之魔刃的暗之刃（seq 標籤剛好是「暗之刃」）
+        const plain = G.seq.filter((x) => x.label === '暗之刃').map((x) => x.t).sort((a, b) => a - b);
+        tls.add(G.seq.find((x) => x.label.startsWith('【P2'))?.label ?? '?');
+        if (plain.length !== 3) { bad.push(`seed=${seed}: 不帶雲之魔刃的暗之刃有 ${plain.length} 次`); continue; }
+        const got: { t: number; mode: string }[] = [];
+        let last: unknown = null;
+        for (let n = 0; G.t < plain[2] + 3 && n < 900 / DT && G.state !== 'end'; n++) {
+          s.step(DT);
+          const a = G.extra.arms;
+          if (a && a !== last) { got.push({ t: G.t, mode: a.mode }); last = a; }
+        }
+        const at3 = plain.map((t) => got.find((x) => Math.abs(x.t - t) < 0.2)?.mode);
+        if (at3.some((m) => !m) || new Set(at3).size !== 3) bad.push(`seed=${seed}: ${at3.join(',')}`);
+      }
+      expect(bad).toEqual([]);
+      expect(tls.size).toBe(2);
+    });
+  }
+});
+
+describe('時間軸 1 單獨練：暗之刃規則沿用原本（超賦後單手、和前一次不同手）', () => {
+  it('run:one:p2 時間軸 1（60 個 seed）', () => {
+    const bad: string[] = [];
+    for (let k = 0; k < 60; k++) {
+      const seed = 9200 + k * 11;
+      const s = makeSession('run:one:p2', 'A', 'MT');
+      const G = s.newGame(true, seed);
+      if (!G.seq.some((x) => x.label.includes('時間軸 1'))) continue;
+      const m = bladeModes('run:one:p2', seed, 200).map((x) => x.mode);
+      if (m.length !== 2 || m[1] === 'B' || m[0] === m[1]) bad.push(`seed=${seed}: ${m.join(',')}`);
+    }
+    expect(bad).toEqual([]);
+  });
 });

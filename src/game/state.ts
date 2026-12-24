@@ -130,6 +130,8 @@ export interface Extra {
   flareT?: number;
   holy?: boolean;
   arms?: { mode: BladeMode; until: number };
+  /** 排時間軸用：P1 開場沒出現的那種暗之刃，留給之後第一個時間軸 1 不帶雲之魔刃的那次（用掉就清掉） */
+  bladeLeft?: BladeMode;
   eyes?: { side: number; until: number };
   orb?: StoredKind | null;
   beam?: Record<Alliance, Entity>;
