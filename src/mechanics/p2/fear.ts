@@ -82,13 +82,15 @@ export function fear(G: GameState, t0: number, forced?: FearKind, opts: FearOpts
     if (zoneE(e) === 'in') {
       // 指定格（子言）或座位格；格子裡沒有安全點（例如環形時的凸出格）就改用同一角最近、有安全點的格子
       const c0 = opts.inner?.(e, kind) ?? cellUnder(homeE(e));
-      let p = c0 && safeIn(c0);
+      let p = c0 && safeIn(c0), cell = c0;
       if (!p && c0) {
-        const alt = zoneCells(G, cornerOfCell(c0)).map((c) => safeIn(c)).filter((q): q is Vec => !!q)
-          .sort((a, b) => Math.hypot(a.x - c0.cx, a.y - c0.cy) - Math.hypot(b.x - c0.cx, b.y - c0.cy));
-        p = alt[0] ?? null;
+        const alt = zoneCells(G, cornerOfCell(c0)).map((c) => ({ c, q: safeIn(c) })).filter((x): x is { c: Cell; q: Vec } => !!x.q)
+          .sort((a, b) => Math.hypot(a.q.x - c0.cx, a.q.y - c0.cy) - Math.hypot(b.q.x - c0.cx, b.q.y - c0.cy));
+        p = alt[0]?.q ?? null;
+        cell = alt[0]?.c;
       }
-      return { ...(p ?? homeE(e)), r: 0.8, label: kind === 'ring' ? (c0?.cross ? '十字路口格靠王那一角' : '站到靠王的格子（各條中段）') : '離開中央十字線上的格子（站格子外半邊）' };
+      // 標籤照退路實際選到的格子（例如凸出格的人退到十字路口格）
+      return { ...(p ?? homeE(e)), r: 0.8, label: kind === 'ring' ? (p && cell?.cross ? '十字路口格靠王那一角' : '站到靠王的格子（各條中段）') : '離開中央十字線上的格子（站格子外半邊）' };
     }
     const side = zoneE(e) as -1 | 1;
     const o = opts.outer?.(e, side, kind);

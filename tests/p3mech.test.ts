@@ -1,7 +1,7 @@
 // P3 華容道機制修正（老闆實測回報）：荊棘叢生內場拉線分上下兩半（兩套打法）、換位前恐懼之雲環形／十字各一次、小王單手球只蓋直條一半
 import { describe, it, expect } from 'vitest';
 import { DT, makeSession, seatOf } from './helpers';
-import { sbPos, cellAt, center } from '../src/core/p2';
+import { sbPos, cellAt, center, cellUnder, zoneE } from '../src/core/p2';
 import { hitHalf, hitRing, hitLine } from '../src/core/hit';
 import { TRIPLE, P3, HIT } from '../src/core/tuning';
 import { BOSS3 } from '../src/mechanics/p2/common';
@@ -126,5 +126,56 @@ describe('恐懼之雲：回放的正確站位（fix）本身不會被打到', (
         expect(bad).toEqual([]);
       });
     }
+  }
+});
+
+describe('恐懼之雲環形：回放標籤照退路實際選到的格子', () => {
+  for (const pre of ['', 'zy:']) {
+    it(`${pre}p3fear 環形：fix 點在十字路口格 ⇔ 標籤寫「十字路口格靠王那一角」`, () => {
+      const bad: string[] = [];
+      for (let i = 0; i < 24; i++) {
+        const { al, role } = seatOf(i);
+        const s = makeSession(`${pre}p3fear`, al, role);
+        s.pick = { fear: 'ring' };
+        const G = s.newGame(true, 7100 + i * 13);
+        if (zoneE(G.player) !== 'in') continue;
+        for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) s.step(DT);
+        const f = G.checks.find((c) => c.tag === '恐懼之雲')?.fix;
+        if (!f) { bad.push(`${al}-${role}: 沒有 fix`); continue; }
+        const inCross = !!cellUnder(f)?.cross, says = f.label === '十字路口格靠王那一角';
+        if (inCross !== says) bad.push(`${al}-${role}: fix 在${inCross ? '' : '非'}十字路口格，標籤「${f.label}」`);
+      }
+      expect(bad).toEqual([]);
+    });
+  }
+  it('イディル改：座位在凸出格的人（A／C H1、B D3／D4）退到十字路口格靠王那一角', () => {
+    (([['A', 'H1'], ['C', 'H1'], ['B', 'D3'], ['B', 'D4']]) as const).forEach(([al, role]) => {
+      const s = makeSession('p3fear', al, role);
+      s.pick = { fear: 'ring' };
+      const G = s.newGame(true, 7300);
+      for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) s.step(DT);
+      expect(G.checks.find((c) => c.tag === '恐懼之雲')?.fix?.label, `${al}-${role}`).toBe('十字路口格靠王那一角');
+    });
+  });
+});
+
+describe('P1 開場：3 次暗之刃是左手、右手、雙手各一次', () => {
+  for (const pre of ['', 'zy:']) {
+    it(`${pre}opener（100 個 seed）`, () => {
+      const bad: string[] = [];
+      for (let k = 0; k < 100; k++) {
+        const s = makeSession(`${pre}opener`, 'A', 'MT');
+        const G = s.newGame(true, 9000 + k * 17);
+        const modes: string[] = [];
+        let last: unknown = null;
+        for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) {
+          s.step(DT);
+          const a = G.extra.arms;
+          if (a && a !== last) { modes.push(a.mode); last = a; }
+        }
+        if (modes.length !== 3 || new Set(modes).size !== 3) bad.push(`seed=${9000 + k * 17}: ${modes.join(',')}`);
+      }
+      expect(bad).toEqual([]);
+    });
   }
 });

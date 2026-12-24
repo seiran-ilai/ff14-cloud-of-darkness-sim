@@ -56,7 +56,7 @@ export function tl1Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   const { rng } = G;
   const k: StoredKind = rng.chance(0.5) ? 'aero' : 'death', k2: StoredKind = k === 'aero' ? 'death' : 'aero';
   const m1 = rng.pickOne<BladeMode>(['L', 'R', 'B']);
-  // 3 次暗之刃不重複；超賦後一定單手
+  // 超賦後一定單手（和這個時間軸前一次暗之刃不同手：沿用原本的處理；「3 次不重複」指的是 P1 開場）
   const m2 = rng.pickOne((['L', 'R'] as BladeMode[]).filter((x) => x !== m1));
   // 減益秒數照 docs：第一次 40／99、第二次 56／111；兩次各 12 人，每人只拿一次
   const g1 = embraceCast(G, t0, [40, 99]);
