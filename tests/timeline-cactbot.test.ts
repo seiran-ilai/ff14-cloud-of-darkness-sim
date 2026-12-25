@@ -2,8 +2,9 @@
 // 時間軸清單（G.seq）記的是詠唱開始，加上模擬器的詠唱秒數＝判定（多段的招取第一段）。換位後另見 p3mech.test.ts。
 // 沒有例外：魔法陣的攥魂之手改用推算的減益秒數（core/tuning.ts TL1_EMB／TL2_EMB），處理時間落在招和招的空檔。
 import { describe, expect, it } from 'vitest';
-import { DT, makeSession } from './helpers';
+import { DT, makeSession, seatOf } from './helpers';
 import type { SeqItem } from '../src/game/state';
+import { VOLLEY, BEAM, DEATH, AERO, TL1_EMB, TL2_EMB, RUN, SPRINT_MUL, HEAVY_MUL, EMBRACE } from '../src/core/tuning';
 
 const TOL = 1.5;
 
@@ -65,8 +66,11 @@ const TL2_ROWS: Row[] = [
   ['暗之刃＋存的招', '暗之刃＋', 0, 4.5, 88.2],
   ['火光', '火光', 0, 6.5, 112.6],
 ];
-/** 招式判定後還要站位的秒數：齊射式 4 發、連射式 4 發、極死的環形、暗之刃後釋放存的招；附魔沒有站位，不算 */
-const BUSY_AFTER: Record<string, number> = { '齊射式 1': 5, '齊射式 2': 5, 連射式: 6, '極死／超勁風': 3.45, '暗之刃＋存的招': 2.2 + 3.45 };
+/** 招式判定後還要站位的秒數（模擬器的值）：齊射式 4 發、連射式 4 輪、極死的環形、暗之刃後釋放存的招；附魔沒有站位，不算 */
+/** 減益結束時離外周的點還差幾公尺以內算趕上（外周判定是離場邊 8 m 內，這裡從嚴） */
+const LATE_M = 1;
+const VOLLEY_SPAN = VOLLEY.fire[3] - VOLLEY.fire[0], RING = Math.max(DEATH.donutAt, AERO.kbTime);
+const BUSY_AFTER: Record<string, number> = { '齊射式 1': VOLLEY_SPAN, '齊射式 2': VOLLEY_SPAN, 連射式: 3 * BEAM.interval, '極死／超勁風': RING, '暗之刃＋存的招': DEATH.storedDelay + RING };
 
 describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減益 53.0／965.4）', () => {
   for (const pre of ['', 'zy:']) {
@@ -84,20 +88,61 @@ describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減�
     });
   }
 
-  it('攥魂之手（推算秒數）：時間軸 1 結束在 +52／+56／+109／+110，時間軸 2 在 +48／+61／+65／+104，處理時間不和其他招重疊', () => {
-    for (const [key, want, rows] of [['tl1', [52, 56, 109, 110], TL1_ROWS], ['tl2', [48, 61, 65, 104], TL2_ROWS]] as const) {
+  it('攥魂之手（推算秒數）：時間軸 1 結束在 +52／+56／+109／+110，時間軸 2 在 +48／+61／+65／+106', () => {
+    for (const [key, want] of [['tl1', [52, 56, 109, 110]], ['tl2', [48, 61, 65, 106]]] as const) {
       const seq = seqOf(key);
       const A = find(seq, '陰冷擁抱').t + 3;
       const ends = seq.filter((x) => x.emb).map((x) => Math.round((x.t - A) * 10) / 10).sort((a, b) => a - b);
       expect(ends, key).toEqual([...want]);
-      // 處理時間：結束前 2 秒鎖面向 → 結束後 1.5 秒判定完（EMBRACE.handDelay＋0.2）
-      for (const E of ends) for (const [name, labels, n, cast] of rows) {
-        if (name === '附魔' || name === '陰冷擁抱 2') continue;
-        const r = find(seq, labels, n).t + cast - A, r2 = r + (BUSY_AFTER[name] ?? 0);
-        expect(r2 < E - 2 || r > E + 1.5, `${key} +${E} 的攥魂之手和${name}（+${r.toFixed(1)}～+${r2.toFixed(1)}）重疊`).toBe(true);
-      }
     }
+    expect(TL1_EMB).toEqual([[56, 110], [44, 101]]);
+    expect(TL2_EMB).toEqual([[48, 106], [53, 57]]);
   });
+
+  // 實際跑一局：Bot 開始跑去外周（e.ov.emb === E）和玩家看到「去外周」標記的時間，都要在前一招的站位結束之後；
+  // Bot 出發時要來得及在減益結束前疾跑到外周的點（最後 1 秒加重減速）；手判定完（E＋1.5）之前，下一招還不能判定。
+  for (const pre of ['', 'zy:']) for (const tl of ['tl1', 'tl2'] as const) {
+    it(`${pre || 'イディル改：'}${tl} 攥魂之手的處理（跑去外周 → 判定完）不和其他招重疊，Bot 趕得到外周`, () => {
+      const rows = tl === 'tl1' ? TL1_ROWS : TL2_ROWS;
+      for (const k of [0, 3, 5, 8, 10, 13, 17, 22]) {
+        const { al, role } = seatOf(k);
+        const s = makeSession(`${pre}${tl}`, al, role); const G = s.newGame(true, 7000 + k * 13);
+        const A = find(G.seq, '陰冷擁抱').t + 3;
+        const ends = G.seq.filter((x) => x.emb).map((x) => x.t);
+        const go = new Map<number, number>(), late: string[] = [], left = new Set<object>();
+        const sp = RUN * SPRINT_MUL, heavyLoss = EMBRACE.heavyAt * (1 - HEAVY_MUL);
+        let hintE = -1, hintT = -1;
+        for (let n = 0; n < 900 / DT && G.state !== 'end'; n++) {
+          s.step(DT);
+          for (const e of G.ents) {
+            if (e.isPlayer || e.ov?.emb === undefined || left.has(e) || e.ov.x !== e.spot.x || e.ov.y !== e.spot.y) continue;
+            const E = e.ov.emb;
+            left.add(e);
+            if (!go.has(E)) go.set(E, G.t);
+            // 跑到外周要的秒數：疾跑全程，最後 heavyAt 秒加重少跑的距離另外補
+            const arrive = G.t + Math.hypot(e.x - e.spot.x, e.y - e.spot.y) / sp + heavyLoss;
+            const short = (arrive - E) * sp;
+            if (short > LATE_M) late.push(`+${(E - A).toFixed(0)} ${e.al}-${e.role} 出發太晚（結束時還差 ${short.toFixed(1)} m）`);
+          }
+          for (const e of G.ents) if (left.has(e) && !e.ov) left.delete(e);
+          if (G.embHint && hintT < 0) { hintT = G.t; hintE = G.player.embs.find((m) => m.exp > G.t)?.exp ?? -1; }
+        }
+        expect(late, `${pre}${tl} seed ${7000 + k * 13}`).toEqual([]);
+        for (const E of ends) {
+          const g = go.get(E);
+          expect(g, `+${(E - A).toFixed(0)} 沒有 Bot 出發`).toBeDefined();
+          const starts = [[g!, 'Bot 出發'] as const, ...(hintE === E ? [[hintT, '玩家提示'] as const] : [])];
+          for (const [name, labels, n, cast] of rows) {
+            if (name === '附魔' || name === '陰冷擁抱 2') continue;
+            const r = find(G.seq, labels, n).t + cast, r2 = r + (BUSY_AFTER[name] ?? 0);
+            for (const [t0, who] of starts) {
+              expect(r2 < t0 || r > E + 1.5, `${pre}${tl} +${(E - A).toFixed(0)} 的攥魂之手（${who} +${(t0 - A).toFixed(1)}）和${name}（+${(r - A).toFixed(1)}～+${(r2 - A).toFixed(1)}）重疊`).toBe(true);
+            }
+          }
+        }
+      }
+    });
+  }
 
   it('P4 用另一條時間軸，最後的暗之大氾濫（強制團滅）在 +135.7／+135.9', () => {
     const seen = new Set<number>();

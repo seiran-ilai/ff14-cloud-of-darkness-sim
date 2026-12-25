@@ -93,7 +93,7 @@ export function tl2Seg(G: GameState, t0: number, end: TlEnd = 'game'): number {
   const { rng } = G;
   const k1: StoredKind = rng.chance(0.5) ? 'aero' : 'death', k2: StoredKind = rng.chance(0.5) ? 'aero' : 'death';
   const m = rng.pickOne<BladeMode>(['L', 'R']);
-  // 減益秒數見 TL2_EMB（推算：第一次 48／104、第二次 53／57）；兩次各 12 人，每人只拿一次
+  // 減益秒數見 TL2_EMB（推算：第一次 48／106、第二次 53／57）；兩次各 12 人，每人只拿一次
   const A = t0 + EMBRACE.cast, X = TL2;
   const g1 = embraceCast(G, t0, TL2_EMB[0]);
   embraceCast(G, A + X.grim2 - EMBRACE.cast, TL2_EMB[1], { after: g1 });
@@ -114,12 +114,12 @@ export const OPENER_BRIEF = '場地是大圓形，地面中央有一個正方形
 export const TL1_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '火光', '黑暗神聖', '暗之刃', '附魔超勁風／附魔極死', '超石化', '暗之刃＋存的超勁風／極死', '齊射式波動砲', '極死／超勁風'])
   + '<p class="bnote">陰冷擁抱的減益：第一次 56／110 秒、第二次 44／101 秒（推算），攥魂之手會在其他機制的空檔處理。</p>';
 export const TL2_BRIEF = flowHtml(['陰冷擁抱 ×2', '齊射式波動砲', '超勁風／極死', '附魔超勁風／附魔極死', '連射式波動砲', '齊射式波動砲', '暗之刃＋存的超勁風／極死', '火光'])
-  + '<p class="bnote">陰冷擁抱的減益：第一次 48／104 秒、第二次 53／57 秒（推算），攥魂之手會在其他機制的空檔處理。</p>';
+  + '<p class="bnote">陰冷擁抱的減益：第一次 48／106 秒、第二次 53／57 秒（推算），攥魂之手會在其他機制的空檔處理。</p>';
 
 /** 說明卡（ui/briefcard.ts）：P1 開場、時間軸 1、時間軸 2、P2／P4 魔法陣階段 */
 const EMBRACE_TODO = '陰冷擁抱的減益會在其他機制的空檔結束，先記住自己那批的手勢。';
 const TL1_MORE = '時間軸 1 的陰冷擁抱減益：第一次 56／110 秒、第二次 44／101 秒（推算值）。';
-const TL2_MORE = '時間軸 2 的陰冷擁抱減益：第一次 48／104 秒、第二次 53／57 秒（推算值）。';
+const TL2_MORE = '時間軸 2 的陰冷擁抱減益：第一次 48／106 秒、第二次 53／57 秒（推算值）。';
 export const OPENER_CARD: BriefCard = {
   lead: '場地是大圓形。王連放 2 次暗之刃，接著暗之大氾濫把場地變成鑽石形魔法陣。',
   todo: { all: ['單手舉刀：走到王<b>沒舉刀那側</b>的前方。', '雙手舉刀：退到地面中央正方形的<b>北角</b>。', '暗之大氾濫詠唱時，站到不會消失的地板上。'] },

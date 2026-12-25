@@ -3,7 +3,7 @@
  * 時間點（相對 t0）：0 開始詠唱（心臟出現、王擺手勢到詠唱結束）；+cast 上減益給 12 人（再分兩批各 6 人、秒數不同）；
  *   兩次詠唱各 12 人，合起來剛好 24 人，每人只會拿到一次暗之擁抱；兩次的手勢一定相反。
  *   王放招時不會再擺手勢，要記住自己上減益時看到的手勢。
- *   每批在 E = t0 + cast + 減益秒數 結束：E−8 提示去外周（附上手勢）、E−warnAt 提示、E−heavyAt 加重、
+ *   每批在 E = t0 + cast + 減益秒數 結束：E−8 預告手勢；和 Bot 同時（最早 E−botLead）提示去外周、之後換成剩 warnAt 秒的提示；E−heavyAt 加重、
  *   E 在每人位置生成攥魂之手、E+handDelay 判定矩形。
  * 判定規則：撈起＝手與玩家同向（從背後打）；包覆＝手與玩家反向（從面前打）。
  *   只看減益結束那一刻的面向。手要朝場外（與「離中心方向」差 < 60°），要在外周處理（離場邊 ≤ edgeOk）。
@@ -68,26 +68,39 @@ export function embraceCast(G: GameState, t0: number, durs: number[], opt: Embra
       G.fx.push({ k: 'tether', members, until: G.t + 2 });
       if (mine) alertMsg(G, `暗之擁抱 ${dur} 秒｜記住：${T.hand} → ${T.how}`, 3);
     });
-    // 該去外周時提醒手勢（王放招時不會再擺）
+    // 在其他機制的站位待到最後一刻，算好疾跑趕得到外周時才出發（最早 E−botLead）。玩家的提示和 Bot 用同一個時機
+    /** 現在還不該走：離外周還來得及，或齊射式還在打（同 goAfterVolley）；最晚 E−2.5 一定走 */
+    const wait = (e: Entity): boolean => {
+      const need = Math.hypot(e.x - e.spot.x, e.y - e.spot.y) / (RUN * SPRINT_MUL) + BOT_MARGIN;
+      return (G.t + need < E || afterVolley(G) > G.t) && G.t < E - 2.5;
+    };
+    // 預告：手勢先提醒，但前一招還沒處理完，不放外周標記；警示欄有別的招在用就不蓋掉
     at(G, E - 8, () => {
-      if (!mine) return;
-      alertMsg(G, `去外周！你的手勢：${embraceLine(type)}`, 3.2, true);
-      G.embHint = { ...P.spot, r: 1.4, label: `到外周・${T.how}` };
+      if (!mine || P.dead || (G.alert && G.alert.until > G.t)) return;
+      alertMsg(G, `這招處理完再去外周｜你的手勢：${embraceLine(type)}`, 2.5);
     });
-    // Bot：在其他機制的站位待到最後一刻，算好疾跑趕得到外周時才出發（最早 E−botLead；覆蓋其他機制的跑位）
+    let goT = Infinity;
+    const hint = (): void => {
+      if (P.dead || goT < Infinity) return;
+      if (wait(P)) { at(G, G.t + 0.1, hint); return; }
+      goT = G.t;
+      alertMsg(G, `開疾跑去外周！你的手勢：${embraceLine(type)}`, 3.2, true);
+      G.embHint = { ...P.spot, r: 1.4, label: `到外周・${T.how}` };
+      // 剩 warnAt 秒的提示；剛叫玩家出發的話晚 1.5 秒再換（不要馬上蓋掉上面的提示），最晚剩 1 秒
+      at(G, Math.min(E - 1, Math.max(E - EMBRACE.warnAt, goT + 1.5)), () => {
+        if (P.dead) return;
+        alertMsg(G, `攥魂之手即將出現：${T.how}`, 2.2, true);
+        G.embHint = { ...P.spot, r: 1.4, label: T.how };
+      });
+    };
+    if (mine) at(G, E - EMBRACE.botLead, hint);
+    // Bot：覆蓋其他機制的跑位
     const go = (e: Entity): void => {
       if (e.dead || e.ov?.emb === E) return;
-      const need = Math.hypot(e.x - e.spot.x, e.y - e.spot.y) / (RUN * SPRINT_MUL) + BOT_MARGIN;
-      // 齊射式還在打就先躲完（同 goAfterVolley）
-      if ((G.t + need < E || afterVolley(G) > G.t) && G.t < E - 2.5) { at(G, G.t + 0.1, () => go(e)); return; }
+      if (wait(e)) { at(G, G.t + 0.1, () => go(e)); return; }
       e.ov = { ...e.spot, emb: E }; e.buffs.sprint = G.t + 5;
     };
     at(G, E - EMBRACE.botLead, () => members.forEach((e) => { if (isBot(G, e)) go(e); }));
-    at(G, E - EMBRACE.warnAt, () => {
-      if (!mine) return;
-      alertMsg(G, `攥魂之手即將出現：${T.how}`, 2.2, true);
-      G.embHint = { ...P.spot, r: 1.4, label: T.how };
-    });
     // Bot：結束前 2 秒鎖定正確面向
     at(G, E - 2, () => members.forEach((e) => { if (isBot(G, e)) e.faceLock = embraceFace(type, e); }));
     at(G, E - EMBRACE.heavyAt, () => members.forEach((e) => { e.buffs.heavy = G.t + EMBRACE.heavyDur; }));
