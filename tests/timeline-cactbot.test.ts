@@ -1,7 +1,6 @@
 // 全時間軸照 cactbot（cloud_of_darkness_chaotic.txt）的判定／生效時間：每段取一個錨點，每一招離錨點的秒數和 cactbot 差 ±1.5 秒內。
 // 時間軸清單（G.seq）記的是詠唱開始，加上模擬器的詠唱秒數＝判定（多段的招取第一段）。換位後另見 p3mech.test.ts。
-// 例外（差超過 1.5 秒）都是魔法陣的攥魂之手：cactbot 沒有攥魂之手的判定列，減益秒數照灰機 wiki，
-// 照 cactbot 排會和分攤／齊射式／連射式／極死撞在一起，改到最近的空檔（core/tuning.ts TL1／TL2 的註解）。
+// 沒有例外：魔法陣的攥魂之手改用推算的減益秒數（core/tuning.ts TL1_EMB／TL2_EMB），處理時間落在招和招的空檔。
 import { describe, expect, it } from 'vitest';
 import { DT, makeSession } from './helpers';
 import type { SeqItem } from '../src/game/state';
@@ -17,20 +16,11 @@ function find(seq: SeqItem[], names: string, n = 0, after = -Infinity): SeqItem 
 }
 
 type Row = [name: string, labels: string, n: number, cast: number, cactbot: number];
-/** 例外：模擬器實際放的秒數（離錨點）與原因 */
-type Except = Record<string, { sim: number; why: string }>;
 
-function check(seq: SeqItem[], anchor: number, rows: Row[], except: Except = {}, after = -Infinity): void {
+function check(seq: SeqItem[], anchor: number, rows: Row[], after = -Infinity): void {
   for (const [name, labels, n, cast, want] of rows) {
     const got = find(seq, labels, n, after).t + cast - anchor;
-    const ex = except[name];
-    if (ex) {
-      // 例外：照註明的秒數放，而且確實差超過容許值（不然就不該列成例外）
-      expect(Math.abs(got - ex.sim), `${name}（例外）${got.toFixed(2)} vs ${ex.sim}`).toBeLessThanOrEqual(0.05);
-      expect(Math.abs(got - want), `${name} 例外原因：${ex.why}`).toBeGreaterThan(TOL);
-    } else {
-      expect(Math.abs(got - want), `${name} ${got.toFixed(2)} vs cactbot ${want}`).toBeLessThanOrEqual(TOL);
-    }
+    expect(Math.abs(got - want), `${name} ${got.toFixed(2)} vs cactbot ${want}`).toBeLessThanOrEqual(TOL);
   }
 }
 
@@ -65,11 +55,6 @@ const TL1_ROWS: Row[] = [
   ['齊射式 2', '齊射式波動砲', 1, 4, 97.2],
   ['極死／超勁風', '極死|超勁風', 0, 4.5, 115.6],
 ];
-const TL1_EXCEPT: Except = {
-  黑暗神聖: { sim: 34.0, why: '+40 的攥魂之手 +34 就去外周，分攤要在那之前判定' },
-  '齊射式 2': { sim: 105.5, why: '+99 的攥魂之手 +93～+100.5 在外周，手回來後 1 秒才開始詠唱' },
-  '極死／超勁風': { sim: 125.0, why: '+119 的攥魂之手 +113～+120.5 在外周，手回來之後才開始詠唱' },
-};
 const TL2_ROWS: Row[] = [
   ['陰冷擁抱 2', '陰冷擁抱', 1, 3, 8.0],
   ['齊射式 1', '齊射式波動砲', 0, 4, 20.0],
@@ -80,33 +65,37 @@ const TL2_ROWS: Row[] = [
   ['暗之刃＋存的招', '暗之刃＋', 0, 4.5, 88.2],
   ['火光', '火光', 0, 6.5, 112.6],
 ];
-const TL2_EXCEPT: Except = {
-  附魔: { sim: 37.4, why: '連射式提前，附魔要在它開始詠唱前放完' },
-  連射式: { sim: 41.4, why: '+51、+58 的攥魂之手 +45 起去外周，四發要在那之前打完' },
-};
+/** 招式判定後還要站位的秒數：齊射式 4 發、連射式 4 發、極死的環形、暗之刃後釋放存的招；附魔沒有站位，不算 */
+const BUSY_AFTER: Record<string, number> = { '齊射式 1': 5, '齊射式 2': 5, 連射式: 6, '極死／超勁風': 3.45, '暗之刃＋存的招': 2.2 + 3.45 };
 
 describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減益 53.0／965.4）', () => {
   for (const pre of ['', 'zy:']) {
-    it(`${pre || 'イディル改：'}時間軸 1 每一招 ±1.5 秒（例外 3 招）、暗之氾濫 +130.6`, () => {
+    it(`${pre || 'イディル改：'}時間軸 1 每一招 ±1.5 秒、暗之氾濫 +130.6`, () => {
       const seq = seqOf(`${pre}tl1`);
       const A = find(seq, '陰冷擁抱').t + 3;
-      check(seq, A, TL1_ROWS, TL1_EXCEPT);
+      check(seq, A, TL1_ROWS);
       expect(Math.abs(find(seq, '暗之氾濫（階段結束').t + 4 - A - 130.6)).toBeLessThanOrEqual(TOL);
     });
-    it(`${pre || 'イディル改：'}時間軸 2 每一招 ±1.5 秒（例外 2 招）、暗之氾濫 +130.8`, () => {
+    it(`${pre || 'イディル改：'}時間軸 2 每一招 ±1.5 秒、暗之氾濫 +130.8`, () => {
       const seq = seqOf(`${pre}tl2`);
       const A = find(seq, '陰冷擁抱').t + 3;
-      check(seq, A, TL2_ROWS, TL2_EXCEPT);
+      check(seq, A, TL2_ROWS);
       expect(Math.abs(find(seq, '暗之氾濫（階段結束').t + 4 - A - 130.8)).toBeLessThanOrEqual(TOL);
     });
   }
 
-  it('攥魂之手的減益秒數照灰機 wiki：時間軸 1 結束在 +40／+64／+99／+119，時間軸 2 在 +51／+58／+65／+107', () => {
-    for (const [key, want] of [['tl1', [40, 64, 99, 119]], ['tl2', [51, 58, 65, 107]]] as const) {
+  it('攥魂之手（推算秒數）：時間軸 1 結束在 +52／+56／+109／+110，時間軸 2 在 +48／+61／+65／+104，處理時間不和其他招重疊', () => {
+    for (const [key, want, rows] of [['tl1', [52, 56, 109, 110], TL1_ROWS], ['tl2', [48, 61, 65, 104], TL2_ROWS]] as const) {
       const seq = seqOf(key);
       const A = find(seq, '陰冷擁抱').t + 3;
       const ends = seq.filter((x) => x.emb).map((x) => Math.round((x.t - A) * 10) / 10).sort((a, b) => a - b);
       expect(ends, key).toEqual([...want]);
+      // 處理時間：結束前 2 秒鎖面向 → 結束後 1.5 秒判定完（EMBRACE.handDelay＋0.2）
+      for (const E of ends) for (const [name, labels, n, cast] of rows) {
+        if (name === '附魔' || name === '陰冷擁抱 2') continue;
+        const r = find(seq, labels, n).t + cast - A, r2 = r + (BUSY_AFTER[name] ?? 0);
+        expect(r2 < E - 2 || r > E + 1.5, `${key} +${E} 的攥魂之手和${name}（+${r.toFixed(1)}～+${r2.toFixed(1)}）重疊`).toBe(true);
+      }
     }
   });
 
@@ -118,7 +107,7 @@ describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減�
       if (seen.has(one ? 1 : 2)) continue;
       seen.add(one ? 1 : 2);
       const A = find(seq, '陰冷擁抱').t + 3;
-      check(seq, A, one ? TL1_ROWS : TL2_ROWS, one ? TL1_EXCEPT : TL2_EXCEPT);
+      check(seq, A, one ? TL1_ROWS : TL2_ROWS);
       expect(Math.abs(find(seq, '暗之大氾濫（強制團滅').t + 6 - A - (one ? 135.7 : 135.9))).toBeLessThanOrEqual(TOL);
     }
     expect(seen.size).toBe(2);

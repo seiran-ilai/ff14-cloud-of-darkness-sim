@@ -19,8 +19,8 @@ export function holy(G: GameState, t0: number): number {
   const me = claim(G, t0);
   const tag = '黑暗神聖';
   seqAdd(G, t0, '黑暗神聖');
-  /** 剛丟完 B 火光的人改進 B 後排 */
-  const bFlare = (): Entity | undefined => (G.extra.flare && G.t - (G.extra.flareT ?? -99) < 6 ? G.extra.flare.B : undefined);
+  /** 剛丟完 B 火光的人改進 B 後排（判定時呼叫：黑暗神聖在火光判定後 6 秒內開始詠唱才算「剛丟完」） */
+  const bFlare = (): Entity | undefined => (G.extra.flare && G.t - HOLY.cast - (G.extra.flareT ?? -99) < 6 ? G.extra.flare.B : undefined);
   at(G, t0, () => {
     setCast(G, '黑暗神聖', HOLY.cast, '6 處分攤：A／B／C 由西到東，前排 MT 組、後排 ST 組');
     G.extra.holy = true;

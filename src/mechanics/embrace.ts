@@ -13,11 +13,11 @@
 import { dirV, angOf, angDiff, edgeDist } from '../core/geometry';
 import { DIRNAME } from '../core/format';
 import { hitRect } from '../core/hit';
-import { EMBRACE } from '../core/tuning';
+import { EMBRACE, RUN, SPRINT_MUL } from '../core/tuning';
 import type { Vec } from '../core/constants';
 import { at, setCast, say, alertMsg, seqAdd, variant, embraceLine, EMBRACE_TEXT, type Entity, type EmbraceType, type Fix, type GameState } from '../game/state';
 import { good, bad, hurtPlayer, botHit } from '../game/results';
-import { isBot } from '../game/bots';
+import { isBot, afterVolley } from '../game/bots';
 
 /** 一次詠唱的結果：groups[i] 拿 durs[i]，整次同一個手勢 */
 export interface EmbraceCast { groups: Entity[][]; type: EmbraceType }
@@ -32,6 +32,9 @@ export interface EmbraceOpts {
 }
 
 export const EMBRACE_NAME: Record<EmbraceType, string> = { scoop: '撈起', cover: '包覆' };
+
+/** Bot 去外周的預留秒數：最後 1 秒加重減速、到了還要轉向 */
+const BOT_MARGIN = 1.5;
 
 /** 減益結束時的正確面向：撈起面向外、包覆面向場內 */
 export const embraceFace = (type: EmbraceType, p: Vec): number => (type === 'scoop' ? angOf(p.x, p.y) : angOf(p.x, p.y) + Math.PI);
@@ -71,8 +74,15 @@ export function embraceCast(G: GameState, t0: number, durs: number[], opt: Embra
       alertMsg(G, `去外周！你的手勢：${embraceLine(type)}`, 3.2, true);
       G.embHint = { ...P.spot, r: 1.4, label: `到外周・${T.how}` };
     });
-    // Bot：提前 6 秒開疾跑去外周（覆蓋其他機制的跑位）
-    at(G, E - 6, () => members.forEach((e) => { if (isBot(G, e)) { e.ov = { ...e.spot, emb: E }; e.buffs.sprint = G.t + 5; } }));
+    // Bot：在其他機制的站位待到最後一刻，算好疾跑趕得到外周時才出發（最早 E−botLead；覆蓋其他機制的跑位）
+    const go = (e: Entity): void => {
+      if (e.dead || e.ov?.emb === E) return;
+      const need = Math.hypot(e.x - e.spot.x, e.y - e.spot.y) / (RUN * SPRINT_MUL) + BOT_MARGIN;
+      // 齊射式還在打就先躲完（同 goAfterVolley）
+      if ((G.t + need < E || afterVolley(G) > G.t) && G.t < E - 2.5) { at(G, G.t + 0.1, () => go(e)); return; }
+      e.ov = { ...e.spot, emb: E }; e.buffs.sprint = G.t + 5;
+    };
+    at(G, E - EMBRACE.botLead, () => members.forEach((e) => { if (isBot(G, e)) go(e); }));
     at(G, E - EMBRACE.warnAt, () => {
       if (!mine) return;
       alertMsg(G, `攥魂之手即將出現：${T.how}`, 2.2, true);
