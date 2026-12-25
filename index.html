@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>暗黑之雲模擬器（正式版 1.0）</title>
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
@@ -13,6 +14,7 @@
   <header class="top">
     <div>
       <h1 title="FF14 滅・暗黑之雲激鬥戰：P1 開場・P2 第一次魔法陣・P3 華容道・P4 第二次魔法陣">暗黑之雲 <em>機制模擬器</em><span class="beta" id="ver">正式版</span></h1>
+      <p class="tagline">FF14 滅・暗黑之雲激鬥戰機制練習：選座位 → 選練習 → 開始</p>
     </div>
     <div class="ctrls">
       <button class="mtoggle" id="mSeatBtn" aria-expanded="false" aria-controls="ctrlL"></button>
@@ -23,7 +25,7 @@
       <span class="seatinfo" id="seatInfo"></span>
       </div>
       <div class="ctrlR">
-      <a class="btn ghost sm guidebtn" href="./guide.html" target="_blank" rel="noopener" title="機制教學（另開分頁）" aria-label="機制教學（另開分頁）"><span class="mhide">機制</span>教學 ↗</a>
+      <a class="btn ghost sm guidebtn" id="guideLink" href="./guide.html" target="cod-guide" title="機制教學（另開分頁，直接跳到目前在練的機制）" aria-label="機制教學（另開分頁）"><span class="mhide">機制</span>教學 ↗</a>
       <button class="btn ghost sm" id="openGloss" title="查招式、狀態、技能、站位用語（快捷鍵 /）">圖鑑</button>
       <button class="btn ghost sm pconly" id="toggleSides" title="收起／顯示兩側的說明欄，讓遊戲畫面變大">收起側欄</button>
       <button class="btn ghost sm pconly" id="openHelp">操作說明</button>
@@ -37,6 +39,7 @@
     <button class="mtoggle" id="mDrillBtn" aria-expanded="false" aria-controls="drillRows"></button>
     <div class="drills" id="drillsMode"></div>
     <div class="drills" id="drillsTl"></div>
+    <p class="dimnote" id="dimNote" hidden>虛線＝跟你的座位無關，還是可以練</p>
     <div class="drills" id="drillsOne"></div>
     <div class="drills" id="drillsP2"></div>
   </div>
@@ -61,6 +64,7 @@
         <div class="hud swapnote" id="swapNote" role="status" hidden></div>
         <div class="hud bar" id="bar"></div>
         <div class="overlay" id="ov"></div>
+        <button class="hud demotag" id="demoTag" hidden></button>
         <div class="hud replay" id="rp" hidden><div class="rphead"><b id="rpTitle"></b><span id="rpTime"></span></div><div class="rpbar"><i id="rpFill"></i></div><div class="row"><button class="btn sm" id="rpAgain">再看一次</button><button class="btn ghost sm" id="rpClose">回到結算</button></div></div>
       </div>
     </div>

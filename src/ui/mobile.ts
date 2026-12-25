@@ -9,6 +9,7 @@ import { mechInfo, mechDl } from '../drills/mechinfo';
 import { latestCast, type GameState } from '../game/state';
 import type { Session } from '../game/session';
 import { $ } from './dom';
+import { controlsTable } from './controls';
 
 /** 跟 layout.css 的一欄斷點相同 */
 const MQ = '(max-width: 720px)';
@@ -16,10 +17,28 @@ const mql = typeof matchMedia === 'function' ? matchMedia(MQ) : null;
 
 export const isMobile = (): boolean => !!mql?.matches;
 
+/** 手機版的收合面板（座位 mSeatBtn、練習 mDrillBtn）收起來 */
+export function collapseMobile(btnId: string): void {
+  const b = document.getElementById(btnId);
+  const box = b && document.getElementById(b.getAttribute('aria-controls') ?? '');
+  if (!b || !box) return;
+  box.classList.remove('open');
+  b.setAttribute('aria-expanded', 'false');
+}
+
+/** 舞台沒有整個在畫面裡就捲過去（手機選完練習、點時間軸之後用） */
+export function scrollToStage(): void {
+  const st = document.getElementById('stage');
+  if (!st) return;
+  const r = st.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > window.innerHeight) st.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+}
+
 /** 切換手機／電腦版：換 body class，手機版不能用隨機練習，換回單一階段；然後重開一局 */
 export function bindMobile(session: Session, rerender: () => void): void {
   const sync = (): void => {
     document.body.classList.toggle('mobile', isMobile());
+    session.demoOnly = isMobile();
     if (isMobile() && parseRand(baseKey(session.cfg.drill))) { session.cfg.drill = keyFor(session.cfg.strategy, runKey('one', 'p1')); session.cfg.pick = 'one'; }
   };
   sync();
@@ -53,7 +72,9 @@ export function updTipCard(G: GameState | null): void {
   const alert = G.alert && G.t < G.alert.until ? G.alert : null;
   const line = G.line && G.t < G.line.until ? G.line.text : '';
   let h = '<h2>機制提示</h2>';
-  if (G.state !== 'run') h += `<p class="muted">${G.state === 'end' ? (G.auto ? '示範結束。' : '這局結束。') : (isMobile() ? '按「看示範」開始，' : '開始後') + '這裡會顯示每個機制的處理方式。'}</p>`;
+  // 電腦版開打前：放操作速查（第一次來的人最缺的資訊），下面一行說明開打後這裡會顯示什麼
+  if (G.state !== 'run' && G.state !== 'end' && !isMobile()) h = `<h2>操作速查</h2>${controlsTable(G.cfg.acts)}<p class="muted">開始後這裡會顯示每個機制的處理方式。</p>`;
+  else if (G.state !== 'run') h += `<p class="muted">${G.state === 'end' ? (G.auto ? '示範結束。' : '這局結束。') : G.state === 'count' ? '倒數結束就開始，這裡會顯示每個機制的處理方式。' : '按「看示範」開始，這裡會顯示每個機制的處理方式。'}</p>`;
   else {
     if (casting) {
       const c = cur!, m = mechInfo(c.name);

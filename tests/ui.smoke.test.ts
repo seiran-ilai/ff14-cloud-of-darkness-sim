@@ -120,8 +120,11 @@ describe('UI 冒煙測試', () => {
     (document.querySelector('[data-k="tl1"]') as HTMLButtonElement).click();
     const from = [...document.querySelectorAll<HTMLButtonElement>('#seq [data-from]')].find((b) => b.textContent!.includes('超石化'))!;
     from.click();
-    expect(document.querySelector('#ov .ocard')!.textContent).toContain('從 1:07');
-    key('keydown', 'Enter');
+    // 點時間軸直接倒數（不回準備卡）；起點寫招式時間，和時間軸那一列一樣
+    expect(document.querySelector('#ov .count')).not.toBeNull();
+    const at = from.querySelector('span')!.textContent!;
+    expect(document.getElementById('ov')!.textContent).toContain(`從 ${at} 超石化開始（提前 2 秒進場）`);
+    expect(document.getElementById('seqCard')!.textContent).toContain(`目前從 ${at} 超石化開始`);
     frames(60 * 6);
     expect(document.getElementById('castN')!.textContent).toBe('超石化');
   });

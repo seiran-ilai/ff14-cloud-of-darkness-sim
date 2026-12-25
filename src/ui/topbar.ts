@@ -16,6 +16,9 @@ import type { Drill } from '../game/state';
 import type { Session } from '../game/session';
 import { getDrillStat, worstMechs, clearMechStats } from '../game/stats';
 import { $, seg } from './dom';
+import { confirmSeat } from '../game/startpoint';
+import { isMobile, collapseMobile, scrollToStage } from './mobile';
+import { guideHref } from './guidelink';
 
 export function renderStats(session: Session): void {
   const s = getDrillStat(session.cfg.drill);
@@ -25,11 +28,17 @@ export function renderStats(session: Session): void {
   renderWeak(session);
 }
 
+/** 最常錯的前 3 個機制（名稱）與對到的單練 key（「只練最常錯的」用；頁首與準備卡共用） */
+export function weakPick(): { names: string[]; keys: string[] } {
+  const w = worstMechs(3);
+  return { names: w.map((m) => m.mech), keys: [...new Set(w.map((m) => singleForMech(m.mech)).filter((k): k is string => !!k))] };
+}
+
 /** 最常錯的 3 個機制，一鍵只練那幾個 */
 function renderWeak(session: Session): void {
   // 全部有失誤的機制：錯最多的在上面；清單固定高度、內部捲動
   const w = worstMechs(99);
-  const keys = [...new Set(w.slice(0, 3).map((m) => singleForMech(m.mech)).filter((k): k is string => !!k))];
+  const keys = weakPick().keys;
   $('weak').innerHTML = `<h2>常錯機制${w.length ? `（${w.length}）` : ''}</h2>${w.length
     ? `<div class="weakhead"><span>機制</span><span>失誤</span><span>成功率</span></div>
        <ul class="weaklist">${w.map((m) => `<li><span class="wn" title="${m.mech}">${m.mech}</span><b>${m.all - m.ok}</b>
@@ -50,10 +59,27 @@ export function pickDrill(session: Session, key: string): void {
   session.newGame();
 }
 
+/**
+ * 換座位（頁首、準備卡的座位確認共用）。頁首改的算「確認過座位」；
+ * 準備卡第一次的座位選擇要等按了開始才算（不然選完隊伍，職能那列就不見了）。
+ * 手機版在頁首選完職能：收起座位面板、捲回舞台。
+ */
+export function setSeat(session: Session, v: { al?: Alliance; role?: Role }, fromTop: boolean): void {
+  const cfg = session.cfg;
+  if (v.al) cfg.al = v.al;
+  if (v.role) cfg.role = v.role;
+  saveConfig(cfg);
+  if (fromTop) confirmSeat();
+  renderTop(session);
+  if (v.role) renderBar(cfg);
+  session.newGame();
+  if (fromTop && v.role && isMobile()) { collapseMobile('mSeatBtn'); scrollToStage(); }
+}
+
 export function renderTop(session: Session): void {
   const cfg = session.cfg;
-  seg($('alSeg'), ALS, cfg.al, (v) => { cfg.al = v as Alliance; saveConfig(cfg); renderTop(session); session.newGame(); });
-  seg($('roleSeg'), ROLES, cfg.role, (v) => { cfg.role = v as Role; saveConfig(cfg); renderTop(session); renderBar(cfg); session.newGame(); });
+  seg($('alSeg'), ALS, cfg.al, (v) => setSeat(session, { al: v as Alliance }, true));
+  seg($('roleSeg'), ROLES, cfg.role, (v) => setSeat(session, { role: v as Role }, true));
   $('seatInfo').innerHTML = seatHtml(cfg.al, cfg.role);
   // 打法：按鈕的 key 換成目前打法的版本（子言版加 zy: 前綴），比對時用去掉前綴的 key
   const S = cfg.strategy, base = baseKey(cfg.drill), K = (k: string): string => keyFor(S, k);
@@ -91,13 +117,22 @@ export function renderTop(session: Session): void {
   }
   $('drillsOne').innerHTML = row('P2／P4 魔法陣', [tl1Key, tl2Key, ...Object.keys(singles)].map((k) => btn([k, DRILLS[k]])).join(''));
   $('drillsP2').innerHTML = row(S === 'zy' ? `P3 華容道<small>${STRATEGY_NAME[S]}</small>` : 'P3 華容道', Object.entries(DRILLS).filter(([, d]) => d.group === 'p2').map(btn).join(''));
+  // 機制清單上方的小字：虛線框的按鈕是什麼意思（這個座位有變淡的按鈕才顯示）
+  $('dimNote').hidden = mode !== 'mech' || !document.querySelector('#drillsOne .drill.dim, #drillsP2 .drill.dim');
   // 手機版：座位和練習項目收成一顆按鈕，點開才展開
   $('mSeatBtn').textContent = `座位：${cfg.al} 隊 ${cfg.role}・${STRATEGY_NAME[S]}`;
   $('mDrillBtn').textContent = `練習：${mode === 'weak' ? `弱點練習・${D.sub}` : mode === 'rand' ? '隨機練習' : mode === 'mech' ? `單一機制・${D.name}` : D.name}`;
   // 方式下面只留一種內容：階段按鈕（或隨機練習的提示），或兩列機制按鈕
   $('drillsTl').hidden = mode === 'mech';
   $('drillsOne').hidden = $('drillsP2').hidden = mode !== 'mech';
+  updGuideLink(session);
   renderStats(session);
+}
+
+/** 頁首「機制教學」連結：帶上目前在練的機制（教學頁依 #k-／#t- 跳過去） */
+export function updGuideLink(session: Session): void {
+  const a = document.getElementById('guideLink') as HTMLAnchorElement | null;
+  if (a) a.href = guideHref(session.cfg.drill, session.cfg.strategy, session.G?.seq);
 }
 
 export function bindDrillPicker(session: Session): void {
@@ -131,6 +166,8 @@ export function bindDrillPicker(session: Session): void {
       if (!b) return;
       pickDrill(session, b.dataset.k!);
       b.blur();
+      // 手機版：選完練習項目就收起練習面板，把舞台捲進畫面
+      if (isMobile()) { collapseMobile('mDrillBtn'); scrollToStage(); }
     };
   });
 }

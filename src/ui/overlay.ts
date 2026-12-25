@@ -1,9 +1,17 @@
-// 遊戲畫面覆蓋層：準備（錯誤即停／錯誤不停／教學示範）、倒數、暫停、錯誤即停的失誤分析、結算
+// 遊戲畫面覆蓋層：準備（失誤即停／看示範／失誤不停）、倒數、暫停、失誤即停的失誤分析、結算（含下一步建議）。
+// 重來類的動作（R、從這裡開始練、時間軸、改成自己練、結算卡）一律直接倒數，不回準備卡；
+// 準備卡只在第一次進站、換了練習項目（或座位、打法）時出現。
 import { fmtT } from '../core/format';
 import { saveConfig, type Config } from '../core/config';
-import { getDrill } from '../drills';
+import { ALS, ROLES, type Alliance, type Role } from '../core/constants';
+import { baseKey, keyFor, STRATEGY_NAME } from '../core/strategy';
+import { getDrill, WEAK_PREFIX } from '../drills';
 import { singles, singleForMech } from '../drills/singles';
+import { seatText } from '../drills/relevance';
+import { nextSteps, type NextAct } from '../drills/next';
 import { mechName } from '../game/results';
+import { getDrillStat } from '../game/stats';
+import { startInfo, startName, startPhrase, getLastStart, seatConfirmed, confirmSeat } from '../game/startpoint';
 import { mechInfo, mechDl } from '../drills/mechinfo';
 import type { Check } from '../game/state';
 import type { Session } from '../game/session';
@@ -14,9 +22,11 @@ import { renderCardLite } from './briefcard';
 import { startReplay } from './replay';
 import { isMobile } from './mobile';
 import { reportBtn, threadsAlt, issueUrl, sessionInfo, FIELD_NAME } from './report';
+import { pickDrill, setSeat, weakPick } from './topbar';
+import { controlsLine, MOBILE_CONTROLS } from './controls';
 
-/** 回報這局：按下時才產生網址（帶這局的失誤清單），並把帶入的內容與網址列在下面給玩家看 */
-const REPORT_ROW = `<div class="orpt"><p>${reportBtn('回報這局')}${threadsAlt()}</p><div class="rpprev" hidden></div></div>`;
+/** 回報這局：放在按鈕列下面（新手的注意力先放在怎麼修正）；按下時才產生網址，並把帶入的內容列在下面給玩家看 */
+const REPORT_ROW = `<div class="orpt"><p>覺得判定怪怪的？${reportBtn('回報這局')}${threadsAlt()}</p><div class="rpprev" hidden></div></div>`;
 function bindRoundReport(session: Session): void {
   const a = document.querySelector<HTMLAnchorElement>('#ov a[data-report]'), box = document.querySelector<HTMLElement>('#ov .rpprev');
   if (!a || !box) return;
@@ -32,8 +42,33 @@ function bindRoundReport(session: Session): void {
 
 const MODE_NOTE: Record<Config['failMode'], string> = {
   stop: '犯錯就停下，看錯在哪、正確怎麼做',
-  continue: '打完整段，最後一次看所有判定',
+  continue: '打完整段，最後一次看所有判定（適合驗收）',
 };
+
+/** 座位說明（準備卡）：「A 隊 D3・P3 華容道：西平臺・イディル改」 */
+const seatLine = (cfg: Config): string => `<b>${cfg.al} 隊 ${cfg.role}</b>・${seatText(cfg.al, cfg.role).replace(/^P3：/, 'P3 華容道：')}・${STRATEGY_NAME[cfg.strategy]}`;
+
+/** 準備卡第一次的座位選擇：隊伍、職能兩列（和頁首同步） */
+const seatPickHtml = (cfg: Config): string => `<div class="oseatpick"><p class="ohead">先選你的座位（之後在上方隨時可以改）</p>
+  <div class="ostrat"><span class="muted">隊伍</span>${ALS.map((v) => `<button class="chip" data-al="${v}" aria-pressed="${v === cfg.al}">${v}</button>`).join('')}</div>
+  <div class="ostrat"><span class="muted">職能</span>${ROLES.map((v) => `<button class="chip" data-role="${v}" aria-pressed="${v === cfg.role}">${v}</button>`).join('')}</div>
+  ${stratRowHtml(cfg.strategy)}</div>`;
+
+/** 「換座位」：電腦版捲到頁首並閃一下座位列；手機版展開座位面板 */
+function gotoSeat(): void {
+  const box = $('ctrlL');
+  if (isMobile()) {
+    const b = $('mSeatBtn');
+    if (!box.classList.contains('open')) b.click();
+    box.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
+    return;
+  }
+  window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  box.querySelector<HTMLButtonElement>('#alSeg [aria-pressed="true"]')?.focus();
+  box.classList.remove('flash');
+  void box.offsetWidth;
+  box.classList.add('flash');
+}
 
 /** 失誤分析：這個機制的預兆與應對（沒有機制說明就用單練或目前練習的說明） */
 function howTo(session: Session, c: Check): string {
@@ -45,40 +80,50 @@ function howTo(session: Session, c: Check): string {
   return `<div class="btext">${D.card ? renderCardLite(D.card, session.G?.practice ? { al: session.G.player.al, role: session.G.player.role, practice: true } : session.cfg) : richBlock(D.brief)}</div>`;
 }
 
-/** 開局卡片：只選要怎麼開始（錯誤即停／錯誤不停）；練什麼在上方按鈕列選 */
+/** 開局卡片：座位確認（第一次是選座位）、怎麼開始、打法、操作速查、常錯機制、上次的起點 */
 function renderReady(session: Session): void {
-  const ov = $('ov'), G = session.G!, cfg = session.cfg, D = getDrill(cfg.drill);
+  const ov = $('ov'), G = session.G!, cfg = session.cfg, D = getDrill(cfg.drill), mobile = isMobile();
   ov.hidden = false;
   ov.style.background = '';
-  // 手機版只能看示範
-  if (isMobile()) {
-    ov.innerHTML = `<div class="ocard"><h2>${D.name}</h2>
-      <p class="muted">${D.sub}${G.startAt > 0 ? `・從 <b>${fmtT(G.startAt)}</b> 開始` : ''}</p>
-      <div class="starts"><button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次，下方會顯示機制提示</span></button></div>
-      ${stratRowHtml(cfg.strategy)}
-      <p class="muted">手機版只能看示範；用電腦開可以自己練。</p></div>`;
-    bindStratRow(ov, session);
-    ov.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => session.newGame(true, G.rng.seed);
-    return;
-  }
-  ov.innerHTML = `<div class="ocard"><h2>${D.name}</h2>
-    <p class="muted">${D.sub}${G.startAt > 0 ? `・從 <b>${fmtT(G.startAt)}</b> 開始（前面的部分自動照攻略跑）` : ''}</p>
-    <div class="starts">
+  const first = !seatConfirmed();
+  // 副標只在跟標題不同時才顯示（連續練習的「P1 開場 → … → P4」保留；單一階段的「P1 開場」拿掉）
+  const sub = D.sub && !D.name.includes(D.sub) ? `<p class="muted">${D.sub}</p>` : '';
+  // 起點：這局從時間軸中途開始；沒有的話，有上次的起點就提供「從這裡繼續」
+  const last = session.from || !D.tl ? null : getLastStart(cfg.drill);
+  const from = session.from
+    ? `<p class="ofrom">${startPhrase(session.from)}・前面的部分自動照攻略跑</p>`
+    : last ? `<p class="ofrom">上次${mobile ? '看' : '練'}到 ${last.phase ? `${last.phase} ` : ''}${startName(last)}・<button class="btn ghost sm" id="oLast">從這裡繼續</button></p>` : '';
+  const seat = first ? seatPickHtml(cfg) : `<p class="oseat">你是 ${seatLine(cfg)}　<button class="btn ghost sm" id="oSeat">換座位</button></p>`;
+  const starts = mobile
+    ? `<div class="starts one"><button class="startbtn" data-demo><b>看示範</b><span>${MOBILE_CONTROLS}</span></button></div>`
+    : `<div class="starts">
       <button class="startbtn" data-mode="stop"><b>失誤即停</b><span>${MODE_NOTE.stop}</span></button>
+      <button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次，看完可以直接練同一局（T）</span></button>
       <button class="startbtn" data-mode="continue"><b>失誤不停</b><span>${MODE_NOTE.continue}</span></button>
-      <button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次（T）</span></button>
-    </div>
-    ${stratRowHtml(cfg.strategy)}
-    <p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p></div>`;
+    </div>`;
+  // 操作速查：電腦版一行；手機版只能看示範，說明寫在「看示範」按鈕裡
+  const keys = mobile ? '' : `<p class="okeys">${controlsLine(cfg.acts)}　<button class="btn ghost sm" id="oHelp">操作說明</button></p>`;
+  const wk = weakPick(), weak = !first && wk.keys.length && !baseKey(cfg.drill).startsWith(WEAK_PREFIX)
+    ? `<p class="okeys">常錯：${wk.names.join('、')}　<button class="btn ghost sm" id="oWeak">只練這幾個</button></p>` : '';
+  ov.innerHTML = `<div class="ocard oready"><h2>${D.name}</h2>${sub}${from}${seat}${starts}
+    ${first ? '' : stratRowHtml(cfg.strategy)}${keys}${weak}
+    ${mobile ? '' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
   bindStratRow(ov, session);
+  ov.querySelectorAll<HTMLButtonElement>('[data-al]').forEach((b) => { b.onclick = () => setSeat(session, { al: b.dataset.al as Alliance }, false); });
+  ov.querySelectorAll<HTMLButtonElement>('[data-role]').forEach((b) => { b.onclick = () => setSeat(session, { role: b.dataset.role as Role }, false); });
   ov.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((b) => {
-    b.onclick = () => { cfg.failMode = b.dataset.mode as Config['failMode']; saveConfig(cfg); session.start(); };
+    b.onclick = () => { cfg.failMode = b.dataset.mode as Config['failMode']; saveConfig(cfg); confirmSeat(); session.start(); };
   });
-  ov.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => session.newGame(true, G.rng.seed);
-  ov.querySelector<HTMLButtonElement>(`[data-mode="${cfg.failMode}"]`)!.focus();
+  ov.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => { confirmSeat(); session.newGame(true, G.rng.seed); };
+  const on = (id: string, fn: () => void): void => { const el = document.getElementById(id); if (el) el.onclick = fn; };
+  on('oSeat', gotoSeat);
+  on('oHelp', () => $('openHelp').click());
+  on('oWeak', () => pickDrill(session, keyFor(cfg.strategy, WEAK_PREFIX + wk.keys.join(','))));
+  on('oLast', () => { confirmSeat(); session.startAt = last!.t; session.restart(last!.seed, last!.t); });
+  if (!mobile) ov.querySelector<HTMLButtonElement>(`[data-mode="${cfg.failMode}"]`)!.focus();
 }
 
-/** 錯誤即停：分析這個失誤 */
+/** 失誤即停：分析這個失誤 */
 function renderStop(session: Session, c: Check): void {
   const ov = $('ov'), G = session.G!;
   const from = c.from ?? 0;
@@ -88,19 +133,78 @@ function renderStop(session: Session, c: Check): void {
     <ul class="checks"><li class="ng"><span><span class="tg">${fmtT(c.t)}</span>　${c.text}</span></li></ul>
     ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（回放裡用綠圈標出）</p>` : ''}
     <div class="howto">${howTo(session, c)}</div>
-    ${REPORT_ROW}
-    <div class="row">
-      <button class="btn" id="oFrom">從這裡開始練（${fmtT(from)}）</button>
+    <div class="row obtns">
+      <button class="btn" id="oFrom">從這裡開始練（${startName(startInfo(G.seq, from))}）</button>
       <button class="btn ghost" id="oDemo">看這段示範</button>
       <button class="btn ghost" id="oRp">回放</button>
       <button class="btn ghost" id="oRe">重來（R）</button>
-    </div></div>`;
+    </div>
+    ${REPORT_ROW}</div>`;
   bindRoundReport(session);
-  $('oFrom').onclick = () => { session.startAt = from; session.newGame(false, G.rng.seed); };
-  $('oRe').onclick = () => { session.startAt = 0; session.newGame(); };
+  $('oFrom').onclick = () => { session.startAt = from; session.restart(G.rng.seed, from); };
+  $('oRe').onclick = () => session.restart();
   $('oDemo').onclick = () => session.newGame(true, G.rng.seed, from);
   $('oRp').onclick = () => { if (!startReplay(session.rec.frames, c, () => renderOverlay(session))) $('oRp').textContent = '（沒有錄到）'; };
   $('oFrom').focus();
+}
+
+/** 結算卡的下一步：執行一個建議 */
+function runNext(session: Session, act: NextAct): void {
+  const G = session.G!, cfg = session.cfg, st = session.from?.t ?? 0;
+  switch (act.kind) {
+    case 'self': session.startAt = st; session.restart(G.rng.seed, st); break;
+    case 'demo': session.newGame(true, G.rng.seed, st); break;
+    case 'retry': session.restart(); break;
+    case 'from': session.startAt = act.t; session.restart(G.rng.seed, act.t); break;
+    case 'drill': pickDrill(session, keyFor(cfg.strategy, act.key)); break;
+    case 'weak': pickDrill(session, keyFor(cfg.strategy, WEAK_PREFIX + act.keys.join(','))); break;
+    case 'verify': cfg.failMode = 'continue'; saveConfig(cfg); session.restart(); break;
+  }
+}
+
+/** 結算：標題、這局的判定（收在 details）、下一步建議（主按鈕 1 顆＋次按鈕） */
+function renderEnd(session: Session): void {
+  const ov = $('ov'), G = session.G!, cfg = session.cfg, mobile = isMobile();
+  const ok = !!G.result?.ok;
+  ov.hidden = false;
+  ov.style.background = '';
+  const checks = G.checks.slice().sort((a, b) => a.t - b.t);
+  const cks = checks.map((c, i) => `<li class="${c.warn ? 'warn' : c.ok ? '' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.text}<span class="rp">回放</span></button></li>`).join('');
+  const title = G.auto ? '示範結束' : ok ? (G.tl ? '完美通過' : '處理成功') : G.tl ? `失誤 ${G.fails.length} 次` : '失敗';
+  const streak = getDrillStat(cfg.drill).streak;
+  const note = [session.from ? startPhrase(session.from) : '', !G.auto && ok && streak > 1 ? `連續成功 ${streak} 次` : ''].filter(Boolean).join('・');
+  // 下一步：手機版只能看示範（換一局再看／同一局再看一次）；電腦版照這局的結果建議
+  const fails = checks.filter((c) => !c.ok && !c.warn);
+  const firstFail = G.tl && fails.length ? fails[0] : null;
+  const steps = mobile ? [] : nextSteps({
+    key: baseKey(cfg.drill), strategy: cfg.strategy, al: cfg.al, role: cfg.role, auto: G.auto, ok, failMode: cfg.failMode, streak,
+    failKeys: [...new Set(Object.keys(G.mech).filter((m) => G.mech[m]).map(singleForMech).filter((k): k is string => !!k))],
+    firstFail: firstFail ? { t: firstFail.from ?? 0, name: startName(startInfo(G.seq, firstFail.from ?? 0)) } : undefined,
+  });
+  const ID: Partial<Record<NextAct['kind'], string>> = { self: 'oSelf', demo: 'oDemo', retry: 'oRe' };
+  const btns = mobile
+    ? '<button class="btn" id="oRe" data-main>換一局再看</button><button class="btn ghost" id="oDemo">同一局再看一次</button>'
+    : steps.map((s, i) => `<button class="btn${i ? ' ghost' : ''}"${ID[s.act.kind] ? ` id="${ID[s.act.kind]}"` : ''} data-next="${i}"${i ? '' : ' data-main'}>${s.label}</button>`).join('');
+  ov.innerHTML = `<div class="ocard ${G.auto ? '' : ok ? 'ok' : 'ng'}"><h2>${title}</h2>
+    ${note ? `<p class="endseed">${note}</p>` : ''}
+    <details class="ochecks"${!ok && !G.auto ? ' open' : ''}><summary>${G.auto ? '示範裡的判定' : '這局的判定'}（點一項可以慢動作回放，並標出正確位置）</summary>
+      <ul class="checks">${cks || '<li>沒有紀錄</li>'}</ul></details>
+    <div class="row obtns">${btns}</div>
+    ${ok || G.auto ? '' : REPORT_ROW}</div>`;
+  bindRoundReport(session);
+  if (mobile) {
+    $('oRe').onclick = () => session.newGame(true);
+    $('oDemo').onclick = () => session.newGame(true, G.rng.seed, session.from?.t ?? 0);
+  } else {
+    ov.querySelectorAll<HTMLButtonElement>('[data-next]').forEach((b) => { b.onclick = () => runNext(session, steps[+b.dataset.next!].act); });
+    ov.querySelector<HTMLButtonElement>('[data-main]')?.focus();
+  }
+  ov.querySelectorAll<HTMLButtonElement>('[data-ck]').forEach((b) => {
+    b.onclick = () => {
+      const c = checks[+b.dataset.ck!];
+      if (!startReplay(session.rec.frames, c, () => renderOverlay(session))) b.querySelector('.rp')!.textContent = '（沒有錄到）';
+    };
+  });
 }
 
 let scrolledG: unknown = null;
@@ -109,7 +213,7 @@ export function renderOverlay(session: Session): void {
   if (!G) { ov.hidden = true; return; }
   if (G.state === 'ready') { renderReady(session); return; }
   if (G.state === 'count') {
-    // 按下開始時舞台沒有整個在畫面裡（1366×768 這類矮螢幕）：捲到舞台頂端，每局只捲一次
+    // 按下開始時舞台沒有整個在畫面裡（1366×768 這類矮螢幕、手機點時間軸）：捲到舞台頂端，每局只捲一次
     if (scrolledG !== G) {
       scrolledG = G;
       const st = $('stage'), r = st.getBoundingClientRect();
@@ -117,7 +221,7 @@ export function renderOverlay(session: Session): void {
     }
     ov.hidden = false;
     ov.style.background = 'rgba(6,5,11,.35)';
-    const from = G.startAt > 0 ? `<p class="muted" style="text-align:center">從 ${fmtT(G.startAt)} 開始</p>` : '';
+    const from = session.from ? `<p class="muted" style="text-align:center">${startPhrase(session.from)}</p>` : '';
     ov.innerHTML = `<div><div class="count">${Math.max(1, Math.ceil(G.countT))}</div>${from}</div>`;
     return;
   }
@@ -126,32 +230,10 @@ export function renderOverlay(session: Session): void {
     ov.style.background = '';
     ov.innerHTML = `<div class="ocard"><h2>暫停</h2><div class="row"><button class="btn" id="oRes">繼續（Esc）</button><button class="btn ghost" id="oRe">重來（R）</button></div></div>`;
     $('oRes').onclick = () => session.togglePause();
-    $('oRe').onclick = () => session.newGame();
+    $('oRe').onclick = () => session.restart();
     return;
   }
   if (G.state === 'end' && G.stopCheck) { renderStop(session, G.stopCheck); return; }
-  if (G.state === 'end') {
-    const ok = !!G.result?.ok;
-    ov.hidden = false;
-    ov.style.background = '';
-    const checks = G.checks.slice().sort((a, b) => a.t - b.t);
-    const cks = checks.map((c, i) => `<li class="${c.warn ? 'warn' : c.ok ? '' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.text}<span class="rp">回放</span></button></li>`).join('');
-    const title = (G.auto ? '示範結束：' : '') + (ok ? (G.tl ? '完美通過' : '處理成功') : G.tl ? `失誤 ${G.fails.length} 次` : '失敗');
-    ov.innerHTML = `<div class="ocard ${ok ? 'ok' : 'ng'}"><h2>${title}</h2>
-      <p class="endseed">${G.startAt > 0 ? `從 ${fmtT(G.startAt)} 開始・` : ''}點任一判定可慢動作回放並標出正確位置</p>
-      <ul class="checks">${cks || '<li>沒有紀錄</li>'}</ul>
-      ${ok || G.auto ? '' : REPORT_ROW}
-      <div class="row">${isMobile() ? '<button class="btn" id="oRe">換一局再看</button>' : '<button class="btn" id="oRe">重來（R）</button>'}<button class="btn ghost" id="oDemo">${isMobile() ? '同一局再看一次' : '看示範'}</button></div></div>`;
-    bindRoundReport(session);
-    $('oRe').onclick = () => session.newGame(isMobile());
-    $('oDemo').onclick = () => session.newGame(true, G.rng.seed);
-    ov.querySelectorAll<HTMLButtonElement>('[data-ck]').forEach((b) => {
-      b.onclick = () => {
-        const c = checks[+b.dataset.ck!];
-        if (!startReplay(session.rec.frames, c, () => renderOverlay(session))) b.querySelector('.rp')!.textContent = '（沒有錄到）';
-      };
-    });
-    return;
-  }
+  if (G.state === 'end') { renderEnd(session); return; }
   ov.hidden = true;
 }

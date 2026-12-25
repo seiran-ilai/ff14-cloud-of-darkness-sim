@@ -15,7 +15,7 @@ import { updHUD } from './ui/hud';
 import { renderBar, bindBar } from './ui/actionbar';
 import { renderBrief } from './ui/brief';
 import { renderOverlay } from './ui/overlay';
-import { renderTop, renderStats, bindDrillPicker } from './ui/topbar';
+import { renderTop, renderStats, bindDrillPicker, updGuideLink } from './ui/topbar';
 import { bindSettings, isSettingsOpen, isCapturingKey, applyBig } from './ui/settings';
 import { replayActive, replayFrame, stopReplay } from './ui/replay';
 import { unlockAudio, play } from './ui/sound';
@@ -26,6 +26,11 @@ import { initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from 
 import { applyVersion } from './core/version';
 import { bindReport, sessionInfo } from './ui/report';
 import { updSwapNote } from './ui/swapnote';
+import { bindDemoTag, updDemoTag } from './ui/demotag';
+import { SIM_WINDOW } from './ui/guidelink';
+
+// 同名分頁：教學頁的「到模擬器練這個」「回到模擬器」都回到這個分頁，不會多開
+window.name = SIM_WINDOW;
 
 const cfg = loadConfig();
 // 打法：網址參數 strategy=zy／idyll 優先；練習項目的前綴跟著打法
@@ -35,9 +40,10 @@ syncStrategy(cfg);
 saveConfig(cfg);
 const input = newInput();
 const session = new Session(cfg, input, true);
+session.rememberStart = true;
 
 initCanvas($<HTMLCanvasElement>('cv'));
-session.on('new', () => { stopReplay(); renderBrief(session); renderOverlay(session); });
+session.on('new', () => { stopReplay(); renderBrief(session); renderOverlay(session); updGuideLink(session); });
 session.on('change', () => { if (!replayActive()) renderOverlay(session); });
 session.on('stats', () => renderStats(session));
 bindBar((i) => session.useAct(i));
@@ -45,6 +51,7 @@ bindDrillPicker(session);
 bindSettings(session);
 $('toggleSides').onclick = (e) => { cfg.hideSides = !cfg.hideSides; saveConfig(cfg); applyBig(cfg); (e.target as HTMLElement).blur(); };
 bindKeyboard(session);
+bindDemoTag(session);
 // 圖鑑：快捷鍵 /、上方「圖鑑」按鈕、說明文字裡的標示名詞；打開時遊戲暫停推進
 initGlossary();
 setGlossaryKeyGuard(() => isSettingsOpen() || isCapturingKey());
@@ -69,6 +76,7 @@ function frame(now: number): void {
     if (G && !G.paused && !session.frozen && !isSettingsOpen() && !isGlossaryOpen()) session.advance(real * cfg.speed * (G.ff ? 2 : 1));
     draw(session.G, cfg, { alpha: session.alpha, moveTo: input.moveTo });
     updHUD(session.G, input);
+    updDemoTag(session.G);
     updTipCard(session.G);
     updSwapNote(session.G, cfg.strategy);
     const sfx = session.drainSfx();

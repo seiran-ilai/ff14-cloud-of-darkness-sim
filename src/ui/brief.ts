@@ -12,6 +12,8 @@ import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
 import { renderCard } from './briefcard';
 import { mitHtml, mitLegend } from '../drills/mitigation';
+import { startPhrase, clearLastStart } from '../game/startpoint';
+import { demoAction } from './demotag';
 
 export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
@@ -39,7 +41,7 @@ export function renderBrief(session: Session): void {
   if (D.tl && G) {
     const canStart = !baseKey(session.cfg.drill).startsWith('weak:');
     let t = `<h2>時間軸</h2>`;
-    if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面的部分自動照攻略跑）。'}${session.startAt > 0 ? `目前從 <b>${fmtT(session.startAt)}</b> 開始　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
+    if (canStart) t += `<p class="muted">${isMobile() ? '點機制可以從那裡開始看示範。' : '點機制可以從那裡開始練（前面的部分自動照攻略跑）。'}${session.from && session.startAt > 0 ? `目前${startPhrase(session.from)}　<button class="btn ghost sm" id="bFrom0">從頭開始</button>` : ''}</p>`;
     t += mitLegend(isMobile());
     t += `<ul class="seq" id="seq">${G.seq.map((s, i) => {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');
@@ -52,10 +54,11 @@ export function renderBrief(session: Session): void {
   }
   if (rand) bindRandPanel(session, rand);
   const bRe = document.getElementById('bRe');
-  if (bRe) bRe.onclick = (e) => { (e.target as HTMLElement).blur(); session.newGame(); };
+  if (bRe) bRe.onclick = (e) => { (e.target as HTMLElement).blur(); demoAction(session); };
+  // 從頭開始、點時間軸：直接倒數（同一局），不回準備卡；舞台不在畫面裡會捲回去（overlay.ts 倒數時）
   const b0 = document.getElementById('bFrom0');
-  if (b0) b0.onclick = () => { session.startAt = 0; session.newGame(); };
+  if (b0) b0.onclick = () => { clearLastStart(session.cfg.drill); session.startAt = 0; session.restart(G!.rng.seed, 0); };
   $('seqCard').querySelectorAll<HTMLButtonElement>('[data-from]').forEach((b) => {
-    b.onclick = () => { session.startAt = G!.seq[+b.dataset.from!].t; session.newGame(); };
+    b.onclick = () => { const t = G!.seq[+b.dataset.from!].t; session.startAt = t; session.restart(G!.rng.seed, t); };
   });
 }

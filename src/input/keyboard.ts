@@ -1,9 +1,11 @@
-// 鍵盤：WASD／方向鍵移動、技能鍵、R 重來、T 示範、F 快轉、Esc 暫停、Enter 結算後再來
+// 鍵盤：WASD／方向鍵移動、技能鍵、R 重來（直接倒數；示範中＝同一局改成自己練）、T 示範、F 快轉、Esc 暫停、Enter 結算卡的主按鈕
 import type { Session } from '../game/session';
 import { isSettingsOpen, handleCaptureKey } from '../ui/settings';
 import { isGlossaryOpen } from '../ui/glossary';
 import { replayActive, stopReplay } from '../ui/replay';
 import { renderOverlay } from '../ui/overlay';
+import { confirmSeat } from '../game/startpoint';
+import { selfFromDemo } from '../ui/demotag';
 
 const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
@@ -20,11 +22,17 @@ export function bindKeyboard(session: Session): void {
     const G = session.G;
     if (e.code === 'Escape' && replayActive()) { stopReplay(); renderOverlay(session); return; }
     if (e.code === 'Escape') { session.togglePause(); return; }
-    if (e.code === 'KeyR') { session.newGame(); return; }
-    if (e.code === 'KeyT') { session.newGame(true); return; }
+    if (e.code === 'KeyR') { confirmSeat(); if (G && G.auto && (G.state === 'run' || G.state === 'count')) selfFromDemo(session); else session.restart(); return; }
+    if (e.code === 'KeyT') { confirmSeat(); session.newGame(true); return; }
     if (e.code === 'KeyF' && G) { G.ff = !G.ff; return; }
-    if ((e.code === 'Enter' || e.code === 'Space') && G && G.state === 'ready') { e.preventDefault(); session.start(); return; }
-    if (e.code === 'Enter' && G && G.state === 'end' && !G.stopCheck) { session.newGame(); return; }
+    if ((e.code === 'Enter' || e.code === 'Space') && G && G.state === 'ready') { e.preventDefault(); confirmSeat(); session.start(); return; }
+    // 結算卡：Enter＝主按鈕（焦點已經在卡片的某顆按鈕上時交給瀏覽器，不要按兩次）
+    if (e.code === 'Enter' && G && G.state === 'end' && !G.stopCheck) {
+      const main = document.querySelector<HTMLButtonElement>('#ov [data-main]');
+      const a = document.activeElement;
+      if (main && !(a instanceof HTMLButtonElement && a.closest('#ov'))) { e.preventDefault(); main.click(); }
+      return;
+    }
   });
   window.addEventListener('keyup', (e) => input.keys.delete(e.code));
   window.addEventListener('blur', () => { input.keys.clear(); input.rmb = false; session.pause(); });

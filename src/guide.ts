@@ -34,6 +34,7 @@ import { mitHtml, mitLegend } from './drills/mitigation';
 import { glossIn } from './core/glossary';
 import { badgeHtml } from './ui/glossary';
 import { store } from './core/storage';
+import { GUIDE_WINDOW, SIM_WINDOW } from './ui/guidelink';
 
 /** 排序：依機制（原本的段落）／依時間軸（照實戰先後，P3 分換位前後）；玩家的選擇記在 localStorage */
 type View = 'mech' | 'tl';
@@ -52,6 +53,8 @@ const SPEEDS = [0.5, 1, 2, 4];
 
 // 教學頁用自己的設定（不存檔）：座位沿用模擬器上次選的，鏡頭固定、地面預兆全開；
 // 文字說明（王手勢的處理方式等）不畫在場地上，改在動態圖上下的文字列
+// 同名分頁：模擬器的「機制教學」一直重用這個分頁；這裡的「到模擬器練這個」回到模擬器那個分頁
+window.name = GUIDE_WINDOW;
 const saved = loadConfig();
 // 打法：網址參數優先（?strategy=zy），否則沿用模擬器上次選的
 const STRAT: Strategy = strategyFromUrl(location.search) ?? saved.strategy;
@@ -343,7 +346,8 @@ $('gbody').onclick = (e) => {
     const c = loadConfig();
     Object.assign(c, { drill: go.dataset.go!, al: cfg.al, role: cfg.role, strategy: STRAT });
     saveConfig(c);
-    location.href = './index.html';
+    // 回到同名的模擬器分頁（帶著新設定重新載入）；開不了（被擋）才在這個分頁換頁
+    if (!window.open('./index.html', SIM_WINDOW)) location.href = './index.html';
     return;
   }
   // 選機制／樣式：這段改播指定的
@@ -373,7 +377,8 @@ window.addEventListener('resize', resize);
 const start = location.hash.startsWith('#k-') ? location.hash.slice(3) : '';
 activate(KEYS.includes(start) ? start : KEYS[0]);
 // 網址指定了某一段（#k-）就用依機制排序看那一段（不改記住的排序）
-setView(KEYS.includes(start) ? 'mech' : view, false);
+// 網址指定時間軸段落（#t-，模擬器練時間軸時帶過來）就切到依時間軸排序（同樣不改記住的排序）
+setView(KEYS.includes(start) ? 'mech' : location.hash.startsWith('#t-') ? 'tl' : view, false);
 if (KEYS.includes(start)) sec(start).scrollIntoView();
-else if (location.hash.startsWith('#t-') && view === 'tl') document.getElementById(location.hash.slice(1))?.scrollIntoView();
+else if (location.hash.startsWith('#t-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 requestAnimationFrame(frame);

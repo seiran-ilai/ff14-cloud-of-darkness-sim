@@ -19,6 +19,14 @@ h1 .beta{font-family:var(--f-body);font-size:var(--fs-xs);font-weight:700;vertic
 .ctrlR{order:1;margin-left:auto;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .ctrlL{order:2;flex-basis:100%;display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
 .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+/* 標題下的副標：第一次來的人一眼看得出這是什麼、要怎麼開始 */
+.tagline{margin:2px 0 0;font-size:var(--fs-sm);color:var(--muted)}
+/* 準備卡「換座位」：捲到頁首後閃一下座位列 */
+.ctrlL.flash{animation:seatflash 1.2s ease-out 1}
+@keyframes seatflash{0%,40%{box-shadow:0 0 0 2px var(--gold);border-radius:10px}100%{box-shadow:0 0 0 2px transparent}}
+@media (prefers-reduced-motion:reduce){.ctrlL.flash{animation:none;box-shadow:0 0 0 2px var(--gold)}}
+/* 機制清單上方的小字：虛線框的按鈕是什麼意思 */
+.dimnote{margin:0;font-size:var(--fs-xs);color:var(--muted)}
 .lbl{font-size:var(--fs-sm);color:var(--muted);letter-spacing:.04em}
 .chip{font:inherit;font-size:var(--fs-md);font-weight:500;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:8px;padding:4px 10px;cursor:pointer;min-width:36px}
 .chip:hover{border-color:var(--accent)}
@@ -150,13 +158,16 @@ body.mobile .ctrlR{gap:6px;padding-top:4px}
 body.mobile .ctrlR .btn.sm{padding:4px 9px}
 body.mobile .mhide{display:none}
 body.mobile h1{font-size:22px}
+body.mobile .tagline{font-size:var(--fs-xs)}
+/* 手機設定視窗：標題列（含「完成」）固定在頂端，捲到下面也按得到 */
+body.mobile .mcard>.mhead:first-child{position:sticky;top:-18px;z-index:2;margin:-18px -18px 0;padding:14px 18px 10px;background:var(--panel);border-bottom:1px solid var(--line)}
 /* 手機版：座位、練習項目收成一顆按鈕（「座位：A 隊 D3・イディル改 ▾」），點開才展開，讓第一屏看得到舞台 */
 .mtoggle{display:none}
 body.mobile #mDrillBtn{order:-1}
 body.mobile .mtoggle{order:2;display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;min-height:36px;font:inherit;font-size:var(--fs-md);font-weight:700;color:var(--fg);background:var(--panel-2);border:1px solid var(--line);border-radius:9px;padding:6px 12px;cursor:pointer;text-align:left}
 body.mobile .mtoggle::after{content:"▾";color:var(--muted)}
 body.mobile .mtoggle[aria-expanded="true"]::after{content:"▴"}
-body.mobile #ctrlL:not(.open),body.mobile #drillRows:not(.open)>.drills{display:none}
+body.mobile #ctrlL:not(.open),body.mobile #drillRows:not(.open)>.drills,body.mobile #drillRows:not(.open)>.dimnote{display:none}
 body.mobile .drillrows{padding-bottom:8px}
 /* 手機版卡片順序：舞台 → 機制提示 → 說明卡 → 時間軸（看示範前先讀說明） */
 body.mobile .main{display:flex;flex-direction:column;align-items:stretch;gap:12px}

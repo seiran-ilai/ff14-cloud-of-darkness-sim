@@ -10,11 +10,10 @@ import { step, type InputState } from './simulation';
 import { useAct } from './actions';
 import { recordDrill, recordMechs } from './stats';
 import { Recorder } from './replay';
+import { START_LEAD, startInfo, saveLastStart, type StartInfo } from './startpoint';
 
 export type SessionEvent = 'new' | 'change' | 'stats';
 
-/** 從某個機制開始時，提前幾秒交還控制（倒數後開始） */
-const START_LEAD = 2;
 /** 一幀最多推進幾步（避免分頁切回來時卡死） */
 const MAX_STEPS = 30;
 
@@ -27,6 +26,12 @@ export class Session {
   startAt = 0;
   /** 指定機制樣式（教學頁用，見 state.ts variant）；null＝全部照亂數 */
   pick: Record<string, string> | null = null;
+  /** 這一局的起點（對到時間軸的招式）；從頭開始是 null */
+  from: StartInfo | null = null;
+  /** 只能看示範（手機版）：重來類的動作一律開示範 */
+  demoOnly = false;
+  /** 記住上次的起點（模擬器開；教學頁的動態圖不記） */
+  rememberStart = false;
   /** 截圖網址參數用：畫面停住不推進（開新局就解除） */
   frozen = false;
   readonly rec = new Recorder();
@@ -68,8 +73,21 @@ export class Session {
     drill.setup(G);
     G.ev.sort();
     G.seq.sort((a, b) => a.t - b.t);
+    this.from = startAt > 0 ? startInfo(G.seq, startAt) : null;
+    // 記住這個練習項目上次的起點（重新整理後準備卡可以「從這裡繼續」）
+    if (this.from && this.rememberStart) saveLastStart(this.cfg.drill, { ...this.from, seed: G.rng.seed });
     if (startAt > 0) this.fastForward(G, startAt);
     this.emit('new');
+    return G;
+  }
+
+  /**
+   * 重來類的動作（R、從這裡開始練、時間軸、改成自己練、結算卡）：開新局後直接倒數，不回準備卡，
+   * 沿用上次的失誤即停／不停。手機版（只能看示範）開示範。
+   */
+  restart(seed?: number, startAt = this.startAt): GameState {
+    const G = this.newGame(this.demoOnly, seed, startAt);
+    this.start();
     return G;
   }
 
