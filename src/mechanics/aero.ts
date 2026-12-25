@@ -12,7 +12,7 @@ import { DIRNAME } from '../core/format';
 import { AERO } from '../core/tuning';
 import { at, setCast, say, alertMsg, seqAdd, hasBuff, force, type Fix, type GameState } from '../game/state';
 import { good, hurtPlayer, botHit } from '../game/results';
-import { claim, npcSettle, npcs } from '../game/bots';
+import { claim, npcSettle, npcs, goAfterVolley } from '../game/bots';
 
 export function aero(G: GameState, t0: number, castLen: number): number {
   const me = claim(G, t0);
@@ -28,7 +28,8 @@ export function aero(G: GameState, t0: number, castLen: number): number {
     G.tele.push({ k: 'blue', x: 0, y: 0, r: AERO.blueR, until: tR });
     if (castLen) {
       // Bot：站藍圈外正東／正西
-      npcs(G).forEach((e) => { const s = e.x < 0 ? -1 : 1; e.mt = { x: s * G.rng.rnd(7, 8.5), y: G.rng.rnd(-1, 1) }; });
+      // 齊射式還在打就先躲完（時間軸 2 的第一次齊射式和這招的詠唱重疊）
+      npcs(G).forEach((e) => { const s = e.x < 0 ? -1 : 1; goAfterVolley(G, e, { x: s * G.rng.rnd(7, 8.5), y: G.rng.rnd(-1, 1) }); });
       G.hints = [{ x: -8, y: 0, r: 1.4 }, { x: 8, y: 0, r: 1.4 }];
     } else {
       // Bot：超賦後來不及跑位，開防擊退

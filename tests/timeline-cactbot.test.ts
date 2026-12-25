@@ -66,11 +66,11 @@ const TL2_ROWS: Row[] = [
   ['暗之刃＋存的招', '暗之刃＋', 0, 4.5, 88.2],
   ['火光', '火光', 0, 6.5, 112.6],
 ];
-/** 招式判定後還要站位的秒數（模擬器的值）：齊射式 4 發、連射式 4 輪、極死的環形、暗之刃後釋放存的招；附魔沒有站位，不算 */
+/** 招式判定後還要站位的秒數：齊射式、連射式 4 發照 cactbot（每 2 秒一發＝6 秒）；極死的環形、暗之刃後釋放存的招用模擬器的值；附魔沒有站位，不算 */
 /** 減益結束時離外周的點還差幾公尺以內算趕上（外周判定是離場邊 8 m 內，這裡從嚴） */
 const LATE_M = 1;
-const VOLLEY_SPAN = VOLLEY.fire[3] - VOLLEY.fire[0], RING = Math.max(DEATH.donutAt, AERO.kbTime);
-const BUSY_AFTER: Record<string, number> = { '齊射式 1': VOLLEY_SPAN, '齊射式 2': VOLLEY_SPAN, 連射式: 3 * BEAM.interval, '極死／超勁風': RING, '暗之刃＋存的招': DEATH.storedDelay + RING };
+const CACTBOT_4HITS = 6, RING = Math.max(DEATH.donutAt, AERO.kbTime);
+const BUSY_AFTER: Record<string, number> = { '齊射式 1': CACTBOT_4HITS, '齊射式 2': CACTBOT_4HITS, 連射式: CACTBOT_4HITS, '極死／超勁風': RING, '暗之刃＋存的招': DEATH.storedDelay + RING };
 
 describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減益 53.0／965.4）', () => {
   for (const pre of ['', 'zy:']) {
@@ -88,15 +88,20 @@ describe('魔法陣時間軸照 cactbot（錨點：第一次陰冷擁抱上減�
     });
   }
 
-  it('攥魂之手（推算秒數）：時間軸 1 結束在 +52／+56／+109／+110，時間軸 2 在 +48／+61／+65／+106', () => {
-    for (const [key, want] of [['tl1', [52, 56, 109, 110]], ['tl2', [48, 61, 65, 106]]] as const) {
+  it('齊射式、連射式 4 發都是每 2 秒一發（cactbot：+20／22／24／26、+52.1／54.1／56.1／58.1）', () => {
+    expect([...VOLLEY.fire].map((x) => x - VOLLEY.fire[0])).toEqual([0, 2, 4, 6]);
+    expect(BEAM.interval).toBe(2);
+  });
+
+  it('攥魂之手（推算秒數）：時間軸 1 結束在 +52／+56／+110／+110，時間軸 2 在 +48／+63／+65／+106', () => {
+    for (const [key, want] of [['tl1', [52, 56, 110, 110]], ['tl2', [48, 63, 65, 106]]] as const) {
       const seq = seqOf(key);
       const A = find(seq, '陰冷擁抱').t + 3;
       const ends = seq.filter((x) => x.emb).map((x) => Math.round((x.t - A) * 10) / 10).sort((a, b) => a - b);
       expect(ends, key).toEqual([...want]);
     }
-    expect(TL1_EMB).toEqual([[56, 110], [44, 101]]);
-    expect(TL2_EMB).toEqual([[48, 106], [53, 57]]);
+    expect(TL1_EMB).toEqual([[56, 110], [44, 102]]);
+    expect(TL2_EMB).toEqual([[48, 106], [55, 57]]);
   });
 
   // 實際跑一局：Bot 開始跑去外周（e.ov.emb === E）和玩家看到「去外周」標記的時間，都要在前一招的站位結束之後；

@@ -137,6 +137,8 @@ export interface Extra {
   eyes?: { side: number; until: number };
   orb?: StoredKind | null;
   beam?: Record<Alliance, Entity>;
+  /** 連射式最後一輪的時間（攥魂之手等它打完才去外周） */
+  beamEnd?: number;
 }
 
 /** ready＝等玩家按「開始」；count＝倒數；run＝進行中；end＝結束 */

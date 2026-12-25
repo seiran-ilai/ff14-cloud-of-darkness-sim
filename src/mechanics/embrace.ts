@@ -69,17 +69,25 @@ export function embraceCast(G: GameState, t0: number, durs: number[], opt: Embra
       if (mine) alertMsg(G, `暗之擁抱 ${dur} 秒｜記住：${T.hand} → ${T.how}`, 3);
     });
     // 在其他機制的站位待到最後一刻，算好疾跑趕得到外周時才出發（最早 E−botLead）。玩家的提示和 Bot 用同一個時機
-    /** 現在還不該走：離外周還來得及，或齊射式還在打（同 goAfterVolley）；最晚 E−2.5 一定走 */
+    /** 其他招還在打：齊射式（同 goAfterVolley）或連射式還沒打完 */
+    const busy = (): boolean => afterVolley(G) > G.t || (G.extra.beamEnd ?? -1) > G.t;
+    /** 現在還不該走：離外周還來得及，或其他招還在打；最晚 E−2.5 一定走 */
     const wait = (e: Entity): boolean => {
       const need = Math.hypot(e.x - e.spot.x, e.y - e.spot.y) / (RUN * SPRINT_MUL) + BOT_MARGIN;
-      return (G.t + need < E || afterVolley(G) > G.t) && G.t < E - 2.5;
+      return (G.t + need < E || busy()) && G.t < E - 2.5;
     };
-    // 預告：手勢先提醒，但前一招還沒處理完，不放外周標記；警示欄有別的招在用就不蓋掉
-    at(G, E - 8, () => {
-      if (!mine || P.dead || (G.alert && G.alert.until > G.t)) return;
-      alertMsg(G, `這招處理完再去外周｜你的手勢：${embraceLine(type)}`, 2.5);
-    });
     let goT = Infinity;
+    // 預告（E−8 到出發前）：只提醒手勢、不放外周標記；警示欄有別的招在用就不蓋掉，空出來就補上（不留空窗）
+    const notice = (): void => {
+      if (P.dead || goT < Infinity) return;
+      if (!G.alert || G.alert.until <= G.t + 0.15) {
+        // 有別的招在詠唱、在打或有站位提示：「這招處理完再去」；沒有就說「等一下要去」
+        const other = busy() || (!!G.cast && G.t < G.cast.start + G.cast.dur) || G.hints.length > 0;
+        alertMsg(G, `${other ? '這招處理完再去外周' : '等一下要去外周'}｜你的手勢：${embraceLine(type)}`, 0.6);
+      }
+      at(G, G.t + 0.1, notice);
+    };
+    if (mine) at(G, E - 8, notice);
     const hint = (): void => {
       if (P.dead || goT < Infinity) return;
       if (wait(P)) { at(G, G.t + 0.1, hint); return; }

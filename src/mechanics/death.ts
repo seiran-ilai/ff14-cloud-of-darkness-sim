@@ -12,7 +12,7 @@ import { hitCircle, insideCircle } from '../core/hit';
 import { DEATH } from '../core/tuning';
 import { at, setCast, say, alertMsg, seqAdd, hasBuff, force, type Entity, type Fix, type GameState } from '../game/state';
 import { good, warn, hurtPlayer, botHit } from '../game/results';
-import { claim, npcSettle, npcs } from '../game/bots';
+import { claim, npcSettle, npcs, goAfterVolley } from '../game/bots';
 
 export function death(G: GameState, t0: number, castLen: number): number {
   const me = claim(G, t0);
@@ -34,7 +34,7 @@ export function death(G: GameState, t0: number, castLen: number): number {
       npcs(G).forEach((e) => {
         const p = endOf(e), j = G.rng.rnd(-1.5, 1.5), k = G.rng.rnd(0, 1.5);
         e.buffs.sprint = G.t + 6;
-        e.mt = p.y ? { x: j, y: p.y + k } : { x: p.x + Math.sign(p.x) * k, y: j };
+        goAfterVolley(G, e, p.y ? { x: j, y: p.y + k } : { x: p.x + Math.sign(p.x) * k, y: j });
       });
       G.hints = [{ ...END.A, r: 2, label: '西端' }, { ...END.B, r: 2, label: '南端' }, { ...END.C, r: 2, label: '東端' }];
     } else {
