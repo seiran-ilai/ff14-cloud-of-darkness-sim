@@ -1,5 +1,6 @@
-/* 遊戲舞台：canvas 與疊在上面的 HUD、技能列、覆蓋層 */
-.stage{position:relative;width:100%;max-width:min(900px,max(420px,calc(100vh - var(--barh) - 24px)));margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#06050b;user-select:none;-webkit-user-select:none}
+/* 遊戲舞台：canvas 與疊在上面的 HUD、技能列、覆蓋層
+ * 邊長＝視窗高 − 頁首 − 上下留白 − 技能列 − 框線（場地＋技能列剛好塞進一個畫面；上限 1100、下限 420，視窗太矮才捲動）。手機版是 100%（layout.css） */
+.stage{position:relative;width:100%;max-width:min(1100px,max(420px,calc(100dvh - var(--tbh) - 2 * var(--pad) - var(--barh) - 2px)));margin:0 auto;aspect-ratio:1/1;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:#06050b;user-select:none;-webkit-user-select:none}
 /* 技能列放在場地下方另一條（不蓋到場地）：舞台的內容區維持正方形給 canvas，下方加一條技能列的高度 */
 .stage{box-sizing:content-box;padding-bottom:var(--barh);width:calc(100% - 2px)}
 .stage{--barh:74px}
@@ -96,6 +97,9 @@ body.mobile .tr{top:auto;bottom:8px}
 .ostrat{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .ostrat>.muted{min-width:2.5em;font-size:var(--fs-sm)}
 .oready>p.muted{margin:0}
+/* 第一次來：頁首的座位選單自動打開（金框），準備卡靠舞台下緣，兩者不重疊 */
+.overlay.first{align-items:flex-end;padding-bottom:24px}
+.ofirst{margin:0;font-size:var(--fs-md);font-weight:700;color:var(--gold-2);border:1px solid rgba(233,185,73,.55);background:rgba(233,185,73,.08);border-radius:8px;padding:6px 10px}
 /* 結算卡：判定清單收在 details（失敗預設展開） */
 .ochecks summary{cursor:pointer;font-size:var(--fs-sm);color:var(--muted)}
 .ochecks[open] summary{margin-bottom:6px}

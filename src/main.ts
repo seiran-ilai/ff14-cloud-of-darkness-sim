@@ -16,7 +16,9 @@ import { renderBar, bindBar } from './ui/actionbar';
 import { renderBrief } from './ui/brief';
 import { renderOverlay } from './ui/overlay';
 import { renderTop, renderStats, bindDrillPicker, updGuideLink, practiceAt } from './ui/topbar';
-import { bindSettings, isSettingsOpen, isCapturingKey, applyBig } from './ui/settings';
+import { bindSettings, isSettingsOpen, isCapturingKey, applyBig, toggleSides } from './ui/settings';
+import { bindPops } from './ui/pop';
+import { bindRefPanel } from './ui/refpanel';
 import { replayActive, replayFrame, stopReplay } from './ui/replay';
 import { unlockAudio, play } from './ui/sound';
 import { bindKeyboard } from './input/keyboard';
@@ -52,7 +54,9 @@ session.on('stats', () => renderStats(session));
 bindBar((i) => session.useAct(i));
 bindDrillPicker(session);
 bindSettings(session);
-$('toggleSides').onclick = (e) => { cfg.hideSides = !cfg.hideSides; saveConfig(cfg); applyBig(cfg); (e.target as HTMLElement).blur(); };
+$('toggleSides').onclick = (e) => { toggleSides(cfg); (e.target as HTMLElement).blur(); };
+bindPops();
+bindRefPanel(cfg);
 bindKeyboard(session);
 bindDemoTag(session);
 // 圖鑑：快捷鍵 /、上方「圖鑑」按鈕、說明文字裡的標示名詞；打開時遊戲暫停推進。
@@ -103,7 +107,7 @@ window.addEventListener('beforeunload', (e) => {
 renderStrategy(session);
 renderTop(session);
 renderBar(cfg);
-applyBig(cfg);
+applyBig(cfg, true);
 session.newGame();
 requestAnimationFrame(frame);
 

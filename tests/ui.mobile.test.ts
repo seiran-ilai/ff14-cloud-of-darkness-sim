@@ -54,4 +54,15 @@ describe('手機版', () => {
     expect(document.querySelectorAll('.ctrlR .mhide').length).toBe(2);
     expect(document.getElementById('ver')!.textContent).toContain('正式版');
   });
+
+  it('電腦版重整後手機版照舊：打法收在座位面板、副標在標題下、頁尾在最下面、教學與圖鑑在頁首', () => {
+    expect(document.querySelector('#ctrlL #stratGrp')).not.toBeNull();
+    expect(document.querySelector('.brand .tagline')).not.toBeNull();
+    expect(document.querySelector('#about #foot')).toBeNull();
+    expect(document.querySelector('.sim > #foot')).not.toBeNull();
+    expect(document.querySelector('.ctrlR #guideLink')).not.toBeNull();
+    expect(document.querySelector('.ctrlR #openGloss')).not.toBeNull();
+    // 頁首的下拉選單（電腦版）不會打開
+    expect(document.getElementById('ctrlL')!.classList.contains('popopen')).toBe(false);
+  });
 });

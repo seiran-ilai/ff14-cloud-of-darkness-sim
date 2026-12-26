@@ -95,13 +95,14 @@ describe('UI 冒煙測試', () => {
     expect(document.querySelectorAll('#ov .checks li').length).toBeGreaterThan(0);
   });
 
-  it('收起／顯示側欄', () => {
+  it('收起／顯示右欄（右欄的按鈕）', () => {
     const b = document.getElementById('toggleSides') as HTMLButtonElement;
     b.click();
     expect(document.body.classList.contains('nosides')).toBe(true);
-    expect(b.textContent).toBe('顯示側欄');
+    expect(b.textContent).toBe('顯示機制提示');
     b.click();
     expect(document.body.classList.contains('nosides')).toBe(false);
+    expect(b.textContent).toBe('收起');
   });
 
   it('點判定可回放，Esc 回到結算', () => {

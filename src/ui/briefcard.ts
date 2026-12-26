@@ -12,7 +12,7 @@ import { swapBrief, swapsZone } from '../drills/swapseat';
 export interface Seat { al: Alliance; role: Role; practice?: boolean }
 
 /** 階段練習（右欄有時間軸）時取代流程清單的一句話 */
-export const TL_HINT = '完整順序看「時間軸」卡片，點機制可以從那裡開始。';
+export const TL_HINT = '完整順序看「時間軸」，點機制可以從那裡開始。';
 
 const ZONE_NAME = { in: '內場', '-1': '外場・西平臺', '1': '外場・東平臺' } as const;
 

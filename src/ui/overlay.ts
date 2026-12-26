@@ -24,6 +24,7 @@ import { isMobile } from './mobile';
 import { reportBtn, threadsAlt, issueUrl, sessionInfo, FIELD_NAME } from './report';
 import { pickDrill, setSeat, weakPick } from './topbar';
 import { controlsLine, MOBILE_CONTROLS } from './controls';
+import { openPop, closePop, popOpen, popFirst } from './pop';
 
 /** 回報這局：放在按鈕列下面（新手的注意力先放在怎麼修正）；按下時才產生網址，並把帶入的內容列在下面給玩家看 */
 const REPORT_ROW = `<div class="orpt"><p>覺得判定怪怪的？${reportBtn('回報這局')}${threadsAlt()}</p><div class="rpprev" hidden></div></div>`;
@@ -48,13 +49,13 @@ const MODE_NOTE: Record<Config['failMode'], string> = {
 /** 座位說明（準備卡）：「A 隊 D3・P3 華容道：西平臺・イディル改」 */
 const seatLine = (cfg: Config): string => `<b>${cfg.al} 隊 ${cfg.role}</b>・${seatText(cfg.al, cfg.role).replace(/^P3：/, 'P3 華容道：')}・${STRATEGY_NAME[cfg.strategy]}`;
 
-/** 準備卡第一次的座位選擇：隊伍、職能兩列（和頁首同步） */
+/** 準備卡第一次的座位選擇（手機版）：隊伍、職能兩列（和頁首同步）。電腦版改成自動打開頁首的座位選單 */
 const seatPickHtml = (cfg: Config): string => `<div class="oseatpick"><p class="ohead">先選你的座位（之後在上方隨時可以改）</p>
   <div class="ostrat"><span class="muted">隊伍</span>${ALS.map((v) => `<button class="chip" data-al="${v}" aria-pressed="${v === cfg.al}">${v}</button>`).join('')}</div>
   <div class="ostrat"><span class="muted">職能</span>${ROLES.map((v) => `<button class="chip" data-role="${v}" aria-pressed="${v === cfg.role}">${v}</button>`).join('')}</div>
   ${stratRowHtml(cfg.strategy)}</div>`;
 
-/** 「換座位」：電腦版捲到頁首並閃一下座位列；手機版展開座位面板 */
+/** 「換座位」：電腦版打開頁首的座位選單；手機版展開座位面板 */
 function gotoSeat(): void {
   const box = $('ctrlL');
   if (isMobile()) {
@@ -63,12 +64,12 @@ function gotoSeat(): void {
     box.scrollIntoView?.({ block: 'start', behavior: 'smooth' });
     return;
   }
-  window.scrollTo?.({ top: 0, behavior: 'smooth' });
+  openPop('ctrlL');
   box.querySelector<HTMLButtonElement>('#alSeg [aria-pressed="true"]')?.focus();
-  box.classList.remove('flash');
-  void box.offsetWidth;
-  box.classList.add('flash');
 }
+
+/** 第一次來的座位選單只自動打開一次（之後重畫準備卡不再打開） */
+let autoSeat = false;
 
 /** 失誤分析：這個機制的預兆與應對（沒有機制說明就用單練或目前練習的說明） */
 function howTo(session: Session, c: Check): string {
@@ -80,12 +81,19 @@ function howTo(session: Session, c: Check): string {
   return `<div class="btext">${D.card ? renderCardLite(D.card, session.G?.practice ? { al: session.G.player.al, role: session.G.player.role, practice: true } : session.cfg) : richBlock(D.brief)}</div>`;
 }
 
-/** 開局卡片：座位確認（第一次是選座位）、怎麼開始、打法、操作速查、常錯機制、上次的起點 */
+/**
+ * 開局卡片：座位確認、怎麼開始、操作速查、常錯機制、上次的起點。
+ * 電腦版：打法只在頁首；第一次來自動打開頁首的座位選單（金框），卡片靠舞台下緣，不被選單蓋住。
+ * 手機版：維持原本（第一次在卡片上選座位、打法列在卡片裡）
+ */
 function renderReady(session: Session): void {
   const ov = $('ov'), G = session.G!, cfg = session.cfg, D = getDrill(cfg.drill), mobile = isMobile();
   ov.hidden = false;
   ov.style.background = '';
   const first = !seatConfirmed();
+  if (first && !mobile && !autoSeat) { autoSeat = true; openPop('ctrlL', { first: true }); }
+  const firstPop = first && !mobile && popOpen() === 'ctrlL' && popFirst();
+  ov.classList.toggle('first', firstPop);
   // 副標只在跟標題不同時才顯示（連續練習的「P1 開場 → … → P4」保留；單一階段的「P1 開場」拿掉）
   const sub = D.sub && !D.name.includes(D.sub) ? `<p class="muted">${D.sub}</p>` : '';
   // 起點：這局從時間軸中途開始；沒有的話，有上次的起點就提供「從這裡繼續」
@@ -93,7 +101,9 @@ function renderReady(session: Session): void {
   const from = session.from
     ? `<p class="ofrom">${startPhrase(session.from)}・前面的部分自動照攻略跑</p>`
     : last ? `<p class="ofrom">上次${mobile ? '看' : '練'}到 ${last.phase ? `${last.phase} ` : ''}${startName(last)}・<button class="btn ghost sm" id="oLast">從這裡繼續</button></p>` : '';
-  const seat = first ? seatPickHtml(cfg) : `<p class="oseat">你是 ${seatLine(cfg)}　<button class="btn ghost sm" id="oSeat">換座位</button></p>`;
+  const seat = mobile && first ? seatPickHtml(cfg)
+    : firstPop ? '<p class="ofirst">先在上方選好座位（已經幫你打開），再選怎麼開始</p>'
+    : `<p class="oseat">你是 ${seatLine(cfg)}　<button class="btn ghost sm" id="oSeat">換座位</button></p>`;
   const starts = mobile
     ? `<div class="starts one"><button class="startbtn" data-demo><b>看示範</b><span>${MOBILE_CONTROLS}</span></button></div>`
     : `<div class="starts">
@@ -101,12 +111,12 @@ function renderReady(session: Session): void {
       <button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次，看完可以直接練同一局（T）</span></button>
       <button class="startbtn" data-mode="continue"><b>失誤不停</b><span>${MODE_NOTE.continue}</span></button>
     </div>`;
-  // 操作速查：電腦版一行；手機版只能看示範，說明寫在「看示範」按鈕裡
-  const keys = mobile ? '' : `<p class="okeys">${controlsLine(cfg.acts)}　<button class="btn ghost sm" id="oHelp">操作說明</button></p>`;
+  // 操作速查：電腦版一行（完整的在頁首的「操作說明」）；手機版只能看示範，說明寫在「看示範」按鈕裡
+  const keys = mobile ? '' : `<p class="okeys">${controlsLine(cfg.acts)}</p>`;
   const wk = weakPick(), weak = !first && wk.keys.length && !baseKey(cfg.drill).startsWith(WEAK_PREFIX)
     ? `<p class="okeys">常錯：${wk.names.join('、')}　<button class="btn ghost sm" id="oWeak">只練這幾個</button></p>` : '';
   ov.innerHTML = `<div class="ocard oready"><h2>${D.name}</h2>${sub}${from}${seat}${starts}
-    ${first ? '' : stratRowHtml(cfg.strategy)}${keys}${weak}
+    ${mobile && !first ? stratRowHtml(cfg.strategy) : ''}${keys}${weak}
     ${mobile ? '' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
   bindStratRow(ov, session);
   ov.querySelectorAll<HTMLButtonElement>('[data-al]').forEach((b) => { b.onclick = () => setSeat(session, { al: b.dataset.al as Alliance }, false); });
@@ -117,7 +127,6 @@ function renderReady(session: Session): void {
   ov.querySelector<HTMLButtonElement>('[data-demo]')!.onclick = () => { confirmSeat(); session.newGame(true, G.rng.seed); };
   const on = (id: string, fn: () => void): void => { const el = document.getElementById(id); if (el) el.onclick = fn; };
   on('oSeat', gotoSeat);
-  on('oHelp', () => $('openHelp').click());
   on('oWeak', () => pickDrill(session, keyFor(cfg.strategy, WEAK_PREFIX + wk.keys.join(','))));
   on('oLast', () => { confirmSeat(); session.startAt = last!.t; session.restart(last!.seed, last!.t); });
   if (!mobile) ov.querySelector<HTMLButtonElement>(`[data-mode="${cfg.failMode}"]`)!.focus();
@@ -212,6 +221,9 @@ export function renderOverlay(session: Session): void {
   const ov = $('ov'), G = session.G;
   if (!G) { ov.hidden = true; return; }
   if (G.state === 'ready') { renderReady(session); return; }
+  // 開始了（按鈕、Enter、T、R）：第一次來的座位選單一起關掉
+  ov.classList.remove('first');
+  if (popFirst()) closePop();
   if (G.state === 'count') {
     // 按下開始時舞台沒有整個在畫面裡（1366×768 這類矮螢幕、手機點時間軸）：捲到舞台頂端，每局只捲一次
     if (scrolledG !== G) {

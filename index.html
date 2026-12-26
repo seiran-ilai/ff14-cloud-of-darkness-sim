@@ -9,35 +9,36 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
 <!-- 主標題字級寫在 HTML 裡（和 src/styles/layout.css 的 h1 同一個值）：樣式表是程式載入的，靜態檢查看不到，會誤判標題和內文一樣大 -->
-<style>h1{font-size:clamp(22px,2.2vw,30px)}</style>
+<style>h1{font-size:clamp(18px,1.4vw,22px)}</style>
 </head>
 <body>
-<div class="wrap">
+<!-- 電腦版（2026-12-27 版面重整）：頁首一列（標題、練習、打法、座位、操作說明、設定）、左 查資料面板、中 舞台、右 練習當下。
+     手機版（body.mobile）維持原本的版面：ui/mobile.ts 會把打法、教學、圖鑑、副標、頁尾搬回原本的位置 -->
+<div class="wrap sim">
   <header class="top">
-    <div>
-      <h1 title="FF14 滅・暗黑之雲激鬥戰：P1 開場・P2 第一次魔法陣・P3 華容道・P4 第二次魔法陣">暗黑之雲 <em>機制模擬器</em><span class="beta" id="ver">正式版</span></h1>
-      <p class="tagline">FF14 滅・暗黑之雲激鬥戰機制練習：選座位 → 選練習 → 開始</p>
+    <div class="brand">
+      <h1 title="FF14 滅・暗黑之雲激鬥戰：P1 開場・P2 第一次魔法陣・P3 華容道・P4 第二次魔法陣">暗黑之雲 <em>機制模擬器</em><button type="button" class="beta" id="ver" title="關於這個模擬器（回報錯誤、資料來源、說明）" aria-haspopup="dialog">正式版</button></h1>
     </div>
     <div class="ctrls">
+      <span class="vsep pconly" aria-hidden="true"></span>
+      <button type="button" class="tbtn pconly" id="drillBtn" aria-expanded="false" aria-controls="drillRows" title="換練習項目"><span class="k">練習</span><span class="v" id="drillBtnV"></span><i class="chev" aria-hidden="true"></i></button>
+      <div class="grp stratgrp" id="stratGrp" title="切換打法（練習項目、說明、其他角色的站位都會跟著換；兩套打法的練習紀錄分開）"><span class="lbl">打法</span><span id="stratSeg" class="grp"></span></div>
+      <button type="button" class="tbtn pconly" id="seatBtn" aria-expanded="false" aria-controls="ctrlL" title="換座位（隊伍、職能）"><span class="k">座位</span><span class="v" id="seatBtnV"></span><span class="s" id="seatBtnS"></span><i class="chev" aria-hidden="true"></i></button>
       <button class="mtoggle" id="mSeatBtn" aria-expanded="false" aria-controls="ctrlL"></button>
-      <div class="ctrlL" id="ctrlL">
-      <div class="grp stratgrp" title="切換打法（練習項目、說明、其他角色的站位都會跟著換）"><span class="lbl">打法</span><span id="stratSeg" class="grp"></span></div>
+      <div class="ctrlL pop" id="ctrlL" role="dialog" aria-label="選座位">
+      <p class="pophead" id="seatHead">先選你的座位，選好再按舞台上的開始</p>
       <div class="grp"><span class="lbl">隊伍</span><span id="alSeg" class="grp"></span></div>
       <div class="grp"><span class="lbl">職能</span><span id="roleSeg" class="grp"></span></div>
       <span class="seatinfo" id="seatInfo"></span>
       </div>
       <div class="ctrlR">
-      <a class="btn ghost sm guidebtn" id="guideLink" href="./guide.html" target="cod-guide" title="機制教學（另開分頁，直接跳到目前在練的機制）" aria-label="機制教學（另開分頁）"><span class="mhide">機制</span>教學 ↗</a>
-      <button class="btn ghost sm" id="openGloss" title="查招式、狀態、技能、站位用語（快捷鍵 /）">圖鑑</button>
-      <button class="btn ghost sm pconly" id="toggleSides" title="收起／顯示兩側的說明欄，讓遊戲畫面變大">收起側欄</button>
       <button class="btn ghost sm pconly" id="openHelp">操作說明</button>
       <button class="btn ghost sm" id="openSet" title="設定與按鍵" aria-label="設定與按鍵">設定<span class="mhide">與按鍵</span></button>
       </div>
     </div>
   </header>
 
-
-  <div class="drillrows" id="drillRows">
+  <div class="drillrows pop" id="drillRows" role="dialog" aria-label="選練習">
     <button class="mtoggle" id="mDrillBtn" aria-expanded="false" aria-controls="drillRows"></button>
     <div class="drills" id="drillsMode"></div>
     <div class="drills" id="drillsTl"></div>
@@ -47,8 +48,32 @@
   </div>
 
   <div class="main">
-    <aside class="side sl">
-      <div class="card" id="brief"></div>
+    <aside class="side sl ref" id="ref" data-show="brief">
+      <nav class="strip" aria-label="查資料">
+        <span class="sh">查資料</span>
+        <button type="button" class="vt" data-tab="brief" aria-controls="refPanel" title="打開攻略">攻略</button>
+        <button type="button" class="vt" data-tab="tl" aria-controls="refPanel" title="打開時間軸">時間軸</button>
+        <button type="button" class="vt" data-tab="rec" aria-controls="refPanel" title="打開紀錄（常錯機制）">紀錄</button>
+      </nav>
+      <section class="panel" id="refPanel" aria-label="查資料">
+        <div class="ptabs" role="tablist" aria-label="查資料">
+          <button type="button" role="tab" id="tabBrief" data-tab="brief" aria-controls="brief">攻略</button>
+          <button type="button" role="tab" id="tabTl" data-tab="tl" aria-controls="seqCard">時間軸</button>
+          <button type="button" role="tab" id="tabRec" data-tab="rec" aria-controls="weak">紀錄</button>
+          <button type="button" class="pclose" id="refClose" title="收起查資料"><i class="chev" aria-hidden="true"></i>收起</button>
+        </div>
+        <div class="pbody" id="refBody">
+          <div class="card" id="brief" role="tabpanel" aria-labelledby="tabBrief" data-pane="brief"></div>
+          <p class="flegal reflegal pconly" id="refLegal" data-pane="brief"></p>
+          <div class="card" id="seqCard" role="tabpanel" aria-labelledby="tabTl" data-pane="tl" hidden></div>
+          <div class="card pconly" id="weak" role="tabpanel" aria-labelledby="tabRec" data-pane="rec"></div>
+        </div>
+      </section>
+      <div class="rfoot" id="refFoot">
+        <button class="btn ghost sm" id="openGloss" title="查招式、狀態、技能、站位用語（快捷鍵 /）">圖鑑<kbd class="pconly">/</kbd></button>
+        <a class="btn ghost sm guidebtn" id="guideLink" href="./guide.html" target="cod-guide" title="機制教學（另開分頁，直接跳到目前在練的機制）" aria-label="機制教學（另開分頁）"><span class="mhide">機制</span>教學 ↗</a>
+        <button type="button" class="btn ghost sm pconly" id="openAbout" aria-haspopup="dialog">關於</button>
+      </div>
     </aside>
     <div class="sc">
       <div class="stage" id="stage">
@@ -70,17 +95,23 @@
         <div class="hud replay" id="rp" hidden><div class="rphead"><b id="rpTitle"></b><span id="rpTime"></span></div><div class="rpbar"><i id="rpFill"></i></div><div class="row"><button class="btn sm" id="rpAgain">再看一次</button><button class="btn ghost sm" id="rpClose">回到結算</button></div></div>
       </div>
     </div>
-    <aside class="side sr">
-      <div class="card tipcard" id="tipCard"></div>
-      <div class="card" id="seqCard" hidden></div>
+    <aside class="side sr rail" id="rail">
+      <div class="tipwrap"><div class="card tipcard" id="tipCard"></div><button class="btn ghost sm pconly" id="toggleSides" title="收起／顯示右欄（機制提示），讓遊戲畫面變大">收起</button></div>
+      <div class="card pconly nextcard" id="nextCard" hidden></div>
       <div class="card pconly">
-        <h2>紀錄</h2>
+        <h2>這個練習的紀錄</h2>
         <div class="stats"><div class="stat"><b id="sOk">0</b><span>成功</span></div><div class="stat"><b id="sAll">0</b><span>嘗試</span></div><div class="stat"><b id="sStreak">0</b><span>連續成功</span></div></div>      </div>
-      <div class="card pconly" id="weak"></div>
+      <details class="card pconly tiplogcard" id="tipLogBox" hidden><summary id="tipLogSum">這局出現過的提示</summary><ul class="tiplog" id="tipLog"></ul></details>
     </aside>
   </div>
+</div>
 
-  <footer id="foot"></footer>
+<div class="modal" id="about" hidden>
+  <div class="mcard about" role="dialog" aria-modal="true" aria-labelledby="aboutH">
+    <div class="mhead"><h2 id="aboutH">關於這個模擬器</h2><button class="btn sm" id="closeAbout">完成</button></div>
+    <p class="tagline">FF14 滅・暗黑之雲激鬥戰機制練習：選座位 → 選練習 → 開始</p>
+    <footer id="foot"></footer>
+  </div>
 </div>
 
 <div class="modal" id="help" hidden>
@@ -108,7 +139,7 @@
     <section class="setgrp"><h3>畫面</h3>
       <div class="set"><span class="slbl">鏡頭</span><span class="grp" id="setCam"></span></div>
       <div class="set"><span class="slbl">跟隨鏡頭的距離<small>遠＝看得到場外的邪眼、破片雲</small></span><span class="grp" id="setZoom"></span></div>
-      <div class="set"><span class="slbl">遊戲畫面放大<small>側欄移到下方</small></span><span class="grp" id="setBig"></span></div>
+      <div class="set"><span class="slbl">預設收起兩側<small>開站時收起查資料面板和右欄，遊戲畫面最大</small></span><span class="grp" id="setBig"></span></div>
       <div class="set"><span class="slbl">顯示建議站位<small>地上的綠圈</small></span><span class="grp" id="setHint"></span></div>
       <div class="set"><span class="slbl">顯示文字提示<small>含王手勢文字</small></span><span class="grp" id="setText"></span></div>
       <div class="set"><span class="slbl">齊射式波動砲：顯示地面預兆</span><span class="grp" id="setTele"></span></div>
@@ -120,7 +151,6 @@
       <div class="set"><span class="slbl">音效</span><span class="grp" id="setSound"></span></div>
     </section>
     <section class="setgrp"><h3>練習</h3>
-      <div class="set"><span class="slbl">打法<small>華容道與火光站位；練習紀錄分開</small></span><span class="grp" id="setStrat"></span></div>
       <div class="set"><span class="slbl">單練陰冷擁抱：暗之擁抱的秒數</span><span class="grp" id="setDur"></span></div>
     </section>
     <section class="setgrp"><h3>回報</h3>

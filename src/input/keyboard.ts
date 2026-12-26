@@ -6,6 +6,7 @@ import { replayActive, stopReplay } from '../ui/replay';
 import { renderOverlay } from '../ui/overlay';
 import { confirmSeat } from '../game/startpoint';
 import { selfFromDemo } from '../ui/demotag';
+import { popOpen, popFirst, closePop } from '../ui/pop';
 
 const MOVE = ['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 
@@ -16,6 +17,13 @@ export function bindKeyboard(session: Session): void {
     if (isSettingsOpen() || isGlossaryOpen()) return;
     const t = e.target as HTMLElement | null;
     if (t && t.closest && t.closest('input,select')) return;
+    // 頁首的下拉選單（練習、座位）開著：Esc 先關選單（焦點回到按鈕），不暫停；關掉的是第一次來的座位選單就重畫準備卡
+    if (e.code === 'Escape' && popOpen()) {
+      const first = popFirst();
+      closePop(true);
+      if (first && session.G?.state === 'ready') renderOverlay(session);
+      return;
+    }
     if (MOVE.includes(e.code)) { input.keys.add(e.code); input.moveTo = null; e.preventDefault(); return; }
     const i = cfg.acts.findIndex((a) => a.code && a.code === e.code);
     if (i >= 0) { e.preventDefault(); if (!e.repeat) session.useAct(i); return; }

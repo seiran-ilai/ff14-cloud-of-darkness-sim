@@ -12,7 +12,7 @@ export function selfFromDemo(session: Session): void {
   session.restart(G.rng.seed, st);
 }
 
-/** 示範中的按鈕（標籤、左欄說明卡）：電腦版改成自己練；手機版停止示範、回到準備卡 */
+/** 示範中的按鈕（舞台上的標籤、手機版說明卡）：電腦版改成自己練；手機版停止示範、回到準備卡 */
 export function demoAction(session: Session): void {
   if (isMobile()) session.newGame();
   else selfFromDemo(session);
@@ -28,7 +28,7 @@ export function updDemoTag(G: GameState | null): void {
     if (isMobile()) { if (el.previousElementSibling !== stage) stage.after(el); } else if (el.parentElement !== stage) stage.appendChild(el);
   }
   const on = !!G && G.auto && (G.state === 'run' || G.state === 'count');
-  // 左欄說明卡的「示範中…改成自己練」也一起：示範結束就收起來（結算卡有自己練這一局）
+  // 手機版說明卡的「示範中…停止示範」也一起：示範結束就收起來（結算卡有自己練這一局）
   const row = document.getElementById('bRe')?.closest<HTMLElement>('.row');
   if (row && row.hidden === on) row.hidden = !on;
   const key = on ? (isMobile() ? 'm' : 'd') : '';

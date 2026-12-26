@@ -35,23 +35,44 @@ beforeAll(async () => {
 });
 
 describe('使用者流程', () => {
-  it('第一次進站：準備卡先選座位（隊伍、職能），打法按鈕不重複；頁首有副標', () => {
+  it('第一次進站：自動打開頁首的座位選單（金框），準備卡不再放座位選擇和打法列；副標在「關於」', () => {
     expect($('.tagline')!.textContent).toContain('選座位');
-    expect($('#ov .oseatpick')).not.toBeNull();
-    expect(document.querySelectorAll('#ov [data-al]').length).toBe(3);
-    expect(document.querySelectorAll('#ov [data-role]').length).toBe(8);
-    expect(document.querySelectorAll('#ov [data-strat]').length).toBe(2);
+    expect($('#about .tagline')).not.toBeNull();
+    expect($('#ctrlL')!.classList.contains('popopen')).toBe(true);
+    expect($('#ctrlL')!.classList.contains('first')).toBe(true);
+    expect($('#seatBtn')!.getAttribute('aria-expanded')).toBe('true');
+    expect($('#ov .oseatpick')).toBeNull();
+    expect($('#ov .ofirst')!.textContent).toContain('先在上方選好座位（已經幫你打開）');
+    expect($('#ov')!.classList.contains('first')).toBe(true);
+    // 打法只在頁首
+    expect(document.querySelectorAll('#ov [data-strat]').length).toBe(0);
+    expect(document.querySelectorAll('#stratSeg [data-v]').length).toBe(2);
     expect($('#oSeat')).toBeNull();
-    // 操作速查：準備卡一行、機制提示卡開打前是按鍵表
+    expect($('#oHelp')).toBeNull();
+    // 操作速查：準備卡一行；機制提示卡開打前是說明卡的「先記住」
     expect(ovText()).toContain('WASD／點地面移動・1～5 技能・Esc 暫停');
     frames(1);
-    expect(document.getElementById('tipCard')!.textContent).toContain('操作速查');
-    // 選了職能：頁首同步，座位選擇還在（按了開始才算確認）
-    click('#ov [data-role="H1"]');
+    expect(document.getElementById('tipCard')!.textContent).toContain('先記住');
+    // 第一次的座位選單：點外面不關
+    document.getElementById('cv')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
+    expect($('#ctrlL')!.classList.contains('popopen')).toBe(true);
+    // 選隊伍：選單還開著；選職能：選單關閉。都要按了開始才算確認座位
+    click('#alSeg [data-v="A"]');
+    expect($('#ctrlL')!.classList.contains('popopen')).toBe(true);
+    click('#roleSeg [data-v="H1"]');
     expect($('#roleSeg [aria-pressed="true"]')!.textContent).toBe('H1');
-    expect($('#ov [data-role="H1"]')!.getAttribute('aria-pressed')).toBe('true');
-    expect($('#ov .oseatpick')).not.toBeNull();
+    expect($('#ctrlL')!.classList.contains('popopen')).toBe(false);
+    expect($('#seatBtnV')!.textContent).toBe('A 隊 H1');
     expect(localStorage.getItem('codsim:seatOk')).toBeNull();
+    // 選單關了：準備卡改成座位那一行，選單不會再自動打開；「換座位」打開頁首的座位選單（沒有金框），Esc 關閉
+    expect($('#ov')!.classList.contains('first')).toBe(false);
+    expect($('#ov .oseat')!.textContent).toContain('A 隊 H1');
+    click('#oSeat');
+    expect($('#ctrlL')!.classList.contains('popopen')).toBe(true);
+    expect($('#ctrlL')!.classList.contains('first')).toBe(false);
+    key('Escape');
+    expect($('#ctrlL')!.classList.contains('popopen')).toBe(false);
+    expect(sim().G.state).toBe('ready');
     click('#ov [data-mode="stop"]');
     expect(localStorage.getItem('codsim:seatOk')).toBe('true');
     expect($('#ov .count')).not.toBeNull();

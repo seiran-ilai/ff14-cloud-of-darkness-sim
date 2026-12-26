@@ -11,6 +11,12 @@ import { renderBar } from './ui/actionbar';
 import { inLanes } from './mechanics/volley';
 import type { Session } from './game/session';
 import type { Vec } from './core/constants';
+import { REF_TABS, type RefTab } from './core/config';
+import { confirmSeat } from './game/startpoint';
+import { closePop, openPop } from './ui/pop';
+import { applyRef } from './ui/refpanel';
+import { applyBig } from './ui/settings';
+import { renderOverlay } from './ui/overlay';
 
 export function attachDebug(session: Session): void {
   (window as unknown as { __sim: unknown }).__sim = {
@@ -25,7 +31,21 @@ export function attachDebug(session: Session): void {
     setMouse: (p: Vec) => { session.input.mouse = p; },
     DRILLS, FLARE_SPOT, HOLY_SPOT, POCKET, beamDir, BOSS, partyOf, roleType, toUV, laneOf, inLanes,
   };
+  layoutFromUrl(session);
   freezeFromUrl(session);
+  if (new URLSearchParams(location.search).get('pop') === 'drill') openPop('drillRows');
+}
+
+/**
+ * 截圖用（電腦版版面）：&seat=1 當作已經確認過座位（不開第一次來的座位選單）、
+ * &ref=brief|tl|rec 打開查資料面板的那個分頁（closed＝收合）、&rail=0 收起右欄、&pop=drill 打開練習選單。不存設定
+ */
+function layoutFromUrl(session: Session): void {
+  const q = new URLSearchParams(location.search), cfg = session.cfg;
+  if (q.get('seat') === '1') { confirmSeat(); closePop(); if (session.G?.state === 'ready') renderOverlay(session); }
+  const ref = q.get('ref') as RefTab | null;
+  if (ref && REF_TABS.includes(ref)) { cfg.refTab = ref; applyRef(cfg); }
+  if (q.get('rail') === '0') { cfg.hideSides = true; applyBig(cfg); }
 }
 
 /**

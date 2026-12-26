@@ -1,11 +1,11 @@
-// 打法切換（イディル改／子言+MMW）：上方、設定、開始畫面三處都能換；頁尾資料來源跟著換。
+// 打法切換（イディル改／子言+MMW）：電腦版只在頁首；手機版在座位面板與開始畫面。頁尾（關於視窗）的資料來源跟著換。
 import { saveConfig, setStrategy } from '../core/config';
 import { RELEASE_LABEL } from '../core/version';
 import { STRATEGIES, STRATEGY_NAME, type Strategy } from '../core/strategy';
 import { setInfoStrategy } from '../drills/mechinfo';
 import type { Session } from '../game/session';
 import { $, seg } from './dom';
-import { footerHtml } from './sources';
+import { footerHtml, LEGAL } from './sources';
 import { renderTop } from './topbar';
 import { guardSwitch } from './guard';
 
@@ -36,19 +36,19 @@ function syncUrl(s: Strategy): void {
   history.replaceState(history.state, '', u.toString());
 }
 
-/** 上方切換、設定裡的切換、頁尾 */
+/** 頁首的切換、頁尾（電腦版在「關於」視窗）、攻略分頁最下面的版權一行 */
 export function renderStrategy(session: Session): void {
   const s = session.cfg.strategy;
   setInfoStrategy(s);
   const pick = (v: string): void => switchStrategy(session, v as Strategy);
   seg($('stratSeg'), STRATEGIES, s, pick, label);
-  const set = document.getElementById('setStrat');
-  if (set) seg(set, STRATEGIES, s, pick, label);
   $('foot').innerHTML = footerHtml(s);
+  const legal = document.getElementById('refLegal');
+  if (legal) legal.textContent = LEGAL;
   document.title = `暗黑之雲模擬器（${RELEASE_LABEL}）・${STRATEGY_NAME[s]}`;
 }
 
-/** 開始畫面的打法切換列 */
+/** 開始畫面的打法切換列（手機版） */
 export function stratRowHtml(s: Strategy): string {
   return `<div class="ostrat"><span class="muted">打法</span>${STRATEGIES.map((v) =>
     `<button class="chip" data-strat="${v}" aria-pressed="${v === s}">${STRATEGY_NAME[v]}</button>`).join('')}</div>`;

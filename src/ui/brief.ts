@@ -1,4 +1,4 @@
-// 右側說明卡與時間軸列表（點機制可「從這裡開始練」）
+// 查資料面板的「攻略」（說明卡）與「時間軸」（點機制可「從這裡開始練」）分頁；手機版是舞台下面的兩張卡片
 import { fmtT } from '../core/format';
 import { getDrill, WEAK_PREFIX } from '../drills';
 import type { Session } from '../game/session';
@@ -7,13 +7,13 @@ import { parseRand } from '../drills/random';
 import { baseKey, STRATEGY_NAME } from '../core/strategy';
 import { richBlock, glossIn } from '../core/glossary';
 import { badgeHtml } from './glossary';
-import { randPanelHtml, bindRandPanel } from './randpanel';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
 import { renderCard } from './briefcard';
 import { mitHtml, mitLegend } from '../drills/mitigation';
 import { startPhrase, clearLastStart } from '../game/startpoint';
 import { demoAction } from './demotag';
+import { applyRef } from './refpanel';
 
 export function renderBrief(session: Session): void {
   const D = getDrill(session.cfg.drill), G = session.G;
@@ -25,7 +25,8 @@ export function renderBrief(session: Session): void {
   const seat = G?.practice ? { al: G.player.al, role: G.player.role, practice: true } : session.cfg;
   if (D.card) h += `<div class="btext" id="bText">${pr}${renderCard(D.card, seat, !!D.tl)}</div>`;
   else if (D.brief) h += `<div class="btext" id="bText">${richBlock(D.brief)}</div>`;
-  if (rand) h += randPanelHtml(rand, session.cfg);
+  // 隨機練習的勾選在頁首的練習選單裡（topbar.ts）
+  if (rand) h += '<p class="muted">要出哪些機制、重複與時間，在上方的「練習」選單裡勾選。</p>';
   // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開
   const info = (D.info ?? []).filter((n) => mechInfo(n));
   if (info.length) {
@@ -33,11 +34,13 @@ export function renderBrief(session: Session): void {
     h += `<div class="mihead"><span>機制說明</span>${open ? '' : '<span class="muted">點名稱看效果／預兆／應對</span>'}</div>`
       + `<div class="milist${open ? '' : ' scroll'}">${info.map((n) => mechInfoHtml(n, open)).join('')}</div>`;
   }
-  if (G && G.auto) h += `<div class="row"><span class="muted">示範中…</span><button class="btn ghost sm" id="bRe">${isMobile() ? '停止示範' : '改成自己練（R）'}</button></div>`;
+  // 示範中：手機版在說明卡放「停止示範」；電腦版只留舞台上的示範標籤（改成自己練）
+  if (G && G.auto && isMobile()) h += '<div class="row"><span class="muted">示範中…</span><button class="btn ghost sm" id="bRe">停止示範</button></div>';
   $('brief').innerHTML = h;
-  // 時間軸：獨立一張卡片，固定高度、內部捲動（打到哪會自動捲過去）
+  // 時間軸：獨立一個分頁（手機版一張卡片，固定高度、內部捲動），打到哪會自動捲過去（hud.ts）。沒有時間軸的練習連分頁按鈕一起藏起來
   const sc = $('seqCard');
   sc.hidden = !(D.tl && G);
+  applyRef(session.cfg);
   if (D.tl && G) {
     const canStart = !baseKey(session.cfg.drill).startsWith('weak:');
     let t = `<h2>時間軸</h2>`;
@@ -52,7 +55,6 @@ export function renderBrief(session: Session): void {
     }).join('')}</ul>`;
     sc.innerHTML = t;
   }
-  if (rand) bindRandPanel(session, rand);
   const bRe = document.getElementById('bRe');
   if (bRe) bRe.onclick = (e) => { (e.target as HTMLElement).blur(); demoAction(session); };
   // 從頭開始、點時間軸：直接倒數（同一局），不回準備卡；舞台不在畫面裡會捲回去（overlay.ts 倒數時）

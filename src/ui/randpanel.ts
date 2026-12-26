@@ -1,4 +1,4 @@
-// 隨機練習的設定（顯示在左邊的說明卡）：重複／不重複、分鐘數、機制勾選樹（全選 → 階段 → 單一機制）
+// 隨機練習的設定（頁首的練習選單裡，選「隨機練習」時出現）：重複／不重複、分鐘數、機制勾選樹（全選 → 階段 → 單一機制）
 import type { Config } from '../core/config';
 import { CATALOG, PHASE_LABEL, type MechPhase } from '../drills/catalog';
 import { randKey, type RandOpts } from '../drills/random';
@@ -6,8 +6,7 @@ import { unrelated } from '../drills/relevance';
 import type { Session } from '../game/session';
 import { seg } from './dom';
 import { keyFor } from '../core/strategy';
-import { pickDrill } from './topbar';
-import { renderBrief } from './brief';
+import { pickDrill, renderTop } from './topbar';
 
 export function randPanelHtml(o: RandOpts, cfg: Config): string {
   const on = new Set(o.ids);
@@ -26,10 +25,10 @@ export function randPanelHtml(o: RandOpts, cfg: Config): string {
 
 export function bindRandPanel(session: Session, o: RandOpts): void {
   const cfg = session.cfg;
-  // 練習中改設定會先確認；按「繼續這局」就重畫說明卡，把勾選還原
+  // 練習中改設定會先確認；按「繼續這局」就重畫練習選單，把勾選還原
   const pick = (patch: Partial<Config['rand']>): void => {
     const next = { repeat: o.repeat, mins: o.mins, ids: o.ids, ...patch };
-    pickDrill(session, keyFor(cfg.strategy, randKey(next)), () => Object.assign(cfg.rand, next), () => renderBrief(session));
+    pickDrill(session, keyFor(cfg.strategy, randKey(next)), () => Object.assign(cfg.rand, next), () => renderTop(session));
   };
   seg(document.getElementById('rRep')!, ['r', 'n'], o.repeat ? 'r' : 'n', (v) => pick({ repeat: v === 'r' }), (v) => (v === 'r' ? '重複' : '不重複'));
   seg(document.getElementById('rMins')!, [1, 2, 3, 4, 5], o.mins, (v) => pick({ mins: Number(v) }), (v) => `${v} 分鐘`);

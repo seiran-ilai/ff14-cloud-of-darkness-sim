@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 打法切換（模擬器）：上方、開始畫面、設定三處切換；練習項目、說明、頁尾跟著換
+// 打法切換（模擬器）：電腦版只在頁首切換（2026-12-27 起開始畫面、設定不再放打法）；練習項目、說明、頁尾跟著換
 import { describe, it, expect, beforeAll } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -31,14 +31,15 @@ describe('打法切換（模擬器）', () => {
     expect($('#foot .srcgrid').textContent).toContain('攻略（イディル改）');
     expect($('#foot .srcgrid').textContent).not.toContain('子言');
     expect($('#foot .flegal').textContent).toContain('SQUARE ENIX');
-    expect(document.querySelectorAll('#ov [data-strat]').length).toBe(2);
+    expect(document.querySelectorAll('#ov [data-strat]').length).toBe(0);
+    expect(document.querySelectorAll('#stratSeg [data-v]').length).toBe(2);
+    expect(document.getElementById('setStrat')).toBeNull();
   });
 
   it('上方切到子言：練習項目換成子言版、說明與頁尾跟著換', () => {
     (document.querySelector('#drillsTl .drill[data-k="run:one:p3"]') as HTMLButtonElement).click();
     ($('#stratSeg [data-v="zy"]') as HTMLButtonElement).click();
     expect($('#stratSeg [aria-pressed="true"]').textContent).toBe('子言+MMW');
-    expect($('#setStrat [aria-pressed="true"]').textContent).toBe('子言+MMW');
     // 網址參數跟著換（和教學頁一致）
     expect(new URL(location.href).searchParams.get('strategy')).toBe('zy');
     expect(document.querySelector('#drillsTl .drill[aria-pressed="true"]')!.getAttribute('data-k')).toBe('zy:run:one:p3');
@@ -59,8 +60,8 @@ describe('打法切換（模擬器）', () => {
     expect($('#brief').textContent).toContain('沒被點的人到王腳下集合');
   });
 
-  it('開始畫面切回イディル改', () => {
-    ($('#ov [data-strat="idyll"]') as HTMLButtonElement).click();
+  it('頁首切回イディル改', () => {
+    ($('#stratSeg [data-v="idyll"]') as HTMLButtonElement).click();
     expect($('#stratSeg [aria-pressed="true"]').textContent).toBe('イディル改');
     expect(stored('drill')).toBe('flareholy');
     expect($('#brief').textContent).toContain('北邊');

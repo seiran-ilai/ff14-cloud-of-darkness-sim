@@ -43,6 +43,9 @@ const a = (l: Link): string => `<a href="${l.href}" target="_blank" rel="noopene
  * 版權聲明單獨一行放最底下。資料來源依目前的打法（SOURCES[s]），所以中間小標註明「目前打法：X」。
  * extra：放在估計值說明前的補充（例如教學頁的動態圖說明）
  */
+/** 版權聲明（頁尾最後一行；電腦版另外放在查資料面板「攻略」分頁的最下面） */
+export const LEGAL = '© SQUARE ENIX｜FINAL FANTASY XIV 為 SQUARE ENIX 的商標。本工具為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。';
+
 export function footerHtml(s: Strategy, extra = ''): string {
   const rows = SOURCES[s].map((g) => `<dt>${g.head}</dt><dd>${g.links.map(a).join('<span class="sep">・</span>')}</dd>`).join('');
   return `<div class="fgrid">
@@ -55,5 +58,5 @@ export function footerHtml(s: Strategy, extra = ''): string {
     <section class="fblk fnotes" aria-label="說明"><p class="fhead">說明</p>
       <p class="fnote">${extra}數值多為估計，請和資料來源對照。詠唱秒數、AOE 大小、場地尺寸主要用來練習順序、面向與反應。</p></section>
   </div>
-  <p class="flegal">© SQUARE ENIX｜FINAL FANTASY XIV 為 SQUARE ENIX 的商標。本工具為玩家自製的非官方練習工具，與 SQUARE ENIX 無關。</p>`;
+  <p class="flegal">${LEGAL}</p>`;
 }

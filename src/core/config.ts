@@ -39,10 +39,12 @@ export interface Config {
   cam: 'fixed' | 'follow';
   /** 跟隨鏡頭的距離：近／中／遠（看得到多少場外） */
   zoom: 'near' | 'mid' | 'far';
-  /** 大遊戲畫面：舞台佔滿整個寬度，說明欄移到下面 */
+  /** 預設收起兩側（設定）：開站時查資料面板和右欄都收起來（2026-12-27 前是「舞台佔滿寬度、說明欄移到下面」） */
   big: boolean;
-  /** 收起兩側的說明欄：遊戲畫面變大 */
+  /** 收起右欄（機制提示等）：電腦版右欄縮成一條 */
   hideSides: boolean;
+  /** 電腦版左邊的查資料面板：收合（closed）或開著哪個分頁（攻略／時間軸／紀錄）。純版面設定，不影響機制 */
+  refTab: RefTab;
   sound: boolean;
   acts: ActionConfig[];
   al: Alliance;
@@ -55,6 +57,10 @@ export interface Config {
   /** 隨機練習：可否重複、分鐘數、選的機制（空＝全部） */
   rand: { repeat: boolean; mins: number; ids: string[] };
 }
+
+/** 查資料面板的狀態：收合，或開著的分頁 */
+export type RefTab = 'closed' | 'brief' | 'tl' | 'rec';
+export const REF_TABS: readonly RefTab[] = ['closed', 'brief', 'tl', 'rec'];
 
 export const MAX_ACTS = 8;
 
@@ -69,7 +75,7 @@ export const DEFAULT_ACTS: readonly ActionConfig[] = [
 export const cloneActs = (a: readonly ActionConfig[]): ActionConfig[] => JSON.parse(JSON.stringify(a));
 
 export function defaultConfig(): Config {
-  return { auto: true, speed: 1, hint: true, text: true, tele: true, failMode: 'stop', dur: 14, cdReset: true, cam: 'fixed', zoom: 'mid', big: false, hideSides: false, sound: true, acts: cloneActs(DEFAULT_ACTS), al: 'A', role: 'D3', drill: 'run:one:p1', strategy: 'idyll', pick: 'one', rand: { repeat: true, mins: 3, ids: [] } };
+  return { auto: true, speed: 1, hint: true, text: true, tele: true, failMode: 'stop', dur: 14, cdReset: true, cam: 'fixed', zoom: 'mid', big: false, hideSides: false, refTab: 'closed', sound: true, acts: cloneActs(DEFAULT_ACTS), al: 'A', role: 'D3', drill: 'run:one:p1', strategy: 'idyll', pick: 'one', rand: { repeat: true, mins: 3, ids: [] } };
 }
 
 /** 舊設定沒有插言（P3 打斷小王用）：補在最後 */
@@ -94,6 +100,8 @@ export function loadConfig(): Config {
     zoom: store.get('zoom', d.zoom),
     big: store.get('big', d.big),
     hideSides: store.get('hideSides', d.hideSides),
+    // 舊設定或亂掉的值：收合
+    refTab: (() => { const v = store.get<RefTab>('refTab', d.refTab); return REF_TABS.includes(v) ? v : d.refTab; })(),
     sound: store.get('sound', d.sound),
     acts: withInterject(store.get<ActionConfig[] | null>('acts', null) || d.acts),
     al: store.get('al', d.al),

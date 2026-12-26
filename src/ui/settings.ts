@@ -2,19 +2,36 @@
 import { saveConfig, cloneActs, DEFAULT_ACTS, MAX_ACTS, type ActionConfig, type ActType, type Config } from '../core/config';
 import type { Session } from '../game/session';
 import { $, seg } from './dom';
+import { isMobile } from './mobile';
 import { renderBar } from './actionbar';
 import { resize } from '../render/canvas';
+import { applyRef } from './refpanel';
 
 const TYPE_NAME: Record<ActType, string> = { sprint: '疾跑（加速）', akb: '防擊退', dash: '位移', interject: '插言（打斷）' };
 const DIRS: [string, string][] = [['fwd', '前'], ['back', '後'], ['left', '左'], ['right', '右']];
 
-/** 大遊戲畫面（說明欄移到下面）、收起側欄：換 body class，換完重算 canvas 大小 */
-export function applyBig(cfg: Config): void {
+/**
+ * 收起右欄（右欄的「收起」，cfg.hideSides）與「預設收起兩側」（設定，cfg.big）：換 body class，換完重算 canvas 大小。
+ * 預設收起兩側＝開站時（或剛打開這個設定時）查資料面板和右欄都收起來；之後按右欄的按鈕照常開關
+ */
+let bigHide = false;
+export function applyBig(cfg: Config, start = false): void {
+  if (start && cfg.big) { bigHide = true; cfg.refTab = 'closed'; applyRef(cfg); }
+  const hide = cfg.hideSides || (cfg.big && bigHide);
   document.body.classList.toggle('bigstage', cfg.big);
-  document.body.classList.toggle('nosides', cfg.hideSides);
+  document.body.classList.toggle('nosides', hide);
   const b = document.getElementById('toggleSides');
-  if (b) b.textContent = cfg.hideSides ? '顯示側欄' : '收起側欄';
+  if (b) b.textContent = hide ? '顯示機制提示' : '收起';
   resize();
+}
+
+/** 右欄的「收起」／「顯示機制提示」 */
+export function toggleSides(cfg: Config): void {
+  const hidden = document.body.classList.contains('nosides');
+  bigHide = false;
+  cfg.hideSides = !hidden;
+  saveConfig(cfg);
+  applyBig(cfg);
 }
 
 /** 正在等待按鍵的技能列索引（−1 表示沒有） */
@@ -24,7 +41,7 @@ let capturing = -1;
 /** 「設定與按鍵」正在等使用者按新按鍵 */
 export const isCapturingKey = (): boolean => capturing >= 0;
 
-export const isSettingsOpen = (): boolean => !$('modal').hidden || !$('help').hidden;
+export const isSettingsOpen = (): boolean => !$('modal').hidden || !$('help').hidden || !(document.getElementById('about')?.hidden ?? true);
 
 function onoff(cfg: Config, el: HTMLElement, key: 'auto' | 'hint' | 'text' | 'tele' | 'cdReset' | 'sound'): void {
   seg(el, ['on', 'off'], cfg[key] ? 'on' : 'off', (v) => { cfg[key] = v === 'on'; saveConfig(cfg); renderSettings(cfg); }, (v) => (v === 'on' ? '開' : '關'));
@@ -33,7 +50,7 @@ function onoff(cfg: Config, el: HTMLElement, key: 'auto' | 'hint' | 'text' | 'te
 export function renderSettings(cfg: Config): void {
   seg($('setCam'), ['fixed', 'follow'], cfg.cam, (v) => { cfg.cam = v as Config['cam']; saveConfig(cfg); renderSettings(cfg); }, (v) => (v === 'fixed' ? '固定北在上' : '跟隨角色並放大'));
   seg($('setZoom'), ['near', 'mid', 'far'], cfg.zoom, (v) => { cfg.zoom = v as Config['zoom']; saveConfig(cfg); renderSettings(cfg); }, (v) => ({ near: '近', mid: '中', far: '遠' })[v]);
-  seg($('setBig'), ['on', 'off'], cfg.big ? 'on' : 'off', (v) => { cfg.big = v === 'on'; saveConfig(cfg); renderSettings(cfg); applyBig(cfg); }, (v) => (v === 'on' ? '開' : '關'));
+  seg($('setBig'), ['on', 'off'], cfg.big ? 'on' : 'off', (v) => { cfg.big = v === 'on'; saveConfig(cfg); renderSettings(cfg); applyBig(cfg, true); }, (v) => (v === 'on' ? '開' : '關'));
   onoff(cfg, $('setSound'), 'sound');
   onoff(cfg, $('setAuto'), 'auto');
   onoff(cfg, $('setHint'), 'hint');
@@ -105,4 +122,16 @@ export function bindSettings(session: Session): void {
   $('closeSet').onclick = () => { capturing = -1; $('modal').hidden = true; };
   $('openHelp').onclick = () => { session.pause(); $('help').hidden = false; };
   $('closeHelp').onclick = () => { $('help').hidden = true; };
+  // 關於（原本的頁尾：回報錯誤、資料來源、說明、版權）：頁首的版本標籤、查資料面板的「關於」。手機版頁尾在整頁最下面，版本標籤捲過去
+  const about = $('about');
+  const openAbout = (e: Event): void => {
+    (e.currentTarget as HTMLElement).blur();
+    if (isMobile()) { $('foot').scrollIntoView?.({ block: 'start', behavior: 'smooth' }); return; }
+    session.pause(); about.hidden = false; $('closeAbout').focus();
+  };
+  $('ver').onclick = openAbout;
+  $('openAbout').onclick = openAbout;
+  $('closeAbout').onclick = () => { about.hidden = true; };
+  about.addEventListener('click', (e) => { if (e.target === about) about.hidden = true; });
+  window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !about.hidden) { e.preventDefault(); e.stopImmediatePropagation(); about.hidden = true; } });
 }

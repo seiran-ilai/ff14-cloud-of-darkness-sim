@@ -1,4 +1,5 @@
-// 遊戲畫面上的 HUD：詠唱條（王、小王各一條）、王台詞對話框、提示、增減益圖示列（遊戲狀態圖示）、右上資訊、失誤 toast、時間軸目前位置
+// 遊戲畫面上的 HUD：詠唱條（王、小王各一條）、王台詞對話框、提示、增減益圖示列（遊戲狀態圖示）、右上資訊、失誤 toast、時間軸目前位置，
+// 以及右欄的「接下來」（時間軸的後 3 招和幾秒後）
 import { DIRNAME, fmtT } from '../core/format';
 import { roleType } from '../core/constants';
 import { glossByName, iconSrc } from '../core/glossary';
@@ -8,6 +9,7 @@ import type { InputState } from '../game/simulation';
 import { $ } from './dom';
 import { playerCellTime } from '../game/p2state';
 import { updActionBar } from './actionbar';
+import { isMobile } from './mobile';
 
 /** 狀態圖示：icon＝遊戲的 Icon ID（public/icons/），見 core/glossary.ts */
 interface Icon { icon: number; name: string; left: number; kind: 'debuff' | 'buff'; mine?: boolean }
@@ -52,21 +54,44 @@ export function updHUD(G: GameState | null, input: InputState): void {
   $('toast').innerHTML = G.toasts.slice(-3).map((t) => `<div>${t.text}</div>`).join('');
   updActionBar(G);
 
+  const nx = document.getElementById('nextCard');
+  if (nx && nx.hidden === !!(G.tl && G.seq.length)) { nx.hidden = !(G.tl && G.seq.length); lastNext = ''; }
   if (G.tl && G.seq.length) {
     const items = document.querySelectorAll('#seq li');
     let cur = -1;
     G.seq.forEach((s, i) => { if (s.t <= G.t + 0.01) cur = i; });
+    if (nx) updNext(G, cur, nx);
     items.forEach((li, i) => { li.classList.toggle('now', i === cur); li.classList.toggle('done', i < cur); });
     // 目前的機制換了：把時間軸捲到它（只捲時間軸自己，不動整頁）
     if (cur !== lastCur) {
       lastCur = cur;
       const list = document.getElementById('seq'), li = items[Math.max(0, cur)] as HTMLElement | undefined;
-      if (list && li) list.scrollTop = Math.max(0, li.offsetTop - list.offsetTop - list.clientHeight / 3);
+      // 電腦版：時間軸在查資料面板裡，捲的是面板的內容區（分頁沒開時量不到位置，不捲）；手機版：時間軸卡片自己捲
+      const box = isMobile() ? list : (list?.closest<HTMLElement>('.pbody') ?? null);
+      if (box && li && box === list) box.scrollTop = Math.max(0, li.offsetTop - box.offsetTop - box.clientHeight / 3);
+      else if (box && li && box.clientHeight > 0) box.scrollTop += li.getBoundingClientRect().top - box.getBoundingClientRect().top - box.clientHeight / 3;
     }
   }
 }
 
 let lastCur = -2;
+let lastNext = '';
+
+/**
+ * 右欄「接下來」：目前這招之後的 3 招（不含暗之擁抱的到期列）。只讀，不能點（從那裡開始練用查資料的時間軸）。
+ * 開打前標題是「一開始的招式」；秒數只在進行中寫。內容沒變（目前這招、剩餘秒數）就不重畫
+ */
+function updNext(G: GameState, cur: number, el: HTMLElement): void {
+  const run = G.state === 'run', before = G.state === 'ready' || G.state === 'count';
+  const next = G.seq.slice(cur + 1).filter((s) => !s.emb).slice(0, 3);
+  const rows = next.map((s) => ({ t: fmtT(s.t), name: s.label, sec: run ? Math.max(0, Math.ceil(s.t - G.t)) : -1 }));
+  const key = (before ? 'p' : 'r') + JSON.stringify(rows);
+  if (key === lastNext) return;
+  lastNext = key;
+  el.innerHTML = `<h2>${before ? '一開始的招式' : '接下來'}</h2>${rows.length
+    ? `<ol class="nextlist">${rows.map((r) => `<li><span class="nt">${r.t}</span><span class="nn">${r.name}</span>${r.sec >= 0 ? `<span class="ni">${r.sec} 秒後</span>` : '<span></span>'}</li>`).join('')}</ol>`
+    : '<p class="muted">時間軸已經到最後。</p>'}`;
+}
 let lastStatus = '';
 const lastBadge: Record<string, string> = {};
 
