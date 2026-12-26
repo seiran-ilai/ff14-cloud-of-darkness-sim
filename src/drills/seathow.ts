@@ -1,7 +1,7 @@
 // 機制說明的「應對」依座位篩選：先列「你這個座位」相關的那幾句，其他座位的寫法（原本整段應對）收進「全部座位的寫法」。
 // 不另外編說法，資料只從兩個地方來：
 //   P1／魔法陣：drills/seatduty.ts 的 dutyLine（說明卡「你這個座位」用的同一句）；
-//   P3 華容道：mechcases.ts／zyinfo.ts 的情況表（cases），只留「情況」那欄寫明的區域、平臺、隊伍、職能對得上這個座位的列。
+//   P3 華容道：mechcases.ts／zyinfo.ts 的情況表（cases），只留標了適用欄位（zone、roles、als、types、side）對得上這個座位的列。
 // 跟座位無關的招式（例如暗之刃全員躲同一處）、情況表沒有分座位的招式：回傳 null，照原本整段顯示。
 import { roleType, type Alliance, type Role } from '../core/constants';
 import { zoneOf } from '../core/p2';
@@ -29,18 +29,15 @@ const DUTY: Record<string, DutyKey> = { 陰冷擁抱: 'embrace', 火光: 'flare'
 /** 去掉 dutyLine 開頭的「火光：」（已經在這招的說明裡） */
 const body = (s: string): string => s.replace(/^[^：]+：/, '');
 
-/** 情況表的一列跟這個 P3 座位有沒有關係：只看「情況」那欄寫明的條件（內場／外場、哪個平臺、B 隊、職能、坦克） */
-export function caseFits(when: string, al: Alliance, role: Role): boolean {
-  const w = when.replace(/<[^>]+>/g, ''), z = zoneOf(al, role);
-  if (w.includes('內場') && z !== 'in') return false;
-  if (w.includes('外場') && z === 'in') return false;
-  if (w.includes('西平臺') && z !== -1) return false;
-  if (w.includes('東平臺') && z !== 1) return false;
-  if (w.includes('B 隊') && al !== 'B') return false;
-  const roles = w.match(/\b(MT|ST|H[12]|D[1-4])\b/g);
-  if (roles && !roles.includes(role)) return false;
-  if (w.includes('坦克') && roleType(role) !== 'tank') return false;
-  if (w.includes('H／D') && roleType(role) === 'tank') return false;
+/** 情況表的一列跟這個 P3 座位有沒有關係：只看那一列標的適用欄位（zone、roles、als、types、side），不從文字推 */
+export function caseFits(c: Case, al: Alliance, role: Role): boolean {
+  const z = zoneOf(al, role);
+  if (c.zone === 'in' && z !== 'in') return false;
+  if (c.zone === 'out' && z === 'in') return false;
+  if (c.side && z !== c.side) return false;
+  if (c.als && !c.als.includes(al)) return false;
+  if (c.roles && !c.roles.includes(role)) return false;
+  if (c.types && !c.types.includes(roleType(role))) return false;
   return true;
 }
 
@@ -57,7 +54,8 @@ export function seatHow(name: string, m: MechInfo, s: HowSeat): { who: string; l
   if (k) return { who: me, lines: [body(dutyLine(k, s.al, s.role, s.strategy, s.tl))] };
   if (!m.cases?.length) return null;
   const p = s.p3 ?? { al: s.al, role: s.role };
-  const mine = m.cases.filter((c: Case) => caseFits(c.when, p.al, p.role));
+  const mine = m.cases.filter((c: Case) => caseFits(c, p.al, p.role));
+  // 一列都沒有（例如內場看只打外場的跳躍波動砲）就照原本整段；全部都適用也不必篩
   if (!mine.length || mine.length === m.cases.length) return null;
   const moved = p.al !== s.al || p.role !== s.role;
   const who = moved ? `你現在坐 ${p.al} 隊 ${p.role} 的位置（${p3Place(p.al, p.role)}）` : `你（${s.al} 隊 ${s.role}・${p3Place(s.al, s.role)}）`;

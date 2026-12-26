@@ -33,8 +33,10 @@ export function renderStats(session: Session): void {
   $('sStreak').textContent = String(s.streak);
   $('sBest').textContent = String(s.best);
   $('sMastery').innerHTML = masteryHtml(s);
-  // 打完一局：練習選單上這個項目的熟練度標記跟著更新（選單其他部分不重畫）
-  document.querySelectorAll<HTMLElement>(`#drillRows .drill[data-k="${session.cfg.drill}"]`).forEach((b) => {
+  // 打完一局：練習選單上這個項目的熟練度標記跟著更新（選單其他部分不重畫）。
+  // key 不拼進選擇器（裡面可能有引號等字元），逐一比對 dataset
+  const drill = session.cfg.drill;
+  [...document.querySelectorAll<HTMLElement>('#drillRows .drill[data-k]')].filter((b) => b.dataset.k === drill).forEach((b) => {
     const { m } = mkAttr(session.cfg.drill);
     if (m !== 'none') b.dataset.mk = m; else delete b.dataset.mk;
   });
@@ -134,7 +136,10 @@ function setSeatNow(session: Session, v: { al?: Alliance; role?: Role }, fromTop
   renderTop(session);
   if (v.role) renderBar(cfg);
   session.newGame();
-  if (inMenu && popOpen() === 'ctrlL') document.querySelector<HTMLButtonElement>(v.al ? `#alSeg [data-v="${v.al}"]` : `#roleSeg [data-v="${v.role}"]`)?.focus();
+  if (inMenu && popOpen() === 'ctrlL') {
+    const want = v.al ?? v.role;
+    [...document.querySelectorAll<HTMLButtonElement>(v.al ? '#alSeg [data-v]' : '#roleSeg [data-v]')].find((b) => b.dataset.v === want)?.focus();
+  }
   if (fromTop && v.role && isMobile()) { collapseMobile('mSeatBtn'); scrollToStage(); }
 }
 

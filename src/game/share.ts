@@ -7,22 +7,15 @@
 // 缺任何一個必要參數（drill、al、role、seed）或值不對：整組不用，照一般方式開啟（打法參數另外處理）。
 import { ALS, ROLES, type Alliance, type Role } from '../core/constants';
 import { baseKey, strategyOfKey, ZY_PREFIX, type Strategy } from '../core/strategy';
-import { DRILLS, WEAK_PREFIX } from '../drills';
-import { singles } from '../drills/singles';
-import { parseRun } from '../drills/run';
-import { parseRand } from '../drills/random';
+import { isDrillKey } from '../drills';
 
 export interface ShareInfo { strategy: Strategy; drill: string; al: Alliance; role: Role; seed: number; at: number }
 
 /** 分享連結會用到的參數名（套用後從網址拿掉，只留 strategy） */
 export const SHARE_KEYS = ['drill', 'al', 'role', 'seed', 'at'] as const;
 
-/** 不含打法前綴的練習項目 key 是不是真的存在（getDrill 遇到不認得的 key 會默默換成時間軸 1，所以要先檢查） */
-export function isDrillKey(k: string): boolean {
-  if (DRILLS[k] || parseRun(k) || parseRand(k)) return true;
-  if (k.startsWith(WEAK_PREFIX)) { const ks = k.slice(WEAK_PREFIX.length).split(','); return ks.length > 0 && ks.every((x) => !!singles[x]); }
-  return false;
-}
+/** 練習項目 key 的檢查放在 drills/index.ts（localStorage 讀設定時也用） */
+export { isDrillKey };
 
 /** 網址的查詢字串（不含「?」） */
 export function shareQuery(s: ShareInfo): string {

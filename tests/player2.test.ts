@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 玩家角度改版第二輪（2026-12-27）：進步感（最佳連續、最近 10 局、熟練度）、應對依座位篩選、兩套打法差異清單、分享這局的連結
 import { describe, it, expect, beforeEach } from 'vitest';
-import { ALS, ROLES } from '../src/core/constants';
+import { ALS, ROLES, type Role } from '../src/core/constants';
 import { getDrillStat, recordDrill, mastery, RECENT_N } from '../src/game/stats';
 import { praiseText } from '../src/ui/overlay';
 import { MECH_INFO, mechInfo, hasZyOverride, mechDlSeat } from '../src/drills/mechinfo';
@@ -124,12 +124,55 @@ describe('應對依座位篩選（資料只來自 seatduty 和情況表）', () 
     }
   });
 
-  it('情況欄的判斷', () => {
-    expect(caseFits('外場 MT／D1／D3', 'A', 'MT')).toBe(true);
-    expect(caseFits('外場 MT／D1／D3', 'A', 'H2')).toBe(false);
-    expect(caseFits('外場 MT／D1／D3', 'B', 'MT')).toBe(false);
-    expect(caseFits('外場詠唱時（西平臺）', 'C', 'D2')).toBe(false);
-    expect(caseFits('被點名', 'C', 'D2')).toBe(true);
+  it('適用欄位的判斷（只看欄位，不看文字）', () => {
+    const c = { zone: 'out' as const, roles: ['MT', 'D1', 'D3'] as Role[], when: '內場也寫在這裡', do: '' };
+    expect(caseFits(c, 'A', 'MT')).toBe(true);
+    expect(caseFits(c, 'A', 'H2')).toBe(false);
+    expect(caseFits(c, 'B', 'MT')).toBe(false);
+    expect(caseFits({ zone: 'out', side: -1, when: '', do: '' }, 'C', 'D2')).toBe(false);
+    expect(caseFits({ zone: 'all', when: '外場 MT', do: '' }, 'B', 'H1')).toBe(true);
+    expect(caseFits({ zone: 'in', types: ['tank'], when: '', do: '' }, 'A', 'ST')).toBe(true);
+    expect(caseFits({ zone: 'in', types: ['tank'], when: '', do: '' }, 'A', 'H1')).toBe(false);
+    expect(caseFits({ zone: 'in', als: ['B'], when: '', do: '' }, 'C', 'ST')).toBe(false);
+  });
+
+  // 審查退回的例子（2026-12-27）：舊版用文字關鍵字推斷，這些都篩錯
+  const whens = (name: string, s: 'idyll' | 'zy', al: HowSeat['al'], role: HowSeat['role']): string[] =>
+    (mechInfo(name, s)!.cases ?? []).filter((c) => caseFits(c, al, role)).map((c) => c.when);
+  it('子言 B 隊 H1 的荊棘叢生：看得到「內場補師和坦克連線」', () => {
+    expect(whens('荊棘叢生', 'zy', 'B', 'H1')).toEqual(['內場補師和坦克連線']);
+  });
+  it('子言外場看不到內場才做的列：迴旋式安全角、潛地式、種子彈同一角點 2 人', () => {
+    expect(whens('迴旋式波動砲', 'zy', 'A', 'D3')).toEqual(['外場']);
+    expect(whens('潛地式波動砲', 'zy', 'A', 'D3')).toEqual([]);
+    expect(seatHow('潛地式波動砲', mechInfo('潛地式波動砲', 'zy')!, seat('A', 'D3', 'zy'))).toBeNull(); // 一列都沒有＝顯示整段
+    expect(whens('種子彈', 'zy', 'C', 'D2')).not.toContain('同一角點 2 人');
+  });
+  it('子言 C 隊 D4 的混沌迫近：只有外場詠唱那一列（D4 不會進格子）', () => {
+    expect(whens('混沌迫近', 'zy', 'C', 'D4')).toEqual(['詠唱時外場']);
+    expect(whens('混沌迫近', 'zy', 'C', 'MT')).toEqual(['詠唱時外場', '換位後進格子的人']);
+  });
+  it('イディル改外場看不到種子彈、混沌迫近的內場列', () => {
+    expect(whens('種子彈', 'idyll', 'A', 'MT')).toEqual(['外場被點', '放完']);
+    expect(whens('混沌迫近', 'idyll', 'A', 'MT')).toEqual(['外場 MT／H2／D1']);
+    expect(whens('混沌迫近', 'idyll', 'B', 'H1')).toEqual(['那兩個角落的人', '其他內場角落']);
+  });
+  it('情況表每一列都標了適用欄位；24 座位 × 2 打法 × 每招至少一列（只打另一區的招式除外，改顯示整段）', () => {
+    // 只打外場的招式（跳躍波動砲、波動的詛咒）內場座位一列都沒有；潛地式只追內場，外場座位一列都沒有
+    const none = (name: string, z: 'in' | 'out'): boolean => (z === 'in' ? ['跳躍波動砲', '波動的詛咒'] : ['潛地式波動砲']).includes(name);
+    for (const s of ['idyll', 'zy'] as const) for (const name of Object.keys(MECH_INFO)) {
+      const m = mechInfo(name, s)!;
+      if (!m.cases) continue;
+      m.cases.forEach((c) => expect(['in', 'out', 'all'], `${s} ${name} ${c.when}`).toContain(c.zone));
+      for (const al of ALS) for (const role of ROLES) {
+        const z = al === 'B' || role === 'ST' || role === 'H1' ? 'in' : 'out';
+        const n = m.cases.filter((c) => caseFits(c, al, role)).length;
+        if (none(name, z)) expect(n, `${s} ${name} ${al}-${role}`).toBe(0);
+        else expect(n, `${s} ${name} ${al}-${role}`).toBeGreaterThan(0);
+        // 畫面上「應對」一定有內容（篩不到就是整段）
+        expect(mechDlSeat(name, m, ['how'], seat(al, role, s)).replace(/<[^>]+>/g, '').length, `${s} ${name}`).toBeGreaterThan(10);
+      }
+    }
   });
 
   it('應對欄：你這個座位在前，全部座位的寫法收起來；allOpen 時展開', () => {
@@ -205,6 +248,19 @@ describe('分享這局的連結', () => {
     expect(isDrillKey('nope')).toBe(false);
   });
 
+  it('惡意連結：原型上的名稱、怪字元的隨機練習 key 都不接受', () => {
+    expect(parseShare('?drill=__proto__&al=A&role=MT&seed=5')).toBeNull();
+    expect(parseShare('?drill=constructor&al=A&role=MT&seed=5')).toBeNull();
+    expect(parseShare('?drill=weak:blade,constructor&al=A&role=MT&seed=5')).toBeNull();
+    expect(parseShare('?drill=weak:__proto__&al=A&role=MT&seed=5')).toBeNull();
+    expect(parseShare(`?drill=${encodeURIComponent('rand:r:5:"]')}&al=A&role=MT&seed=5`)).toBeNull();
+    expect(parseShare('?drill=rand:r:3:p3fear,nope&al=A&role=MT&seed=5')).toBeNull();
+    expect(parseShare('?drill=toString&al=A&role=MT&seed=5')).toBeNull();
+    expect(isDrillKey('rand:r:3:p3fear,p3spin')).toBe(true);
+    expect(getDrill('__proto__').name).toBe(getDrill('tl1').name);
+    expect(getDrill('weak:blade,constructor').sub).not.toContain('undefined');
+  });
+
   it('套用後拿掉分享參數，只留打法', () => {
     expect(stripShare(`https://x.test/?${shareQuery(info)}`)).toBe('https://x.test/?strategy=zy');
   });
@@ -215,5 +271,34 @@ describe('分享這局的連結', () => {
     expect(gb.seq.map((s) => `${s.t}|${s.label}`)).toEqual(ga.seq.map((s) => `${s.t}|${s.label}`));
     expect(gb.ents.map((e) => `${e.x.toFixed(3)},${e.y.toFixed(3)}`)).toEqual(ga.ents.map((e) => `${e.x.toFixed(3)},${e.y.toFixed(3)}`));
     expect(gb.state).toBe('ready');
+  });
+});
+
+describe('localStorage 存壞了：開頁自動恢復', () => {
+  beforeEach(() => localStorage.clear());
+  it('drill／座位／失誤模式不合法就用預設', async () => {
+    const { loadConfig, defaultConfig } = await import('../src/core/config');
+    const d = defaultConfig();
+    for (const bad of ['__proto__', 'constructor', 'weak:blade,constructor', 'rand:r:5:"]', 'zy:__proto__', 'nope']) {
+      localStorage.setItem('codsim:drill', JSON.stringify(bad));
+      expect(loadConfig().drill, bad).toBe(d.drill);
+    }
+    localStorage.setItem('codsim:drill', JSON.stringify(42));
+    expect(loadConfig().drill).toBe(d.drill);
+    localStorage.setItem('codsim:drill', JSON.stringify('zy:p3fear'));
+    expect(loadConfig().drill).toBe('zy:p3fear');
+    localStorage.setItem('codsim:al', '"__proto__"');
+    localStorage.setItem('codsim:role', '"X"');
+    localStorage.setItem('codsim:failMode', '"x\\"]"');
+    const c = loadConfig();
+    expect([c.al, c.role, c.failMode]).toEqual([d.al, d.role, d.failMode]);
+  });
+  it('紀錄存壞了（字串、NaN、負數、不是物件）顯示 0，不會出現 NaN', () => {
+    localStorage.setItem('codsim:stats', JSON.stringify({ a: { ok: 'x', all: null, streak: -3, best: 'NaN', recent: [1, 'a', 0] } }));
+    expect(getDrillStat('a')).toEqual({ ok: 0, all: 0, streak: 0, best: 0, recent: [1, 0] });
+    expect(getDrillStat('__proto__')).toEqual({ ok: 0, all: 0, streak: 0, best: 0, recent: [] });
+    localStorage.setItem('codsim:stats', '[1,2]');
+    expect(getDrillStat('a').all).toBe(0);
+    expect(recordDrill('a', true).stat.all).toBe(1);
   });
 });

@@ -18,10 +18,14 @@ export const MASTERY_NAME: Record<Mastery, string> = { none: '未練', learning:
 export const MASTERY_RULE = { minGames: 5, rate: 0.8, best: 3 } as const;
 
 /** 舊資料補上新欄位（不改 localStorage，下次寫入時才存新格式） */
+/** 數字壞掉（字串、NaN、負數、Infinity）一律當 0，畫面不會出現 NaN */
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0);
+
 function norm(s: Partial<DrillStat> | undefined): DrillStat {
-  const ok = s?.ok ?? 0, all = s?.all ?? 0, streak = s?.streak ?? 0;
-  const recent = Array.isArray(s?.recent) ? s!.recent.filter((v) => v === 0 || v === 1).slice(-RECENT_N) : [];
-  return { ok, all, streak, best: Math.max(s?.best ?? 0, streak), recent };
+  const o = s && typeof s === 'object' ? s : {};
+  const all = num(o.all), ok = Math.min(num(o.ok), all), streak = Math.min(num(o.streak), all);
+  const recent = Array.isArray(o.recent) ? o.recent.filter((v) => v === 0 || v === 1).slice(-RECENT_N) : [];
+  return { ok, all, streak, best: Math.max(num(o.best), streak), recent };
 }
 
 /** 熟練度：最近 10 局夠 5 局就看最近，不夠（舊資料、剛開始練）就看全部紀錄 */
@@ -35,13 +39,20 @@ export function mastery(s: DrillStat): Mastery {
 export interface RecordResult { stat: DrillStat; newBest: boolean; nowMastered: boolean }
 export interface MechStat { ok: number; all: number }
 
+/** localStorage 的紀錄表（存壞了不是物件就當作空的） */
+function allStats(): Record<string, Partial<DrillStat>> {
+  const v = store.get<unknown>('stats', {});
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, Partial<DrillStat>>) : {};
+}
+
 export function getDrillStat(drill: string): DrillStat {
-  return norm(store.get<Record<string, Partial<DrillStat>>>('stats', {})[drill]);
+  const st = allStats();
+  return norm(Object.hasOwn(st, drill) ? st[drill] : undefined);
 }
 
 export function recordDrill(drill: string, ok: boolean): RecordResult {
-  const st = store.get<Record<string, Partial<DrillStat>>>('stats', {});
-  const s = norm(st[drill]);
+  const st = allStats();
+  const s = norm(Object.hasOwn(st, drill) ? st[drill] : undefined);
   const before = { best: s.best, m: mastery(s) };
   s.all++;
   if (ok) { s.ok++; s.streak++; } else s.streak = 0;

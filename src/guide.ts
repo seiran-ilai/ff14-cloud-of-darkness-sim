@@ -256,7 +256,7 @@ function renderSeat(): void {
     const card = D_(k).card, bt = sec(k).querySelector('.gbtext'), ps = practiceSeat(STRAT, k, cfg.al, cfg.role, seed);
     const pr = ps ? `<p class="bpractice">${ps.note}<small>${ps.example}</small></p>` : '';
     if (card && bt) bt.innerHTML = pr + renderCard(card, ps ? { al: ps.al, role: ps.role, practice: true } : cfg, false);
-    document.querySelector(`#gnav [data-k="${k}"]`)?.classList.toggle('dim', !!why);
+    [...document.querySelectorAll<HTMLElement>('#gnav [data-k]')].find((a) => a.dataset.k === k)?.classList.toggle('dim', !!why);
   });
 }
 

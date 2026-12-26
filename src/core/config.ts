@@ -1,7 +1,8 @@
 // 使用者設定（存 localStorage）
 import { store } from './storage';
-import type { Alliance, Role } from './constants';
-import { keyFor, strategyOfKey, type Strategy } from './strategy';
+import { ALS, ROLES, type Alliance, type Role } from './constants';
+import { isDrillKey } from '../drills';
+import { baseKey, keyFor, strategyOfKey, type Strategy } from './strategy';
 
 export type PickMode = 'one' | 'cont' | 'mech' | 'rand';
 export type ActType = 'sprint' | 'akb' | 'dash' | 'interject';
@@ -93,7 +94,7 @@ export function loadConfig(): Config {
     hint: store.get('hint', d.hint),
     text: store.get('text', d.text),
     tele: store.get('tele', d.tele),
-    failMode: store.get('failMode', d.failMode),
+    failMode: (() => { const v = store.get<string>('failMode', d.failMode); return v === 'stop' || v === 'continue' ? v : d.failMode; })(),
     dur: store.get('dur', d.dur),
     cdReset: store.get('cdReset', d.cdReset),
     cam: store.get('cam', d.cam),
@@ -104,9 +105,10 @@ export function loadConfig(): Config {
     refTab: (() => { const v = store.get<RefTab>('refTab', d.refTab); return REF_TABS.includes(v) ? v : d.refTab; })(),
     sound: store.get('sound', d.sound),
     acts: withInterject(store.get<ActionConfig[] | null>('acts', null) || d.acts),
-    al: store.get('al', d.al),
-    role: store.get('role', d.role),
-    drill: store.get('drill', d.drill),
+    // 座位、練習項目：存壞了（例如舊版被怪連結寫進 __proto__）就用預設，下次開頁自動恢復
+    al: (() => { const v = store.get<string>('al', d.al); return (ALS as readonly string[]).includes(v) ? (v as Alliance) : d.al; })(),
+    role: (() => { const v = store.get<string>('role', d.role); return (ROLES as readonly string[]).includes(v) ? (v as Role) : d.role; })(),
+    drill: (() => { const v = store.get<unknown>('drill', d.drill); return typeof v === 'string' && isDrillKey(baseKey(v)) ? v : d.drill; })(),
     strategy: store.get('strategy', d.strategy),
     pick: store.get('pick', d.pick),
     rand: store.get('rand', d.rand),

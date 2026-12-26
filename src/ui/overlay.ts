@@ -181,7 +181,7 @@ function renderReady(session: Session): void {
   on('oSeat', gotoSeat);
   on('oWeak', () => pickDrill(session, keyFor(cfg.strategy, WEAK_PREFIX + wk.keys.join(','))));
   on('oLast', () => { confirmSeat(); session.startAt = last!.t; session.restart(last!.seed, last!.t); });
-  if (!mobile) ov.querySelector<HTMLButtonElement>(suggest ? '[data-demo]' : `[data-mode="${cfg.failMode}"]`)!.focus();
+  if (!mobile) (suggest ? ov.querySelector<HTMLButtonElement>('[data-demo]') : [...ov.querySelectorAll<HTMLButtonElement>('[data-mode]')].find((b) => b.dataset.mode === cfg.failMode))?.focus();
 }
 
 /** 正確位置在舞台的上半還是下半（照目前鏡頭換算成畫面座標） */
