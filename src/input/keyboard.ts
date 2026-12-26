@@ -23,7 +23,8 @@ export function bindKeyboard(session: Session): void {
     if (e.code === 'Escape' && replayActive()) { stopReplay(); renderOverlay(session); return; }
     if (e.code === 'Escape') { session.togglePause(); return; }
     if (e.code === 'KeyR') { confirmSeat(); if (G && G.auto && (G.state === 'run' || G.state === 'count')) selfFromDemo(session); else session.restart(); return; }
-    if (e.code === 'KeyT') { confirmSeat(); session.newGame(true); return; }
+    // 準備卡按 T＝看示範按鈕（同一局）；其他時候換一局看示範
+    if (e.code === 'KeyT') { confirmSeat(); session.newGame(true, G && G.state === 'ready' ? G.rng.seed : undefined); return; }
     if (e.code === 'KeyF' && G) { G.ff = !G.ff; return; }
     if ((e.code === 'Enter' || e.code === 'Space') && G && G.state === 'ready') { e.preventDefault(); confirmSeat(); session.start(); return; }
     // 結算卡：Enter＝主按鈕（焦點已經在卡片的某顆按鈕上時交給瀏覽器，不要按兩次）

@@ -137,13 +137,13 @@ function renderStop(session: Session, c: Check): void {
       <button class="btn" id="oFrom">從這裡開始練（${startName(startInfo(G.seq, from))}）</button>
       <button class="btn ghost" id="oDemo">看這段示範</button>
       <button class="btn ghost" id="oRp">回放</button>
-      <button class="btn ghost" id="oRe">重來（R）</button>
+      <button class="btn ghost" id="oRe">再練一次（R）</button>
     </div>
     ${REPORT_ROW}</div>`;
   bindRoundReport(session);
   $('oFrom').onclick = () => { session.startAt = from; session.restart(G.rng.seed, from); };
   $('oRe').onclick = () => session.restart();
-  $('oDemo').onclick = () => session.newGame(true, G.rng.seed, from);
+  $('oDemo').onclick = () => { session.startAt = from; session.newGame(true, G.rng.seed, from); };
   $('oRp').onclick = () => { if (!startReplay(session.rec.frames, c, () => renderOverlay(session))) $('oRp').textContent = '（沒有錄到）'; };
   $('oFrom').focus();
 }
@@ -228,7 +228,7 @@ export function renderOverlay(session: Session): void {
   if (G.paused) {
     ov.hidden = false;
     ov.style.background = '';
-    ov.innerHTML = `<div class="ocard"><h2>暫停</h2><div class="row"><button class="btn" id="oRes">繼續（Esc）</button><button class="btn ghost" id="oRe">重來（R）</button></div></div>`;
+    ov.innerHTML = `<div class="ocard"><h2>暫停</h2><div class="row"><button class="btn" id="oRes">繼續（Esc）</button><button class="btn ghost" id="oRe">再練一次（R）</button></div></div>`;
     $('oRes').onclick = () => session.togglePause();
     $('oRe').onclick = () => session.restart();
     return;

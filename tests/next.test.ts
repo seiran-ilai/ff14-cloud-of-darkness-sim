@@ -34,9 +34,9 @@ describe('結算卡的下一步', () => {
     expect(s[2].act).toEqual({ kind: 'drill', key: 'run:cont:p1' });
     expect(labels({ key: 'run:one:p3' })[0]).toBe('接著練：從 P1 連續打到最後');
   });
-  it('連續打到最後成功：再來一次、改用失誤不停驗收', () => {
-    expect(labels({ key: 'run:cont:p1' })).toEqual(['再來一次（R）', '改用失誤不停驗收']);
-    expect(labels({ key: 'run:cont:p1', failMode: 'continue' })).toEqual(['再來一次（R）', '看示範']);
+  it('連續打到最後成功：再練一次、改用失誤不停驗收', () => {
+    expect(labels({ key: 'run:cont:p1' })).toEqual(['再練一次（R）', '改用失誤不停驗收']);
+    expect(labels({ key: 'run:cont:p1', failMode: 'continue' })).toEqual(['再練一次（R）', '看示範']);
   });
   it('失誤不停有失誤：從第一個失誤開始練、只練這次錯的（N 招）、看示範', () => {
     const s = nextSteps({ ...base, key: 'run:one:p2', ok: false, failMode: 'continue', failKeys: ['death', 'aero'], firstFail: { t: 42, name: '0:42 火光' } });

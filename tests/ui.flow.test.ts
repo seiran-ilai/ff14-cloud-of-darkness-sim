@@ -81,6 +81,14 @@ describe('使用者流程', () => {
     expect($('#ov .oseat')!.textContent).toContain('P3 華容道：');
   });
 
+  it('準備卡按 T：和「看示範」按鈕一樣用同一局', () => {
+    const seed = sim().G.rng.seed;
+    expect(sim().G.state).toBe('ready');
+    key('KeyT');
+    expect(sim().G.auto).toBe(true);
+    expect(sim().G.rng.seed).toBe(seed);
+  });
+
   it('看完示範：「自己練這一局」用同一個種子直接倒數', () => {
     click('[data-k="petrify"]');
     click('#ov [data-demo]');
@@ -149,6 +157,18 @@ describe('使用者流程', () => {
     // 回報這局在按鈕列下面
     const card = $('#ov .ocard')!;
     expect(card.querySelector('.obtns')!.compareDocumentPosition(card.querySelector('.orpt')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // 「看這段示範」也把起點設成這裡：示範中按 R 改成自己練、結算後再練一次都從這裡
+    s.startAt = 0;
+    click('#oDemo');
+    expect(s.startAt).toBe(saved.t);
+    expect(sim().G.auto).toBe(true);
+    const G2 = sim().G;
+    G2.state = 'end';
+    G2.result = { ok: false };
+    G2.stopCheck = { t: G2.t, tag: '超石化', ok: false, text: '測試', from: saved.t };
+    G2.auto = false;
+    renderOverlay(s);
+    expect($('#oRe')!.textContent).toBe('再練一次（R）');
     click('#oFrom');
     expect($('#ov .count')).not.toBeNull();
     expect(sim().G.rng.seed).toBe(seed);

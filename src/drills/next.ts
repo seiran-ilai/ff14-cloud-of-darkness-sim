@@ -81,7 +81,7 @@ export function nextSteps(i: NextInput): NextBtn[] {
     return out.slice(0, 3);
   }
   if (run) {
-    if (run.mode === 'cont') return [{ label: '再來一次（R）', act: { kind: 'retry' } }, i.failMode === 'stop' ? { label: '改用失誤不停驗收', act: { kind: 'verify' } } : DEMO];
+    if (run.mode === 'cont') return [{ label: '再練一次（R）', act: { kind: 'retry' } }, i.failMode === 'stop' ? { label: '改用失誤不停驗收', act: { kind: 'verify' } } : DEMO];
     const n = NEXT_PHASE[run.start];
     const out: NextBtn[] = [{ label: `接著練：${n.label}`, act: { kind: 'drill', key: n.key } }, AGAIN];
     if (run.start !== 'p4') out.push({ label: '從這段連續打到最後', act: { kind: 'drill', key: runKey('cont', run.start) } });
