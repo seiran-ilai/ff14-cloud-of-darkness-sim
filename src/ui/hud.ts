@@ -3,7 +3,7 @@
 import { DIRNAME, fmtT } from '../core/format';
 import { roleType } from '../core/constants';
 import { glossByName, iconSrc } from '../core/glossary';
-import { hasBuff, castOn, latestCast, type Cast, type GameState } from '../game/state';
+import { hasBuff, castOn, latestCast, type Cast, type GameState, type SeqItem } from '../game/state';
 import { badgeHtml } from './glossary';
 import type { InputState } from '../game/simulation';
 import { $ } from './dom';
@@ -75,6 +75,13 @@ export function updHUD(G: GameState | null, input: InputState): void {
 }
 
 let lastCur = -2;
+
+/** 時間軸上目前這招（cur，省略就照 G.t 算）之後的 n 招：不含暗之擁抱的到期列、【P1 開場】這類階段標題列。右欄「接下來」與機制提示卡的「下一招」共用 */
+export function upcoming(G: GameState, n: number, cur?: number): SeqItem[] {
+  let c = cur ?? -1;
+  if (cur === undefined) G.seq.forEach((s, i) => { if (s.t <= G.t + 0.01) c = i; });
+  return G.seq.slice(c + 1).filter((s) => !s.emb && !s.label.startsWith('【')).slice(0, n);
+}
 let lastNext = '';
 
 /**
@@ -83,7 +90,7 @@ let lastNext = '';
  */
 function updNext(G: GameState, cur: number, el: HTMLElement): void {
   const run = G.state === 'run', before = G.state === 'ready' || G.state === 'count';
-  const next = G.seq.slice(cur + 1).filter((s) => !s.emb).slice(0, 3);
+  const next = upcoming(G, 3, cur);
   const rows = next.map((s) => ({ t: fmtT(s.t), name: s.label, sec: run ? Math.max(0, Math.ceil(s.t - G.t)) : -1 }));
   const key = (before ? 'p' : 'r') + JSON.stringify(rows);
   if (key === lastNext) return;

@@ -14,6 +14,7 @@ import { richBlock } from '../core/glossary';
 import { renderCardLite } from './briefcard';
 import { closePop } from './pop';
 import { resize } from '../render/canvas';
+import { upcoming } from './hud';
 
 /** 跟 layout.css 的一欄斷點相同 */
 const MQ = '(max-width: 720px)';
@@ -41,21 +42,24 @@ export function scrollToStage(): void {
 /**
  * 電腦版和手機版放在不同位置的元素（同一個元素搬過去，id 只有一份）：
  * - 打法：電腦版在頁首；手機版收在座位面板裡（「座位：A 隊 D3・イディル改 ▾」）
+ * - 練習選單：電腦版緊接在頁首的練習按鈕後面（Tab 順序）；手機版在頁首下面（「練習：… ▾」）
  * - 機制教學、圖鑑：電腦版在左邊查資料面板的最下面；手機版在頁首的工具按鈕
  * - 副標、頁尾：電腦版收在「關於」視窗；手機版在標題下面、整頁最下面
  */
 function place(mobile: boolean): void {
   const el = (id: string): HTMLElement | null => document.getElementById(id);
-  const strat = el('stratGrp'), guide = el('guideLink'), gloss = el('openGloss'), foot = el('foot');
+  const strat = el('stratGrp'), drills = el('drillRows'), guide = el('guideLink'), gloss = el('openGloss'), foot = el('foot');
   const tag = document.querySelector<HTMLElement>('.tagline'), about = document.querySelector<HTMLElement>('#about .mcard');
   const ctrlR = document.querySelector<HTMLElement>('.sim .ctrlR'), brand = document.querySelector<HTMLElement>('.sim .brand');
   if (mobile) {
     if (strat) el('ctrlL')?.prepend(strat);
+    if (drills) document.querySelector('.sim > .top')?.after(drills);
     if (ctrlR && guide && gloss) ctrlR.prepend(guide, gloss);
     if (tag) brand?.append(tag);
     if (foot) document.querySelector('.sim')?.append(foot);
   } else {
     if (strat) el('seatBtn')?.before(strat);
+    if (drills) el('drillBtn')?.after(drills);
     if (guide && gloss) el('openAbout')?.before(gloss, guide);
     if (tag) about?.querySelector('.mhead')?.after(tag);
     if (foot) about?.append(foot);
@@ -97,6 +101,17 @@ let lastLog = '';
 let preG: GameState | null = null;
 let preHtml = '';
 
+/**
+ * 沒有詠唱的空檔：時間軸類練習寫下一招（約幾秒後）和它的處理方式（資料和右欄「接下來」相同），
+ * 不留一大塊空白；沒有時間軸的練習只寫一行
+ */
+function idleHtml(G: GameState): string {
+  const n = G.tl ? upcoming(G, 1)[0] : undefined;
+  if (!n) return '<p class="muted">目前沒有詠唱</p>';
+  const m = mechInfo(n.label) ?? mechInfo(n.label.replace(/（[^）]*）$/, ''));
+  return `<div class="tipnext"><span>下一招</span><b>${n.label}</b><span>約 ${Math.max(0, Math.ceil(n.t - G.t))} 秒後</span></div>${m ? mechDl(m, ['how']) : ''}`;
+}
+
 /** 電腦版開打前：說明卡的「先記住」（每局算一次） */
 function beforeHtml(G: GameState): string {
   if (preG === G) return preHtml;
@@ -125,7 +140,7 @@ export function updTipCard(G: GameState | null): void {
       h += `<div class="tipnow"><b>${c.name}</b><span>${Math.max(0, c.start + c.dur - G.t).toFixed(1)} 秒</span></div>`;
       if (c.tip) h += `<p class="tiptext">${c.tip}</p>`;
       if (m) h += mechDl(m, ['tell', 'how']); // 效果留在攻略（說明卡）的機制說明
-    } else h += '<p class="muted">目前沒有詠唱</p>';
+    } else h += idleHtml(G);
     if (alert) h += `<p class="tipalert${alert.danger ? ' danger' : ''}">${alert.text}</p>`;
     if (line) h += `<p class="tipline"><span>暗黑之雲</span>${line}</p>`;
   }

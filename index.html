@@ -22,6 +22,15 @@
     <div class="ctrls">
       <span class="vsep pconly" aria-hidden="true"></span>
       <button type="button" class="tbtn pconly" id="drillBtn" aria-expanded="false" aria-controls="drillRows" title="換練習項目"><span class="k">練習</span><span class="v" id="drillBtnV"></span><i class="chev" aria-hidden="true"></i></button>
+      <!-- 練習選單緊接在練習按鈕後面，Tab 順序才對（手機版由 ui/mobile.ts 搬到頁首下面） -->
+      <div class="drillrows pop" id="drillRows" role="dialog" aria-label="選練習">
+        <button class="mtoggle" id="mDrillBtn" aria-expanded="false" aria-controls="drillRows"></button>
+        <div class="drills" id="drillsMode"></div>
+        <div class="drills" id="drillsTl"></div>
+        <p class="dimnote" id="dimNote" hidden>虛線＝跟你的座位無關，還是可以練</p>
+        <div class="drills" id="drillsOne"></div>
+        <div class="drills" id="drillsP2"></div>
+      </div>
       <div class="grp stratgrp" id="stratGrp" title="切換打法（練習項目、說明、其他角色的站位都會跟著換；兩套打法的練習紀錄分開）"><span class="lbl">打法</span><span id="stratSeg" class="grp"></span></div>
       <button type="button" class="tbtn pconly" id="seatBtn" aria-expanded="false" aria-controls="ctrlL" title="換座位（隊伍、職能）"><span class="k">座位</span><span class="v" id="seatBtnV"></span><span class="s" id="seatBtnS"></span><i class="chev" aria-hidden="true"></i></button>
       <button class="mtoggle" id="mSeatBtn" aria-expanded="false" aria-controls="ctrlL"></button>
@@ -37,15 +46,6 @@
       </div>
     </div>
   </header>
-
-  <div class="drillrows pop" id="drillRows" role="dialog" aria-label="選練習">
-    <button class="mtoggle" id="mDrillBtn" aria-expanded="false" aria-controls="drillRows"></button>
-    <div class="drills" id="drillsMode"></div>
-    <div class="drills" id="drillsTl"></div>
-    <p class="dimnote" id="dimNote" hidden>虛線＝跟你的座位無關，還是可以練</p>
-    <div class="drills" id="drillsOne"></div>
-    <div class="drills" id="drillsP2"></div>
-  </div>
 
   <div class="main">
     <aside class="side sl ref" id="ref" data-show="brief">

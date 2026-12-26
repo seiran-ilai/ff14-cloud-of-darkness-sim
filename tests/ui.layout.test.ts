@@ -64,6 +64,40 @@ describe('電腦版版面', () => {
     expect(isOpen('drillRows')).toBe(false);
   });
 
+  it('鍵盤：焦點在練習／座位按鈕上按 Enter／空白鍵不會開打；打開選單後焦點在第一個選項；選單在 DOM 裡緊接在按鈕後面', () => {
+    expect(sim().G.state).toBe('ready');
+    expect($('#drillBtn').nextElementSibling).toBe($('#drillRows'));
+    $('#drillBtn').focus();
+    key('Enter', $('#drillBtn'));
+    key('Space', $('#drillBtn'));
+    expect(sim().G.state).toBe('ready');
+    click('#drillBtn'); // 瀏覽器裡按鈕上的 Enter／空白鍵＝點一下
+    expect(isOpen('drillRows')).toBe(true);
+    expect(document.activeElement).toBe($('#drillsMode [data-mode]'));
+    key('Enter', document.activeElement!);
+    expect(sim().G.state).toBe('ready');
+    key('Escape');
+    expect(isOpen('drillRows')).toBe(false);
+    expect(document.activeElement).toBe($('#drillBtn'));
+    click('#seatBtn');
+    expect(document.activeElement).toBe($('#alSeg .chip'));
+    key('Escape');
+    expect(document.activeElement).toBe($('#seatBtn'));
+    $('#seatBtn').blur();
+  });
+
+  it('點選單外面關閉：那一下點擊不傳到底下的元素（座位選單開著時點「看示範」不會開始）', () => {
+    click('#seatBtn');
+    const demo = $('#ov [data-demo]');
+    demo.dispatchEvent(new Event('pointerdown', { bubbles: true, cancelable: true }));
+    expect(isOpen('ctrlL')).toBe(false);
+    demo.click();
+    expect(sim().G.state).toBe('ready');
+    expect(sim().G.auto).toBeFalsy();
+    // 下一次點擊照常
+    $('#seatBtn').blur();
+  });
+
   it('練習選單：點外面、Esc 關閉（焦點回到按鈕），選了階段自動收起；換練習方式不收起', () => {
     click('#drillBtn');
     document.getElementById('cv')!.dispatchEvent(new Event('pointerdown', { bubbles: true }));
@@ -175,6 +209,23 @@ describe('電腦版版面', () => {
     key('Escape');
     expect($('#about').hidden).toBe(true);
     expect($('#refLegal').textContent).toContain('SQUARE ENIX');
+  });
+
+  it('機制提示卡沒有詠唱時寫下一招（約幾秒後）和處理方式；接下來不列【P1 開場】這類階段標題', () => {
+    click('#drillsMode [data-mode="one"]');
+    click('#drillsTl [data-k="run:one:p1"]');
+    frames(1);
+    expect($('#nextCard').textContent).not.toContain('【');
+    click('#ov [data-demo]');
+    let seen = '';
+    for (let i = 0; i < 60 * 40 && !seen; i++) {
+      frames(1);
+      const t = $('#tipCard').textContent ?? '';
+      if (t.includes('下一招')) seen = t;
+      expect($('#nextCard').textContent).not.toContain('【');
+    }
+    expect(seen).toMatch(/下一招.+約 \d+ 秒後/);
+    expect(seen).not.toContain('目前沒有詠唱');
   });
 
   it('預設收起兩側（設定）：打開時查資料面板和右欄都收起來，右欄的按鈕照常開關', async () => {

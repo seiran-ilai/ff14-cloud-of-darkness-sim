@@ -177,6 +177,11 @@ body.mobile .modebtn{padding:7px 12px}
 body.mobile .stage{max-width:100%}
 .tipnow{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:18px}
 .tipnow b{font-family:var(--f-display);color:var(--gold-2)}
+/* 沒有詠唱的空檔：下一招（約幾秒後）＋處理方式（ui/mobile.ts 的 idleHtml） */
+.tipnext{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+.tipnext span:first-child{font-size:var(--fs-xs);font-weight:700;letter-spacing:.08em;color:var(--muted)}
+.tipnext b{font-family:var(--f-display);font-size:var(--fs-xl);color:var(--gold-2)}
+.tipnext span:last-child{font-size:var(--fs-sm);color:var(--muted);font-variant-numeric:tabular-nums}
 .tipnow span{font-size:var(--fs-md);color:var(--muted);font-variant-numeric:tabular-nums}
 .tiptext{margin:0;font-size:var(--fs-lg);font-weight:700;line-height:1.5;color:var(--gold-2)}
 .tipalert{margin:0;font-size:var(--fs-lg);font-weight:900;color:var(--gold-2)}
@@ -319,7 +324,7 @@ body:not(.mobile) .sim .top #stratSeg .chip{height:28px;padding:0 10px;border:0;
 body:not(.mobile) .sim .top #stratSeg .chip:hover{color:var(--fg)}
 body:not(.mobile) .sim .top #stratSeg .chip[aria-pressed="true"]{background:var(--gold);color:#1c1406}
 /* 下拉選單（練習、座位）：頁首下方 6px，Esc 或點外面關閉；第一次來的座位選單加金框 */
-body:not(.mobile) .sim .pop{position:absolute;top:calc(var(--tbh) + 6px);left:16px;z-index:20;width:max-content;max-width:calc(100% - 32px);margin:0;flex-basis:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;box-shadow:0 14px 36px rgba(0,0,0,.6);display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;animation:popin .18s cubic-bezier(.2,.8,.2,1)}
+body:not(.mobile) .sim .pop{position:absolute;top:calc(100% + 6px);left:16px;z-index:20;width:max-content;max-width:calc(100% - 32px);margin:0;flex-basis:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px 16px;box-shadow:0 14px 36px rgba(0,0,0,.6);display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:12px;animation:popin .18s cubic-bezier(.2,.8,.2,1)}
 body:not(.mobile) .sim .pop:not(.popopen){display:none}
 body:not(.mobile) .sim #drillRows{max-width:min(780px,calc(100% - 32px))}
 body:not(.mobile) .sim .pop.first{border-color:var(--gold);box-shadow:0 0 0 3px rgba(233,185,73,.18),0 14px 36px rgba(0,0,0,.6)}
@@ -331,7 +336,9 @@ body:not(.mobile) .sim #ctrlL>.grp{display:grid;grid-template-columns:72px minma
 body:not(.mobile) .sim #ctrlL .seatinfo{align-self:stretch;padding:6px 10px}
 body:not(.mobile) .sim .pop .drills{grid-template-columns:72px minmax(0,1fr)}
 /* 主區三欄 */
-body:not(.mobile) .sim .main{grid-template-columns:auto minmax(0,1fr) 300px;gap:16px;padding:var(--pad);min-height:0;align-items:stretch}
+/* 右欄寬度：舞台（--stw，和 hud.css 的舞台邊長同一個算法，含框線）放好之後剩下的寬度都給右欄，300～600px；查資料面板展開時扣 320px。舞台不會因此變小 */
+body:not(.mobile) .sim .main{--refw:56px;--railmin:300px;--stw:calc(min(1100px,max(420px,calc(100dvh - var(--tbh) - 2 * var(--pad) - 76px))) + 2px);--railw:clamp(var(--railmin),calc(min(100vw,1760px) - 2 * var(--pad) - var(--refw) - 32px - var(--stw)),600px);grid-template-columns:auto minmax(0,1fr) var(--railw);gap:16px;padding:var(--pad);min-height:0;align-items:stretch}
+body:not(.mobile) .sim .main:has(.ref.open){--refw:320px}
 @media (min-width:1000px){body:not(.mobile) .sim .main{grid-template-rows:minmax(0,1fr)}}
 body:not(.mobile) .sim .sc{display:flex;justify-content:center;align-items:flex-start;min-height:0}
 /* 左：查資料。收合時是直書分頁條，展開時是分頁面板；圖鑑／教學／關於放在最下面（收合直書、展開橫排） */
@@ -366,10 +373,10 @@ body:not(.mobile) .sim .ref:not(.open) .rfoot>.btn{writing-mode:vertical-rl;text
 body:not(.mobile) .sim .ref:not(.open) .rfoot kbd{writing-mode:horizontal-tb;letter-spacing:0;margin:6px 0 0}
 body:not(.mobile) .sim .ref:not(.open) .rfoot .mhide{display:none}
 /* 右：練習當下（機制提示、接下來、紀錄、這局出現過的提示），內容多時右欄自己捲動 */
-body:not(.mobile) .sim .rail{min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3f66 transparent}
+body:not(.mobile) .sim .rail{container-type:inline-size;min-height:0;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#4a3f66 transparent}
 body:not(.mobile) .sim .rail>*{flex:none}
 .tipwrap{position:relative}
-body:not(.mobile) .sim .tipcard{min-height:236px;max-height:none;overflow:visible;border-color:rgba(233,185,73,.42)}
+body:not(.mobile) .sim .tipcard{min-height:0;max-height:none;overflow:visible;border-color:rgba(233,185,73,.42)}
 body:not(.mobile) .sim .tipcard>h2:first-child{padding-right:56px}
 body:not(.mobile) .sim #toggleSides{position:absolute;top:10px;right:12px;font-size:var(--fs-xs);font-weight:500;color:var(--muted);padding:1px 8px;border-radius:7px}
 body:not(.mobile) .sim #toggleSides:hover{color:var(--fg);border-color:var(--accent)}
@@ -388,6 +395,13 @@ details.tiplogcard{display:block}
 details.tiplogcard summary{cursor:pointer;font-size:var(--fs-sm);font-weight:700;color:var(--muted)}
 details.tiplogcard[open] summary{margin-bottom:8px}
 details.tiplogcard .tiplog{border-top:0;padding-top:0!important}
+/* 右欄夠寬（400px 以上）時提示字放大一級 */
+@container (min-width:400px){
+  .tipnow{font-size:20px}
+  .tipnow span,.tiptext,.tipalert{font-size:var(--fs-xl)}
+  .tipcard .midl,.tipline,.nextlist li{font-size:var(--fs-lg)}
+  .tipnext b{font-size:19px}
+}
 /* 收起右欄：右欄縮成 44px 的直書按鈕「顯示機制提示」，詠唱提示與王台詞改疊在舞台上（上面 body.nosides 的規則） */
 body.nosides:not(.mobile) .sim .main{grid-template-columns:auto minmax(0,1fr) 44px}
 body.nosides:not(.mobile) .sim .rail{overflow:hidden}
@@ -396,7 +410,7 @@ body.nosides:not(.mobile) .sim .tipwrap{flex:1 1 0;min-height:0;display:flex}
 body.nosides:not(.mobile) .sim #toggleSides{position:static;width:44px;flex:1;writing-mode:vertical-rl;text-orientation:upright;letter-spacing:.18em;font-size:var(--fs-sm);padding:12px 0;border-radius:14px;background:var(--panel);border-color:var(--line);display:flex;align-items:center;justify-content:flex-start}
 /* 1000～1279px：查資料面板展開時疊在舞台左邊（抽屜），不推擠舞台；右欄 280px；頁首按鈕的小字收起來 */
 @media (max-width:1279px){
-  body:not(.mobile) .sim .main{grid-template-columns:56px minmax(0,1fr) 280px}
+  body:not(.mobile) .sim .main,body:not(.mobile) .sim .main:has(.ref.open){--refw:56px;--railmin:280px;grid-template-columns:56px minmax(0,1fr) var(--railw)}
   body.nosides:not(.mobile) .sim .main{grid-template-columns:56px minmax(0,1fr) 44px}
   body:not(.mobile) .sim .ref.open{position:relative;z-index:6;box-shadow:0 14px 36px rgba(0,0,0,.6)}
   body:not(.mobile) .sim .tbtn .s,body:not(.mobile) .sim .top .stratgrp .lbl{display:none}
