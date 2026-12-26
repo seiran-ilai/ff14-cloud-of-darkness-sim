@@ -10,9 +10,10 @@ import { singles, singleForMech } from '../drills/singles';
 import { seatText } from '../drills/relevance';
 import { nextSteps, type NextAct } from '../drills/next';
 import { mechName } from '../game/results';
-import { getDrillStat } from '../game/stats';
+import { getDrillStat, type RecordResult } from '../game/stats';
 import { startInfo, startName, startPhrase, getLastStart, seatConfirmed, confirmSeat, demoSeen, markDemoSeen } from '../game/startpoint';
-import { mechInfo, mechDl } from '../drills/mechinfo';
+import { mechInfo, mechDlSeat } from '../drills/mechinfo';
+import { howSeatOf } from '../drills/seathow';
 import type { Check, Fix } from '../game/state';
 import { view } from '../render/canvas';
 import type { Session } from '../game/session';
@@ -26,9 +27,55 @@ import { reportBtn, threadsAlt, issueUrl, sessionInfo, FIELD_NAME } from './repo
 import { pickDrill, setSeat, weakPick } from './topbar';
 import { controlsLine, MOBILE_CONTROLS } from './controls';
 import { openPop, closePop, popOpen, popFirst } from './pop';
+import { shareUrl } from '../game/share';
+
+/** 分享這局：複製一個連結（練習項目、打法、座位、種子、起點），別人打開會停在同一局的準備卡 */
+const SHARE_BTN = '<button class="btn ghost sm" data-share title="別人打開這個連結，會停在同一局（同樣的練習、座位和隨機結果）的準備卡">複製這局的連結</button>';
+const SHARE_OUT = '<span class="oshareout" role="status"></span>';
+/** 沒有「回報這局」那一列時（成功、示範）自己一列 */
+const SHARE_ROW = `<p class="oshare">${SHARE_BTN}${SHARE_OUT}</p>`;
+
+/** 這局的分享網址 */
+export function roundUrl(session: Session): string {
+  const cfg = session.cfg;
+  return shareUrl(location.href, { strategy: cfg.strategy, drill: cfg.drill, al: cfg.al, role: cfg.role, seed: session.G?.rng.seed ?? 0, at: session.from?.t ?? 0 });
+}
+
+/** 複製到剪貼簿：先用 Clipboard API，不行就用舊的 execCommand；都不行回傳 false（改成把網址顯示出來讓玩家自己複製） */
+async function copyText(text: string): Promise<boolean> {
+  try { await navigator.clipboard.writeText(text); return true; } catch { /* 改用舊方法 */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch { return false; }
+}
+
+function bindShare(session: Session): void {
+  const b = document.querySelector<HTMLButtonElement>('#ov [data-share]'), out = document.querySelector<HTMLElement>('#ov .oshareout');
+  if (!b || !out) return;
+  b.onclick = async () => {
+    const url = roundUrl(session);
+    if (await copyText(url)) {
+      b.textContent = '已複製';
+      out.textContent = '';
+      setTimeout(() => { if (b.isConnected) b.textContent = '複製這局的連結'; }, 2000);
+    } else {
+      out.innerHTML = `沒辦法自動複製，請手動複製：<input class="oshareurl" readonly value="${url.replace(/"/g, '&quot;')}">`;
+      out.querySelector<HTMLInputElement>('input')?.select();
+    }
+  };
+}
 
 /** 回報這局：放在按鈕列下面（新手的注意力先放在怎麼修正）；按下時才產生網址，並把帶入的內容列在下面給玩家看 */
-const REPORT_ROW = `<div class="orpt"><p>覺得判定怪怪的？${reportBtn('回報這局')}${threadsAlt()}</p><div class="rpprev" hidden></div></div>`;
+// 有失誤時和「複製這局的連結」放同一列（失誤即停的卡片要矮，才不會蓋住舞台上的綠圈）
+const REPORT_ROW = `<div class="orpt"><p>${SHARE_BTN}${SHARE_OUT}<span class="orptq">覺得判定怪怪的？</span>${reportBtn('回報這局')}${threadsAlt()}</p><div class="rpprev" hidden></div></div>`;
 function bindRoundReport(session: Session): void {
   const a = document.querySelector<HTMLAnchorElement>('#ov a[data-report]'), box = document.querySelector<HTMLElement>('#ov .rpprev');
   if (!a || !box) return;
@@ -74,8 +121,9 @@ let autoSeat = false;
 
 /** 失誤分析：這個機制的預兆與應對（沒有機制說明就用單練或目前練習的說明） */
 function howTo(session: Session, c: Check): string {
-  const m = mechInfo(mechName(c.tag));
-  if (m) return mechDl(m, ['tell', 'how']);
+  const n = mechName(c.tag), m = mechInfo(n);
+  // 應對先列你這個座位（失誤當下坐的位置）那幾句，其他座位的寫法收起來
+  if (m) return mechDlSeat(n, m, ['tell', 'how'], session.G ? howSeatOf(session.G) : undefined);
   // 找不到機制說明：只放一句話＋先記住，不把整張說明卡塞進來
   const k = singleForMech(mechName(c.tag));
   const D = k ? singles[k] : getDrill(session.cfg.drill);
@@ -163,6 +211,7 @@ function renderStop(session: Session, c: Check): void {
     </div>
     ${REPORT_ROW}</div>`;
   bindRoundReport(session);
+  bindShare(session);
   $('oFrom').onclick = () => { session.startAt = from; session.restart(G.rng.seed, from); };
   $('oRe').onclick = () => session.restart();
   $('oDemo').onclick = () => { session.startAt = from; session.newGame(true, G.rng.seed, from); };
@@ -184,6 +233,16 @@ function runNext(session: Session, act: NextAct): void {
   }
 }
 
+/** 結算卡的一句肯定：破了最佳連續成功、剛升到熟練（沒有就空字串） */
+export function praiseText(r: RecordResult | null): string {
+  if (!r) return '';
+  const s = r.stat, before = s.streak - 1;
+  if (r.newBest && r.nowMastered) return `連續成功 ${s.streak} 次，刷新最佳紀錄！這個練習升到「熟練」了。`;
+  if (r.newBest) return `連續成功 ${s.streak} 次，刷新你的最佳紀錄（之前最多 ${before} 次）。`;
+  if (r.nowMastered) return `這個練習升到「熟練」了：最近 ${s.recent.length} 局成功 ${s.recent.filter((v) => v).length} 局。`;
+  return '';
+}
+
 /** 結算：標題、這局的判定（收在 details）、下一步建議（主按鈕 1 顆＋次按鈕） */
 function renderEnd(session: Session): void {
   const ov = $('ov'), G = session.G!, cfg = session.cfg, mobile = isMobile();
@@ -203,7 +262,8 @@ function renderEnd(session: Session): void {
   const count = checks.length ? `：${[nBad ? `失誤 ${nBad} 項` : '', bad.length > nBad ? `提醒 ${bad.length - nBad} 項` : '', good.length ? `正確 ${good.length} 項` : ''].filter(Boolean).join('、')}` : '';
   const title = G.auto ? '示範結束' : ok ? (G.tl ? '完美通過' : '處理成功') : G.tl ? `失誤 ${G.fails.length} 次` : '失敗';
   const streak = getDrillStat(cfg.drill).streak;
-  const note = [session.from ? startPhrase(session.from) : '', !G.auto && ok && streak > 1 ? `連續成功 ${streak} 次` : ''].filter(Boolean).join('・');
+  const praise = G.auto ? '' : praiseText(session.lastRecord);
+  const note = [session.from ? startPhrase(session.from) : '', !G.auto && ok && streak > 1 && !session.lastRecord?.newBest ? `連續成功 ${streak} 次` : ''].filter(Boolean).join('・');
   // 下一步：手機版只能看示範（換一局再看／同一局再看一次）；電腦版照這局的結果建議
   const fails = checks.filter((c) => !c.ok && !c.warn);
   const firstFail = G.tl && fails.length ? fails[0] : null;
@@ -217,12 +277,13 @@ function renderEnd(session: Session): void {
     ? '<button class="btn" id="oRe" data-main>換一局再看</button><button class="btn ghost" id="oDemo">同一局再看一次</button>'
     : steps.map((s, i) => `<button class="btn${i ? ' ghost' : ''}"${ID[s.act.kind] ? ` id="${ID[s.act.kind]}"` : ''} data-next="${i}"${i ? '' : ' data-main'}>${s.label}</button>`).join('');
   ov.innerHTML = `<div class="ocard ${G.auto ? '' : ok ? 'ok' : 'ng'}"><h2>${title}</h2>
-    ${note ? `<p class="endseed">${note}</p>` : ''}
+    ${note ? `<p class="endseed">${note}</p>` : ''}${praise ? `<p class="endpraise">${praise}</p>` : ''}
     <details class="ochecks"${!ok && !G.auto ? ' open' : ''}><summary>${G.auto ? '示範裡的判定' : '這局的判定'}${count}（點一項可以慢動作回放，並標出正確位置）</summary>
       ${cks}</details>
     <div class="row obtns">${btns}</div>
-    ${ok || G.auto ? '' : REPORT_ROW}</div>`;
+    ${ok || G.auto ? SHARE_ROW : REPORT_ROW}</div>`;
   bindRoundReport(session);
+  bindShare(session);
   if (mobile) {
     $('oRe').onclick = () => session.newGame(true);
     $('oDemo').onclick = () => session.newGame(true, G.rng.seed, session.from?.t ?? 0);

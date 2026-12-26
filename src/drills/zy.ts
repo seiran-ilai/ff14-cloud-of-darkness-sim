@@ -5,6 +5,7 @@ import type { BriefCard, Drill } from '../game/state';
 import { P3_CARD, P3_DROP, P3_GRID, P3_FLOW, P3_GROUPS, P3_SIM, P3_ATOMOS, P3_ATOMOS_SIM } from './p2';
 import { FEAR_TELL, TRIPLE_ORDER, SEED_LEAVE, DIVE_AFTER, CHARGE_TELL } from './p3singles';
 import { PHASE_CARD, parseRun, PHASES, runCard } from './run';
+import { DIFF_FIELD_LINE, DIFF_P3_LINE } from './stratdiff';
 
 /** 混沌迫近：模擬器和實戰不同的地方 */
 const SWAP_SIM = '混沌迫近每局東西兩側各自隨機換北角或南角（實戰看當下落點）。換位規則是照 cycleapple 資料每個座位的三種落點推定；B 隊 H2 的資料寫在平臺，模擬器照備註當成東南角。';
@@ -19,14 +20,15 @@ export const ZY_P3_CARD: BriefCard = {
   },
   flow: P3_FLOW,
   more: [...P3_GROUPS,
-    '子言+MMW 和イディル改不同的地方：恐懼之雲、種子彈、荊棘叢生、凝聚式波動砲、迴旋式波動砲、跳躍波動砲、混沌迫近、潛地式波動砲的站位。各招怎麼站，看下方「機制說明」的「應對」。',
+    // 兩套打法的差異清單只有一份（drills/stratdiff.ts），教學頁的對照表也用同一份
+    DIFF_P3_LINE,
     '混沌迫近詠唱時，內場四角站在縱向凸出格的人進十字路口格。', P3_ATOMOS],
   sim: [SWAP_SIM, P3_SIM, P3_ATOMOS_SIM],
   seatSwap: 'zy',
 };
 
 /** 魔法陣階段（P1、P2、P4 和單一機制）：子言只有火光不同 */
-const ZY_FIELD_MORE = '子言+MMW 的魔法陣階段和イディル改只差在火光：沒被點的人到王腳下集合。';
+const ZY_FIELD_MORE = DIFF_FIELD_LINE;
 
 /** 子言版的 P3 單一機制卡（只列和イディル改不同的；其他照用 P3_CARDS） */
 const ZY_P3_CARDS: Record<string, BriefCard> = {

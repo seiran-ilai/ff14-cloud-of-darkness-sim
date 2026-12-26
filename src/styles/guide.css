@@ -88,3 +88,23 @@
 }
 /* 教學頁的主標題維持原本的大小（模擬器的頁首 2026-12-27 縮成一列，h1 變小） */
 h1{font-size:clamp(22px,2.2vw,30px)}
+/* 兩套打法對照表（頂端打法說明下面，預設收合；網址 #compare 直接展開） */
+.stratnote>p{margin:0}
+.gcmp{margin-top:6px;scroll-margin-top:64px}
+.gcmp>summary{cursor:pointer;font-weight:700;color:var(--gold-2);font-size:var(--fs-md)}
+.gcmp table{width:100%;margin-top:8px;border-collapse:collapse;table-layout:fixed;font-size:var(--fs-sm);color:var(--fg);line-height:1.6}
+.gcmp th,.gcmp td{border-top:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+.gcmp thead th{color:var(--muted);font-size:var(--fs-xs);border-top:0}
+.gcmp thead th:first-child{width:9em}
+.gcmp th small{font-weight:400;margin-left:2px}
+.gcmp tbody th[scope="row"]{font-weight:700;color:var(--gold-2)}
+.gcmp .gcmpph th{color:var(--muted);font-size:var(--fs-xs);letter-spacing:.08em;padding-top:10px}
+.gcmp td.cur,.gcmp th.cur{background:rgba(233,185,73,.08)}
+.gcmp>p{margin:6px 0 0}
+@media (max-width:700px){
+  .gcmp table,.gcmp tbody,.gcmp tr,.gcmp th,.gcmp td{display:block;width:auto}
+  .gcmp thead{display:none}
+  .gcmp tr{border-top:1px solid var(--line);padding:6px 0}
+  .gcmp th,.gcmp td{border-top:0;padding:2px 0}
+  .gcmp td::before{content:attr(data-s)"：";color:var(--muted);font-weight:700}
+}

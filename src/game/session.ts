@@ -8,7 +8,7 @@ import { baseKey, strategyOfKey } from '../core/strategy';
 import { createState, type GameState, type Sfx } from './state';
 import { step, type InputState } from './simulation';
 import { useAct } from './actions';
-import { recordDrill, recordMechs } from './stats';
+import { recordDrill, recordMechs, type RecordResult } from './stats';
 import { Recorder } from './replay';
 import { START_LEAD, startInfo, saveLastStart, type StartInfo } from './startpoint';
 
@@ -32,6 +32,8 @@ export class Session {
   demoOnly = false;
   /** 記住上次的起點（模擬器開；教學頁的動態圖不記） */
   rememberStart = false;
+  /** 這一局結算時的紀錄（結算卡寫「新紀錄」「已經熟練」用）；開新局就清掉 */
+  lastRecord: RecordResult | null = null;
   /** 截圖網址參數用：畫面停住不推進（開新局就解除） */
   frozen = false;
   readonly rec = new Recorder();
@@ -54,6 +56,7 @@ export class Session {
   newGame(auto = false, seed?: number, startAt = this.startAt): GameState {
     const drill = getDrill(this.cfg.drill);
     this.frozen = false;
+    this.lastRecord = null;
     const G = createState(this.cfg, auto, createRng(seed), drill);
     // P3 單練：機制只在另一區發生、但這個座位換位後會到那裡時，改操作換位後坐的那個角色（不動機制與 Bot）
     const ps = practiceSeat(strategyOfKey(this.cfg.drill), baseKey(this.cfg.drill), this.cfg.al, this.cfg.role, G.rng.seed);
@@ -137,7 +140,7 @@ export class Session {
     step(G, this.input, dt);
     if (this.record) this.rec.tick(G);
     if (G.state === 'end' && before.startsWith('run') && !G.auto) {
-      recordDrill(this.cfg.drill, !!G.result?.ok);
+      this.lastRecord = recordDrill(this.cfg.drill, !!G.result?.ok);
       recordMechs(G.mech);
       this.emit('stats');
     }

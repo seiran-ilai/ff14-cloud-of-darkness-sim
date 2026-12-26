@@ -51,7 +51,8 @@ export function updHUD(G: GameState | null, input: InputState): void {
   const ct = playerCellTime(G);
   const cell = ct === null ? '' : `<span>格子 <b style="color:${ct >= 40 ? 'var(--ng)' : ct >= 30 ? 'var(--gold-2)' : 'inherit'}">${ct.toFixed(1)}</b>／45</span>`;
   $('tr').innerHTML = `<span>時間 <b>${fmtT(G.t)}</b>${G.ff ? ' ・快轉 ×2' : ''}</span><span>面向 <b>${DIRNAME(P.face)}</b>${input.rmb ? '（右鍵）' : ''}</span>${cell}${G.tl ? `<span>失誤 <b>${G.fails.length}</b></span>` : ''}`;
-  $('toast').innerHTML = G.toasts.slice(-3).map((t) => `<div>${t.text}</div>`).join('');
+  // 失誤即停：失誤卡已經寫了同一句，舞台下方的紅色失誤字條拿掉，不壓到舞台上的綠圈（1366 寬時綠圈常在下半部）
+  $('toast').innerHTML = G.state === 'end' && G.stopCheck ? '' : G.toasts.slice(-3).map((t) => `<div>${t.text}</div>`).join('');
   updActionBar(G);
 
   const nx = document.getElementById('nextCard');

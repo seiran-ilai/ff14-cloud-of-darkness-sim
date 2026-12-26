@@ -134,4 +134,13 @@ export function bindSettings(session: Session): void {
   $('closeAbout').onclick = () => { about.hidden = true; };
   about.addEventListener('click', (e) => { if (e.target === about) about.hidden = true; });
   window.addEventListener('keydown', (e) => { if (e.code === 'Escape' && !about.hidden) { e.preventDefault(); e.stopImmediatePropagation(); about.hidden = true; } });
+  // 設定、操作說明：Esc 關閉（正在改鍵時 Esc 是取消改鍵，交給 handleCaptureKey，視窗不關）
+  window.addEventListener('keydown', (e) => {
+    if (e.code !== 'Escape' || capturing >= 0) return;
+    const box = !$('modal').hidden ? $('modal') : !$('help').hidden ? $('help') : null;
+    if (!box) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    box.hidden = true;
+  });
 }

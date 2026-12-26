@@ -6,6 +6,8 @@ import { ZY_HOW, ZY_CASES } from './zyinfo';
 import { MECH_CASES, type Case } from './mechcases';
 import { richText } from '../core/glossary';
 import { handSvg } from '../render/hands';
+import { seatHowHtml, type HowSeat } from './seathow';
+import { isStratDiff } from './stratdiff';
 
 export interface MechInfo {
   /** 機制效果：這招會做什麼 */
@@ -189,8 +191,11 @@ export const mechInfo = (name: string, s: Strategy = infoStrategy): MechInfo | u
   return base ? { ...m, look: base.look, cases: base.cases } : m;
 };
 
-/** 子言+MMW 的處理和イディル改不同（圖鑑標「子言+MMW 專用」） */
-export const hasZyOverride = (name: string): boolean => { const k = ALIAS[name] ?? name; return k in ZY_HOW || k in ZY_CASES; };
+/**
+ * 子言+MMW 的處理和イディル改不同（圖鑑標「子言+MMW 專用」）：以兩套打法的差異清單（stratdiff.ts）為準。
+ * 分散式波動砲、波動的詛咒雖然有子言版的說明文字，但站法相同，不標
+ */
+export const hasZyOverride = (name: string): boolean => { const k = ALIAS[name] ?? name; return isStratDiff(k) && (k in ZY_HOW || k in ZY_CASES); };
 
 /** 各階段會出現的機制（說明卡的「機制說明」清單用） */
 export const PHASE_MECHS = {
@@ -207,14 +212,22 @@ export const flowHtml = (steps: string[]): string => `<ol class="flow">${steps.m
 
 const FIELD: [keyof MechInfo, string][] = [['effect', '效果'], ['tell', '預兆'], ['how', '應對']];
 
-/** 效果／預兆／應對的欄位表（fields 省略＝三欄都要） */
-const dlRaw = (m: MechInfo, fields: (keyof MechInfo)[]): string =>
-  `<dl class="midl">${FIELD.filter(([k]) => fields.includes(k)).map(([k, label]) => `<dt class="${k}">${label}</dt><dd>${m[k]}</dd>`).join('')}</dl>`;
+/** 效果／預兆／應對的欄位表（fields 省略＝三欄都要）。how：應對欄改用這段（依座位篩選過的，見 seathow.ts） */
+const dlRaw = (m: MechInfo, fields: (keyof MechInfo)[], how?: string): string =>
+  `<dl class="midl">${FIELD.filter(([k]) => fields.includes(k)).map(([k, label]) => `<dt class="${k}">${label}</dt><dd>${k === 'how' && how ? how : m[k]}</dd>`).join('')}</dl>`;
 /** 一張說明卡（俗稱整張只標第一次） */
-export const mechDl = (m: MechInfo, fields: (keyof MechInfo)[] = ['effect', 'tell', 'how']): string => richText(dlRaw(m, fields));
+export const mechDl = (m: MechInfo, fields: (keyof MechInfo)[] = ['effect', 'tell', 'how'], how?: string): string => richText(dlRaw(m, fields, how));
 
-/** 一個機制的三欄說明（可展開） */
-export function mechInfoHtml(name: string, open = false): string {
+/**
+ * 依座位：應對先列「你這個座位」，其他座位的寫法收起來（seathow.ts）；沒有分座位的招式照原本整段。
+ * allOpen：「全部座位的寫法」預設展開（機制提示卡記住玩家展開過）
+ */
+export const mechDlSeat = (name: string, m: MechInfo, fields: (keyof MechInfo)[], seat?: HowSeat, allOpen = false): string =>
+  mechDl(m, fields, seat ? seatHowHtml(name, m, seat, allOpen) ?? undefined : undefined);
+
+/** 一個機制的三欄說明（可展開）。seat：應對依座位篩選 */
+export function mechInfoHtml(name: string, open = false, seat?: HowSeat): string {
   const m = mechInfo(name);
-  return m ? richText(`<details class="mi"${open ? ' open' : ''}><summary>${name}</summary>${dlRaw(m, ['effect', 'tell', 'how'])}</details>`) : '';
+  const how = m && seat ? seatHowHtml(name, m, seat) ?? undefined : undefined;
+  return m ? richText(`<details class="mi"${open ? ' open' : ''}><summary>${name}</summary>${dlRaw(m, ['effect', 'tell', 'how'], how)}</details>`) : '';
 }

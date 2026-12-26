@@ -33,14 +33,19 @@ import { updSwapNote } from './ui/swapnote';
 import { bindDemoTag, updDemoTag } from './ui/demotag';
 import { SIM_WINDOW } from './ui/guidelink';
 import { isConfirmOpen, midRun } from './ui/guard';
+import { parseShare, stripShare } from './game/share';
+import { confirmSeat } from './game/startpoint';
 
 // 同名分頁：教學頁的「到模擬器練這個」「回到模擬器」都回到這個分頁，不會多開
 window.name = SIM_WINDOW;
 
 const cfg = loadConfig();
+// 分享這局的連結（game/share.ts）：練習項目、打法、座位照網址，開局停在同一局的準備卡
+const share = parseShare(location.search);
 // 打法：網址參數 strategy=zy／idyll 優先；練習項目的前綴跟著打法
 const urlStrat = strategyFromUrl(location.search);
-if (urlStrat) setStrategy(cfg, urlStrat, () => true);
+if (share) Object.assign(cfg, { strategy: share.strategy, drill: share.drill, al: share.al, role: share.role });
+else if (urlStrat) setStrategy(cfg, urlStrat, () => true);
 syncStrategy(cfg);
 saveConfig(cfg);
 const input = newInput();
@@ -109,7 +114,24 @@ renderStrategy(session);
 renderTop(session);
 renderBar(cfg);
 applyBig(cfg, true);
-session.newGame();
+if (share) openShared();
+else session.newGame();
 requestAnimationFrame(frame);
+
+/**
+ * 打開分享連結：同一個種子開局；起點要在這局的時間軸範圍內才用（不然從頭）。座位是連結指定的，不再開第一次來的座位選單。
+ * 之後第一次開新局（重來、換練習、看示範…）就把分享參數從網址拿掉，重新整理不會又跳回那一局
+ */
+function openShared(): void {
+  const s = share!;
+  confirmSeat();
+  const G = session.newGame(false, s.seed, 0);
+  const last = G.seq.reduce((m, x) => Math.max(m, x.t), 0);
+  if (s.at > 0 && s.at <= last) { session.startAt = s.at; session.newGame(false, s.seed, s.at); }
+  let first = true;
+  session.on('new', () => {
+    if (first) { first = false; history.replaceState(history.state, '', stripShare(location.href)); }
+  });
+}
 
 if (import.meta.env.DEV) void import('./debug').then((m) => m.attachDebug(session));

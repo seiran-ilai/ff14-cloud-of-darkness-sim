@@ -5,7 +5,8 @@ import { fmtT } from '../core/format';
 import { parseRand } from '../drills/random';
 import { runKey } from '../drills/run';
 import { baseKey, keyFor } from '../core/strategy';
-import { mechInfo, mechDl } from '../drills/mechinfo';
+import { mechInfo, mechDlSeat } from '../drills/mechinfo';
+import { howSeatOf } from '../drills/seathow';
 import { latestCast, type GameState } from '../game/state';
 import type { Session } from '../game/session';
 import { $ } from './dom';
@@ -98,6 +99,21 @@ let logG: GameState | null = null;
 let log: { t: number; text: string }[] = [];
 let lastHtml = '';
 let lastLog = '';
+/** 機制提示卡的「全部座位的寫法」：卡片每幀重畫，展開狀態記在這裡（點了就一直展開，再點收起） */
+let allHowOpen = false;
+let tipBound = false;
+function bindTipCard(): void {
+  if (tipBound) return;
+  tipBound = true;
+  $('tipCard').addEventListener('click', (e) => {
+    const sum = (e.target as HTMLElement).closest('.allhow > summary');
+    if (!sum) return;
+    e.preventDefault();
+    allHowOpen = !allHowOpen;
+    (sum.parentElement as HTMLDetailsElement).open = allHowOpen;
+    lastHtml = '';
+  });
+}
 let preG: GameState | null = null;
 let preHtml = '';
 
@@ -108,8 +124,8 @@ let preHtml = '';
 function idleHtml(G: GameState): string {
   const n = G.tl ? upcoming(G, 1)[0] : undefined;
   if (!n) return '<p class="muted">目前沒有詠唱</p>';
-  const m = mechInfo(n.label) ?? mechInfo(n.label.replace(/（[^）]*）$/, ''));
-  return `<div class="tipnext"><span>下一招</span><b>${n.label}</b><span>約 ${Math.max(0, Math.ceil(n.t - G.t))} 秒後</span></div>${m ? mechDl(m, ['how']) : ''}`;
+  const nm = mechInfo(n.label) ? n.label : n.label.replace(/（[^）]*）$/, ''), m = mechInfo(nm);
+  return `<div class="tipnext"><span>下一招</span><b>${n.label}</b><span>約 ${Math.max(0, Math.ceil(n.t - G.t))} 秒後</span></div>${m ? mechDlSeat(nm, m, ['how'], howSeatOf(G), allHowOpen) : ''}`;
 }
 
 /** 電腦版開打前：說明卡的「先記住」（每局算一次） */
@@ -124,6 +140,7 @@ function beforeHtml(G: GameState): string {
 
 export function updTipCard(G: GameState | null): void {
   if (!G) return;
+  bindTipCard();
   if (G !== logG) { logG = G; log = []; }
   const push = (text: string): void => { if (!log.some((l) => l.text === text)) log.push({ t: G.t, text }); };
   const cur = latestCast(G), casting = !!cur;
@@ -139,7 +156,7 @@ export function updTipCard(G: GameState | null): void {
       const c = cur!, m = mechInfo(c.name);
       h += `<div class="tipnow"><b>${c.name}</b><span>${Math.max(0, c.start + c.dur - G.t).toFixed(1)} 秒</span></div>`;
       if (c.tip) h += `<p class="tiptext">${c.tip}</p>`;
-      if (m) h += mechDl(m, ['tell', 'how']); // 效果留在攻略（說明卡）的機制說明
+      if (m) h += mechDlSeat(c.name, m, ['tell', 'how'], howSeatOf(G), allHowOpen); // 效果留在攻略（說明卡）的機制說明；應對先列你這個座位
     } else h += idleHtml(G);
     if (alert) h += `<p class="tipalert${alert.danger ? ' danger' : ''}">${alert.text}</p>`;
     if (line) h += `<p class="tipline"><span>暗黑之雲</span>${line}</p>`;

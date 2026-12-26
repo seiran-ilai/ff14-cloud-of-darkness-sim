@@ -34,6 +34,21 @@ describe('機制教學頁（子言+MMW）', () => {
     expect(document.querySelector('#foot .srcgrid')!.textContent).toContain('華容道（P3）');
   });
 
+  it('兩套打法對照表：和模擬器說明卡同一份差異清單，目前的打法那欄加亮', async () => {
+    const { STRAT_DIFF, DIFF_GUIDE_LINE, diffLabel } = await import('../src/drills/stratdiff');
+    const box = document.getElementById('gstrat')!;
+    expect(box.textContent).toContain(DIFF_GUIDE_LINE.replace(/<[^>]+>/g, ''));
+    const rows = [...box.querySelectorAll('#compare tbody tr:not(.gcmpph)')];
+    expect(rows.length).toBe(STRAT_DIFF.length);
+    rows.forEach((r, i) => {
+      expect(r.querySelector('th')!.textContent!.replace(/（俗稱[^）]*）/g, '')).toBe(diffLabel(STRAT_DIFF[i]));
+      expect(r.querySelectorAll('td')[1].classList.contains('cur')).toBe(true);
+      expect(r.querySelectorAll('td')[0].classList.contains('cur')).toBe(false);
+    });
+    expect(box.querySelector('#compare thead .cur')!.textContent).toContain('子言+MMW');
+    expect((box.querySelector('#compare') as HTMLDetailsElement).open).toBe(false);
+  });
+
   it('子言的動態圖：換位那段會播放', () => {
     (document.querySelector('#gnav [data-k="p3swap"]') as HTMLElement).click();
     expect(document.querySelector('#k-p3swap')!.classList.contains('playing')).toBe(true);

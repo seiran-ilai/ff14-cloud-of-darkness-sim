@@ -39,10 +39,10 @@ const seatHtml = (seat: Seat, swap?: boolean): string => {
   return `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → ${z}${swap ? '（換位前）' : ''}</p>`;
 };
 
-/** P1／魔法陣的「你這個座位」：單張卡直接列出；連續練習的子卡收合（卡片才不會太長） */
-function dutyHtml(c: BriefCard, seat: Seat, m: Marks, fold: boolean): string {
+/** P1／魔法陣的「你這個座位」：單張卡直接列出；連續練習的子卡收合（卡片才不會太長）。tl：練習有時間軸 */
+function dutyHtml(c: BriefCard, seat: Seat, m: Marks, fold: boolean, tl: boolean): string {
   if (!c.seatDuty?.length) return '';
-  const list = `<ul class="bmine">${dutyLines(c.seatDuty, seat.al, seat.role, seat.strategy).map((s) => `<li>${rich(s, m)}</li>`).join('')}</ul>`;
+  const list = `<ul class="bmine">${dutyLines(c.seatDuty, seat.al, seat.role, seat.strategy, tl).map((s) => `<li>${rich(s, m)}</li>`).join('')}</ul>`;
   return fold ? `<details class="bminebox"><summary>你這個座位（${seat.al} 隊 ${seat.role}）</summary>${list}</details>` : `<div class="bminebox"><p class="blabel">你這個座位</p>${list}</div>`;
 }
 
@@ -89,10 +89,10 @@ export function renderCard(c: BriefCard, seat: Seat, isTl: boolean, hint = true)
   else if ([c, ...(c.parts ?? []).map((p) => p.card)].some((x) => x.seatDuty?.length)) h += `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → 魔法陣站位：<b>${gemSeat(seat.al, seat.role)}</b></p>`;
   // 先記住（全員共通的重點）在前，這個座位的逐招職責接在後面
   h += todoHtml(c, seat, m);
-  h += dutyHtml(c, seat, m, false);
+  h += dutyHtml(c, seat, m, false, isTl);
   (c.parts ?? []).forEach((p) => {
     const [pre, post] = todoSplit(p.card, seat, m);
-    h += `<div class="bpart"><p class="bhead">${p.head}</p><p class="blead">${rich(p.card.lead, m)}</p>${pre}${dutyHtml(p.card, seat, m, true)}</div>${post}`;
+    h += `<div class="bpart"><p class="bhead">${p.head}</p><p class="blead">${rich(p.card.lead, m)}</p>${pre}${dutyHtml(p.card, seat, m, true, isTl)}</div>${post}`;
   });
   if (c.flow?.length && !isTl) h += `<div><p class="blabel">流程</p>${flowListHtml(c.flow, m)}</div>`;
   if (isTl && hint) h += `<p class="bhint">${TL_HINT}</p>`;

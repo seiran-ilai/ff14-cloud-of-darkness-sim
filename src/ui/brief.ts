@@ -9,6 +9,7 @@ import { richBlock, glossIn } from '../core/glossary';
 import { badgeHtml } from './glossary';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
+import { howSeatOf } from '../drills/seathow';
 import { renderCard } from './briefcard';
 import { mitHtml, mitLegend } from '../drills/mitigation';
 import { startPhrase, clearLastStart } from '../game/startpoint';
@@ -27,12 +28,13 @@ export function renderBrief(session: Session): void {
   else if (D.brief) h += `<div class="btext" id="bText">${richBlock(D.brief)}</div>`;
   // 隨機練習的勾選在頁首的練習選單裡（topbar.ts）
   if (rand) h += '<p class="muted">要出哪些機制、重複與時間，在上方的「練習」選單裡勾選。</p>';
-  // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開
+  // 機制說明：效果 → 預兆 → 應對。單一機制直接展開；階段／時間軸收起來，點名稱展開。
+  // 應對先列「你這個座位」那幾句，其他座位的寫法收起來（drills/seathow.ts）
   const info = (D.info ?? []).filter((n) => mechInfo(n));
   if (info.length) {
     const open = !D.tl && info.length <= 4;
     h += `<div class="mihead"><span>機制說明</span>${open ? '' : '<span class="muted">點名稱看效果／預兆／應對</span>'}</div>`
-      + `<div class="milist${open ? '' : ' scroll'}">${info.map((n) => mechInfoHtml(n, open)).join('')}</div>`;
+      + `<div class="milist${open ? '' : ' scroll'}">${info.map((n) => mechInfoHtml(n, open, G ? howSeatOf(G) : undefined)).join('')}</div>`;
   }
   // 示範中：手機版在說明卡放「停止示範」；電腦版只留舞台上的示範標籤（改成自己練）
   if (G && G.auto && isMobile()) h += '<div class="row"><span class="muted">示範中…</span><button class="btn ghost sm" id="bRe">停止示範</button></div>';

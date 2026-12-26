@@ -154,7 +154,8 @@ describe('使用者流程', () => {
     expect(localStorage.getItem('codsim:drill')).toBe('"run:one:p2"');
     // 準備卡也不問
     expect(askUnload()).toBe(false);
-    // 開始倒數後換：確認「換過去」才換
+    // 開始倒數後換：確認「換過去」才換（看過示範了，Enter＝用上次的方式開始；沒看過時 Enter＝看示範，見 ui.player.test）
+    localStorage.setItem('codsim:demoSeen', 'true');
     key('Enter');
     expect(sim().G.state).toBe('count');
     click('#drillsTl [data-k="run:one:p3"]');

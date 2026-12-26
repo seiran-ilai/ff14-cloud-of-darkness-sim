@@ -10,7 +10,7 @@ import { parseRand, randKey } from '../drills/random';
 import { CATALOG } from '../drills/catalog';
 import { unrelated, seatHtml, seatText } from '../drills/relevance';
 import { randPanelHtml, bindRandPanel } from './randpanel';
-import { closePop, popFirst } from './pop';
+import { closePop, popFirst, popOpen } from './pop';
 
 /** 魔法陣只練一套時間軸（時間軸 1／2）：放在階段列，算「單一階段」 */
 const TL_KEYS = ['tl1', 'tl2'] as const;
@@ -18,7 +18,7 @@ const isTl = (k: string): boolean => (TL_KEYS as readonly string[]).includes(k);
 import { singleForMech, singles } from '../drills/singles';
 import type { Drill } from '../game/state';
 import type { Session } from '../game/session';
-import { getDrillStat, worstMechs, clearMechStats } from '../game/stats';
+import { getDrillStat, worstMechs, clearMechStats, mastery, MASTERY_NAME, type DrillStat, type Mastery } from '../game/stats';
 import { $, seg } from './dom';
 import { confirmSeat } from '../game/startpoint';
 import { isMobile, collapseMobile, scrollToStage } from './mobile';
@@ -31,8 +31,30 @@ export function renderStats(session: Session): void {
   $('sOk').textContent = String(s.ok);
   $('sAll').textContent = String(s.all);
   $('sStreak').textContent = String(s.streak);
+  $('sBest').textContent = String(s.best);
+  $('sMastery').innerHTML = masteryHtml(s);
+  // 打完一局：練習選單上這個項目的熟練度標記跟著更新（選單其他部分不重畫）
+  document.querySelectorAll<HTMLElement>(`#drillRows .drill[data-k="${session.cfg.drill}"]`).forEach((b) => {
+    const { m } = mkAttr(session.cfg.drill);
+    if (m !== 'none') b.dataset.mk = m; else delete b.dataset.mk;
+  });
   renderWeak(session);
 }
+
+/** 紀錄卡的熟練度一行：標記＋最近 10 局（圓點，實心＝成功）；舊資料沒有最近紀錄就只寫標記 */
+export function masteryHtml(s: DrillStat): string {
+  const m = mastery(s), mk = `<span class="mk ${m}">${MASTERY_NAME[m]}</span>`;
+  if (m === 'none') return `${mk}自己練（不是看示範）打完一局就開始記錄`;
+  if (!s.recent.length) return `${mk}成功率 ${Math.round((s.ok / s.all) * 100)}%`;
+  const n = s.recent.filter((v) => v).length;
+  return `${mk}最近 ${s.recent.length} 局<span class="rdots" aria-hidden="true">${s.recent.map((v) => `<i${v ? ' class="y"' : ''}></i>`).join('')}</span>成功 ${n} 局`;
+}
+
+/** 練習選單按鈕的熟練度（熟練打勾、練習中加小點；滑鼠提示寫出來） */
+const mkAttr = (key: string): { m: Mastery; attr: string; tip: string } => {
+  const s = getDrillStat(key), m = mastery(s);
+  return m === 'none' ? { m, attr: '', tip: '' } : { m, attr: ` data-mk="${m}"`, tip: `${MASTERY_NAME[m]}（最佳連續成功 ${s.best} 次）` };
+};
 
 /** 最常錯的前 3 個機制（名稱）與對到的單練 key（「只練最常錯的」用；頁首與準備卡共用） */
 export function weakPick(): { names: string[]; keys: string[] } {
@@ -102,6 +124,8 @@ export function setSeat(session: Session, v: { al?: Alliance; role?: Role }, fro
 
 function setSeatNow(session: Session, v: { al?: Alliance; role?: Role }, fromTop: boolean): void {
   const cfg = session.cfg;
+  // 在座位選單裡選了隊伍（選單還開著，等選職能）：重畫後焦點留在選單裡剛選的那顆，不跳到準備卡
+  const a = document.activeElement, inMenu = !!a && !!document.getElementById('ctrlL')?.contains(a);
   if (v.al) cfg.al = v.al;
   if (v.role) cfg.role = v.role;
   saveConfig(cfg);
@@ -110,6 +134,7 @@ function setSeatNow(session: Session, v: { al?: Alliance; role?: Role }, fromTop
   renderTop(session);
   if (v.role) renderBar(cfg);
   session.newGame();
+  if (inMenu && popOpen() === 'ctrlL') document.querySelector<HTMLButtonElement>(v.al ? `#alSeg [data-v="${v.al}"]` : `#roleSeg [data-v="${v.role}"]`)?.focus();
   if (fromTop && v.role && isMobile()) { collapseMobile('mSeatBtn'); scrollToStage(); }
 }
 
@@ -122,8 +147,9 @@ export function renderTop(session: Session): void {
   const S = cfg.strategy, base = baseKey(cfg.drill), K = (k: string): string => keyFor(S, k);
   // 跟座位無關的機制變淡（還是可以點）；按鈕只顯示名稱，說明放在滑鼠提示
   const btn = ([k]: [string, Drill]): string => {
-    const why = unrelated(k, cfg.al, cfg.role, S), d = getDrill(K(k));
-    return `<button class="drill${why ? ' dim' : ''}" data-k="${K(k)}" aria-pressed="${k === base}" title="${why ? `跟你的座位無關：${why}` : d.sub}">${d.name}</button>`;
+    const why = unrelated(k, cfg.al, cfg.role, S), d = getDrill(K(k)), mk = mkAttr(K(k));
+    const tip = [why ? `跟你的座位無關：${why}` : d.sub, mk.tip].filter(Boolean).join('・');
+    return `<button class="drill${why ? ' dim' : ''}" data-k="${K(k)}" aria-pressed="${k === base}"${mk.attr} title="${tip}">${d.name}</button>`;
   };
   const row = (label: string, items: string): string => `<span class="lbl">${label}</span><div class="items">${items}</div>`;
   // 練習方式四選一：單一階段／從指定階段連續打到最後／單一機制／隨機練習。
@@ -151,11 +177,12 @@ export function renderTop(session: Session): void {
     bindRandPanel(session, ro);
   } else {
     const tlBtns = mode === 'one' ? TL_KEYS.map((k, i) =>
-      `<button class="drill tl" data-k="${K(k)}" aria-pressed="${k === base}" title="P2／P4 魔法陣只練時間軸 ${i + 1}：${getDrill(K(k)).sub}">時間軸 ${i + 1}</button>`).join('') : '';
+      `<button class="drill tl" data-k="${K(k)}" aria-pressed="${k === base}"${mkAttr(K(k)).attr} title="P2／P4 魔法陣只練時間軸 ${i + 1}：${getDrill(K(k)).sub}">時間軸 ${i + 1}</button>`).join('') : '';
     $('drillsTl').innerHTML = row('階段', PH.map(([p, one, cont]) => {
       const pressed = !!run && run.mode === (mode === 'cont' ? 'cont' : 'one') && (run.start === p || (p === 'p2' && run.start === 'p4' && mode === 'one'));
-      const title = p === 'p2' && mode === 'one' ? ' title="兩套時間軸隨機一套"' : '';
-      return `<button class="drill tl" data-k="${K(runKey(mode === 'cont' ? 'cont' : 'one', p))}" aria-pressed="${pressed}"${title}>${mode === 'cont' ? cont : one}</button>${p === 'p2' ? tlBtns : ''}`;
+      const rk = K(runKey(mode === 'cont' ? 'cont' : 'one', p)), mk = mkAttr(rk);
+      const tip = [p === 'p2' && mode === 'one' ? '兩套時間軸隨機一套' : '', mk.tip].filter(Boolean).join('・');
+      return `<button class="drill tl" data-k="${rk}" aria-pressed="${pressed}"${mk.attr}${tip ? ` title="${tip}"` : ''}>${mode === 'cont' ? cont : one}</button>${p === 'p2' ? tlBtns : ''}`;
     }).join(''));
   }
   $('drillsOne').innerHTML = row('P2／P4 魔法陣', Object.keys(singles).map((k) => btn([k, DRILLS[k]])).join(''));

@@ -110,9 +110,9 @@ describe('P1／魔法陣說明卡：你這個座位', () => {
     const { getDrill } = await import('../src/drills');
     const { renderCard } = await import('../src/ui/briefcard');
     const h = renderCard(getDrill('run:one:p1').card!, { al: 'A', role: 'D3', strategy: 'idyll' }, true);
-    expect(h).toContain('魔法陣站位：<b>西側・前排（MT 組）</b>');
+    expect(h).toContain('魔法陣站位：<b>西側前排・MT 組</b>');
     expect(h).toContain('你這個座位');
-    expect(h.replace(/<[^>]+>/g, '')).toContain('暗之大氾濫詠唱時：回到魔法陣站位（西側・前排（MT 組））');
+    expect(h.replace(/<[^>]+>/g, '')).toContain('暗之大氾濫詠唱時：回到魔法陣站位（西側前排・MT 組）');
   });
   it('時間軸 1：火光、黑暗神聖、陰冷擁抱、超勁風、極死依座位與打法', async () => {
     const { getDrill } = await import('../src/drills');
@@ -121,14 +121,16 @@ describe('P1／魔法陣說明卡：你這個座位', () => {
       renderCard(getDrill(key).card!, { al, role, strategy }, true).replace(/<[^>]+>/g, '').replace(/（俗稱[^）]*）/g, '');
     const a = txt('tl1', 'C', 'D4', 'idyll');
     expect(a).toContain('火光：被點就去東邊角落；沒被點就到北邊王前集合');
-    expect(a).toContain('黑暗神聖：進 C 隊後排（ST 組）的分攤');
+    expect(a).toContain('黑暗神聖：進 C 隊後排・ST 組的分攤');
     expect(a).toContain('到 C 隊負責的東側外周處理');
     expect(a).toContain('超勁風：站藍圈外的正東');
     expect(a).toContain('極死：先到東端');
     expect(a).not.toContain('連射式波動砲：');
     const z = txt('zy:tl1', 'B', 'H2', 'zy');
     expect(z).toContain('沒被點就到王腳下集合');
-    expect(z).toContain('剛丟完 B 隊火光的人改進 B 隊後排');
+    // B 隊火光的例外只對前排（MT 組）有意義：後排（ST 組）本來就進 B 隊後排，不寫
+    expect(z).not.toContain('剛丟完');
+    expect(txt('zy:tl1', 'B', 'MT', 'zy')).toContain('如果你剛丟完 B 隊火光，改進 B 隊後排');
     const t2 = txt('tl2', 'A', 'MT', 'idyll');
     expect(t2).toContain('連射式波動砲：進 A 隊的直線，坦克站最前面');
     expect(t2).not.toContain('黑暗神聖：');

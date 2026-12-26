@@ -38,6 +38,8 @@ import { GUIDE_WINDOW, SIM_WINDOW } from './ui/guidelink';
 import { MECH_DRILL } from './drills/mechdrill';
 import { mechStart } from './game/mechstart';
 import { saveLastStart } from './game/startpoint';
+import { compareHtml } from './drills/stratcompare';
+import { DIFF_GUIDE_LINE } from './drills/stratdiff';
 
 /** 排序：依機制（原本的段落）／依時間軸（照實戰先後，P3 分換位前後）；玩家的選擇記在 localStorage */
 type View = 'mech' | 'tl';
@@ -228,9 +230,8 @@ function renderPage(): void {
     u.searchParams.set('strategy', v);
     location.href = u.toString();
   }, (v) => STRATEGY_NAME[v as Strategy]);
-  $('gstrat').innerHTML = STRAT === 'zy'
-    ? '目前打法：<b>子言+MMW</b>。P3 華容道的恐懼之雲、荊棘叢生、凝聚式波動砲、混沌迫近和之後的三重暗之戰技、波動球照子言+MMW；火光沒被點的人到王腳下集合。其他部分和イディル改相同。'
-    : '目前打法：<b>イディル改</b>。';
+  // 打法說明與「兩套打法對照表」：和模擬器說明卡用同一份差異清單（drills/stratdiff.ts）
+  $('gstrat').innerHTML = `<p>${STRAT === 'zy' ? `目前打法：<b>子言+MMW</b>。${DIFF_GUIDE_LINE}` : '目前打法：<b>イディル改</b>。'}</p>${compareHtml(STRAT, location.hash === '#compare')}`;
   $('gbody').innerHTML = `<div id="gmech">${GROUPS.map(([g, ks]) => `<h2 class="gphase">${g}</h2>${ks.map(sectionHtml).join('')}`).join('')}</div><div id="gtl" hidden>${tlHtml()}</div>`;
 }
 
@@ -387,4 +388,6 @@ activate(KEYS.includes(start) ? start : KEYS[0]);
 setView(KEYS.includes(start) ? 'mech' : location.hash.startsWith('#t-') ? 'tl' : view, false);
 if (KEYS.includes(start)) sec(start).scrollIntoView();
 else if (location.hash.startsWith('#t-')) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+// #compare：兩套打法對照表（renderPage 已經展開）
+else if (location.hash === '#compare') document.getElementById('compare')?.scrollIntoView();
 requestAnimationFrame(frame);

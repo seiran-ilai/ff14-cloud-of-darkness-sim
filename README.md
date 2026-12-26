@@ -64,10 +64,15 @@ tests/
 `/?drill=tl1&seed=7&t=40&auto=1&cam=follow` 會用示範模式直接快轉到 40 秒並停住；加 `&gloss=關鍵字` 會打開圖鑑並搜尋。
 `drill` 可用 `tl1`、`tl2`、`embrace`、`volley`、`death`、`aero`、`blade`、`flareholy`、`petrify`、`beam`，以及 P3 華容道的 `p2open`、`p2grid`（程式裡沿用 p2 命名），P1 開場是 `opener`。
 
+## 分享這局的連結
+
+結算卡、失誤卡的「複製這局的連結」：`?strategy=zy&drill=run:one:p3&al=A&role=D3&seed=123456&at=240`（`drill` 不含 `zy:` 前綴；`at` 是起點秒數，從頭開始不帶）。打開後停在同一局的準備卡，之後第一次開新局就把這些參數從網址拿掉（只留 `strategy`）。參數名稱固定，之後只能加、不能改（`src/game/share.ts`）。舊的 `?strategy=` 連結照舊。
+
 ## 打法
 
 可選 **イディル改**（預設）或 **子言+MMW**：電腦版在頁首的「打法」切換（開始畫面和設定不再放打法）；手機版收在「座位：… ▾」面板裡，開始畫面也能選。網址參數 `?strategy=zy`。兩套打法的練習紀錄分開。
 兩套的階段命名相同（P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地），差別在華容道的處理與火光（俗稱核爆）站位；子言的魔法陣階段沿用イディル改，只有火光不同。
+兩套打法哪裡不同只寫在 `src/drills/stratdiff.ts` 一份（模擬器說明卡、教學頁的「兩套打法對照表」`guide.html#compare`、圖鑑的「子言+MMW 專用」共用）。
 詳見 [`docs/zy-strategy.md`](docs/zy-strategy.md)。練習項目 key 加 `zy:` 前綴就是子言版（例如 `zy:run:one:p3`），程式在 `src/mechanics/zy/`、`src/drills/strat.ts`、`src/drills/zy.ts`。
 
 ## 練習模式

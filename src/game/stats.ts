@@ -1,21 +1,55 @@
-// 紀錄（localStorage）：各練習項目的成功次數，以及各機制的歷史成功率
+// 紀錄（localStorage）：各練習項目的成功次數、連續成功、最佳連續成功、最近 10 局，以及各機制的歷史成功率
 import { store } from '../core/storage';
 import { toOfficial } from '../core/names';
 
-export interface DrillStat { ok: number; all: number; streak: number }
+/**
+ * best：最佳連續成功；recent：最近 10 局（1＝成功、0＝失敗，舊的在前）。
+ * 這兩欄是後來加的：舊資料沒有 best 就用目前的連續成功當最佳，沒有 recent 就是空的（熟練度改看全部紀錄）。
+ */
+export interface DrillStat { ok: number; all: number; streak: number; best: number; recent: number[] }
+
+/** 最近幾局算熟練度 */
+export const RECENT_N = 10;
+
+/** 熟練度：未練（沒打過）／練習中／熟練 */
+export type Mastery = 'none' | 'learning' | 'mastered';
+export const MASTERY_NAME: Record<Mastery, string> = { none: '未練', learning: '練習中', mastered: '熟練' };
+/** 熟練的門檻：最近的局數至少 5 局、成功率 80% 以上，而且最佳連續成功至少 3 次 */
+export const MASTERY_RULE = { minGames: 5, rate: 0.8, best: 3 } as const;
+
+/** 舊資料補上新欄位（不改 localStorage，下次寫入時才存新格式） */
+function norm(s: Partial<DrillStat> | undefined): DrillStat {
+  const ok = s?.ok ?? 0, all = s?.all ?? 0, streak = s?.streak ?? 0;
+  const recent = Array.isArray(s?.recent) ? s!.recent.filter((v) => v === 0 || v === 1).slice(-RECENT_N) : [];
+  return { ok, all, streak, best: Math.max(s?.best ?? 0, streak), recent };
+}
+
+/** 熟練度：最近 10 局夠 5 局就看最近，不夠（舊資料、剛開始練）就看全部紀錄 */
+export function mastery(s: DrillStat): Mastery {
+  if (!s.all) return 'none';
+  const [n, ok] = s.recent.length >= MASTERY_RULE.minGames ? [s.recent.length, s.recent.filter((v) => v).length] : [s.all, s.ok];
+  return n >= MASTERY_RULE.minGames && ok / n >= MASTERY_RULE.rate && s.best >= MASTERY_RULE.best ? 'mastered' : 'learning';
+}
+
+/** 這一局記錄後跟之前比：破了最佳連續成功（第 2 次以上才算）、剛升到熟練 */
+export interface RecordResult { stat: DrillStat; newBest: boolean; nowMastered: boolean }
 export interface MechStat { ok: number; all: number }
 
 export function getDrillStat(drill: string): DrillStat {
-  return store.get<Record<string, DrillStat>>('stats', {})[drill] || { ok: 0, all: 0, streak: 0 };
+  return norm(store.get<Record<string, Partial<DrillStat>>>('stats', {})[drill]);
 }
 
-export function recordDrill(drill: string, ok: boolean): void {
-  const st = store.get<Record<string, DrillStat>>('stats', {});
-  const s = st[drill] || { ok: 0, all: 0, streak: 0 };
+export function recordDrill(drill: string, ok: boolean): RecordResult {
+  const st = store.get<Record<string, Partial<DrillStat>>>('stats', {});
+  const s = norm(st[drill]);
+  const before = { best: s.best, m: mastery(s) };
   s.all++;
   if (ok) { s.ok++; s.streak++; } else s.streak = 0;
+  s.best = Math.max(s.best, s.streak);
+  s.recent = [...s.recent, ok ? 1 : 0].slice(-RECENT_N);
   st[drill] = s;
   store.set('stats', st);
+  return { stat: s, newBest: ok && s.streak > before.best && s.streak >= 2, nowMastered: before.m !== 'mastered' && mastery(s) === 'mastered' };
 }
 
 /** 舊名稱（核爆、飆風…）的統計併到官方譯名 */
