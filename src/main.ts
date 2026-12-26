@@ -30,7 +30,7 @@ import { bindReport, sessionInfo } from './ui/report';
 import { updSwapNote } from './ui/swapnote';
 import { bindDemoTag, updDemoTag } from './ui/demotag';
 import { SIM_WINDOW } from './ui/guidelink';
-import { isConfirmOpen } from './ui/guard';
+import { isConfirmOpen, midRun } from './ui/guard';
 
 // 同名分頁：教學頁的「到模擬器練這個」「回到模擬器」都回到這個分頁，不會多開
 window.name = SIM_WINDOW;
@@ -93,6 +93,13 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 window.addEventListener('resize', resize);
+// 正在練（自己練、倒數或進行中）時關閉或重新載入：讓瀏覽器先問一次（從教學頁跳回模擬器也會重新載入這個分頁）。
+// 看示範、暫停、結算、準備卡不問
+window.addEventListener('beforeunload', (e) => {
+  if (!midRun(session.G)) return;
+  e.preventDefault();
+  e.returnValue = '';
+});
 renderStrategy(session);
 renderTop(session);
 renderBar(cfg);

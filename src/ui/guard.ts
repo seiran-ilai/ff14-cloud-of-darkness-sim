@@ -22,17 +22,26 @@ function ensure(): HTMLElement {
   el.innerHTML = `<div class="mcard narrow">
     <h2 id="swQ">目前這局會中斷，確定要換嗎？</h2>
     <p class="muted" id="swWhat"></p>
-    <div class="row"><button class="btn" id="swStay">繼續這局</button><button class="btn ghost" id="swGo">換過去</button></div>
+    <div class="row"><button class="btn" id="swStay">繼續這局</button><button class="btn ghost" id="swGo">換過去（這局不算）</button></div>
   </div>`;
   document.body.appendChild(el);
   el.querySelector<HTMLButtonElement>('#swGo')!.onclick = () => close(true);
   el.querySelector<HTMLButtonElement>('#swStay')!.onclick = () => close(false);
   el.addEventListener('click', (e) => { if (e.target === el) close(false); });
-  // 視窗開著：Esc＝繼續這局；其他按鍵不傳給遊戲和圖鑑（Tab、Enter、空白鍵照常操作按鈕）
+  // 視窗開著：Esc＝繼續這局；Tab／Shift+Tab 只在兩顆按鈕之間循環（不讓焦點跑到後面的頁面）；
+  // 其他按鍵不傳給遊戲和圖鑑（Enter、空白鍵照常操作按鈕）
   window.addEventListener('keydown', (e) => {
     if (!isConfirmOpen()) return;
     const k = e.key || e.code;
-    if (k === 'Tab' || k === 'Enter' || k === ' ' || e.code === 'Space') { e.stopImmediatePropagation(); return; }
+    if (k === 'Tab') {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      const btns = [...ensure().querySelectorAll<HTMLButtonElement>('#swStay, #swGo')];
+      const i = btns.indexOf(document.activeElement as HTMLButtonElement);
+      btns[i < 0 ? 0 : (i + (e.shiftKey ? btns.length - 1 : 1)) % btns.length].focus();
+      return;
+    }
+    if (k === 'Enter' || k === ' ' || e.code === 'Space') { e.stopImmediatePropagation(); return; }
     e.preventDefault();
     e.stopImmediatePropagation();
     if (k === 'Escape' || e.code === 'Escape') close(false);
@@ -58,6 +67,8 @@ export const isConfirmOpen = (): boolean => {
  * what：要換成什麼，例如「換成：超石化」。不用確認時直接執行 go。
  */
 export function guardSwitch(session: Session, what: string, go: () => void, cancel?: () => void): void {
+  // 確認視窗已經開著：不理新的換法（不蓋掉原本要換的目標），只把這次的畫面還原
+  if (isConfirmOpen()) { cancel?.(); return; }
   if (!midRun(session.G)) { go(); return; }
   const el = ensure();
   pending = { go, cancel };

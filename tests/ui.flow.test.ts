@@ -13,6 +13,9 @@ const $ = (s: string): HTMLElement | null => document.querySelector<HTMLElement>
 const click = (s: string): void => { const el = $(s); if (!el) throw new Error(`找不到 ${s}`); el.click(); };
 const sim = (): { G: GameState } => (window as unknown as { __sim: { G: GameState } }).__sim;
 const ovText = (): string => document.getElementById('ov')!.textContent ?? '';
+const tab = (shiftKey = false): void => { window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', code: 'Tab', shiftKey, bubbles: true, cancelable: true })); };
+/** 關閉或重新載入頁面時，瀏覽器會不會先問（beforeunload 被 preventDefault） */
+const askUnload = (): boolean => { const e = new Event('beforeunload', { cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; };
 
 function stubCtx(): unknown {
   const fn: unknown = new Proxy(function () { /* noop */ }, { get: (_t, k) => (k === Symbol.toPrimitive ? () => 0 : fn), apply: () => fn, set: () => true });
@@ -74,14 +77,27 @@ describe('使用者流程', () => {
 
   it('練習中換練習項目、座位、打法先確認：繼續這局不換，Esc 也是繼續；暫停中直接換', () => {
     const conf = (): boolean => !$('#swConfirm')!.hidden;
-    // 倒數中（上一段按了 R）
+    // 倒數中（上一段按了 R）：關閉或重新載入頁面會先問
     expect(sim().G.state).toBe('count');
+    expect(askUnload()).toBe(true);
     const drill = localStorage.getItem('codsim:drill');
     click('#drillsTl [data-k="run:one:p3"]');
     expect(conf()).toBe(true);
     expect($('#swQ')!.textContent).toBe('目前這局會中斷，確定要換嗎？');
     expect($('#swWhat')!.textContent).toContain('P3 華容道');
+    expect($('#swGo')!.textContent).toBe('換過去（這局不算）');
     expect(document.activeElement).toBe($('#swStay'));
+    // Tab／Shift+Tab 只在兩顆按鈕之間循環
+    tab();
+    expect(document.activeElement).toBe($('#swGo'));
+    tab();
+    expect(document.activeElement).toBe($('#swStay'));
+    tab(true);
+    expect(document.activeElement).toBe($('#swGo'));
+    // 視窗開著時點後面的按鈕：不蓋掉原本要換的目標
+    click('#drillsTl [data-k="tl1"]');
+    expect($('#swWhat')!.textContent).toContain('P3 華容道');
+    expect(conf()).toBe(true);
     // 視窗開著：遊戲不推進，按鍵不傳給遊戲
     const cT = sim().G.countT, seed = sim().G.rng.seed;
     frames(60);
@@ -111,15 +127,20 @@ describe('使用者流程', () => {
     // 暫停中：直接換，不確認
     key('Escape');
     expect(sim().G.paused).toBe(true);
+    expect(askUnload()).toBe(false);
     click('#drillsTl [data-k="run:one:p2"]');
     expect(conf()).toBe(false);
     expect(localStorage.getItem('codsim:drill')).toBe('"run:one:p2"');
+    // 準備卡也不問
+    expect(askUnload()).toBe(false);
     // 開始倒數後換：確認「換過去」才換
     key('Enter');
     expect(sim().G.state).toBe('count');
     click('#drillsTl [data-k="run:one:p3"]');
+    click('#drillsTl [data-k="run:one:p1"]'); // 視窗開著時點別的：不理
     click('#swGo');
     expect(conf()).toBe(false);
+    expect(localStorage.getItem('codsim:drill')).toBe('"run:one:p3"');
   });
 
   it('換練習項目才回準備卡；確認過座位後顯示座位那一行', () => {
@@ -136,6 +157,8 @@ describe('使用者流程', () => {
     key('KeyT');
     expect(sim().G.auto).toBe(true);
     expect(sim().G.rng.seed).toBe(seed);
+    // 看示範時關閉頁面不問
+    expect(askUnload()).toBe(false);
   });
 
   it('看完示範：「自己練這一局」用同一個種子直接倒數', () => {
@@ -143,6 +166,7 @@ describe('使用者流程', () => {
     click('#ov [data-demo]');
     frames(60 * 12);
     expect($('#ov .ocard h2')!.textContent).toBe('示範結束');
+    expect(askUnload()).toBe(false); // 結算時不問
     expect($('#ov [data-main]')!.textContent).toBe('自己練這一局');
     expect($('#ov details.ochecks')).not.toBeNull();
     const seed = sim().G.rng.seed;

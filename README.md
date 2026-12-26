@@ -20,8 +20,7 @@ Vite + TypeScript（strict）+ Canvas 2D，沒有 UI 框架。
 | 本攻略原文（イディル改） | [イディルシャイア居住區](https://kanatan.info/archives/38822195.html) |
 | 中文翻譯 | [cycleapple FF14 繁中高難攻略 — 滅・暗黑之雲激鬥戰](https://cycleapple.github.io/xiv-tc-battle-guide/chaotic/cloud-of-darkness/) |
 | 站位小抄 | [cycleapple 小抄工具](https://cycleapple.github.io/xiv-tc-battle-guide/chaotic/cloud-of-darkness-cheatsheet/) |
-| 各機制說明（機制效果、減益秒數、時間軸） | [FF14 灰機 wiki](https://ff14.huijiwiki.com/)（簡體中文，已轉繁體整理） |
-
+| 各機制說明（機制效果、減益秒數、時間軸） | [FF14 灰機 wiki](https://ff14.huijiwiki.com/)（簡體中文，已轉繁體整理）；減益秒數模擬器使用推算值 |
 | 子言+MMW 打法（華容道） | [bilibili 子言+MMW 影片](https://www.bilibili.com/video/BV1KMPVeSEbr)、[cycleapple 小抄「子言+MMW」](https://cycleapple.github.io/xiv-tc-battle-guide/chaotic/cloud-of-darkness-cheatsheet/) |
 
 - 整理後的機制文件：[`docs/cod-mechanics.md`](docs/cod-mechanics.md)（P1、P2、P4）、[`docs/p2-strategy.md`](docs/p2-strategy.md)（P3 華容道）、[`docs/zy-strategy.md`](docs/zy-strategy.md)（子言+MMW 打法與待確認清單）。打法以標「【攻略處理】」的內容為準。
