@@ -8,6 +8,7 @@ import { cellUnder } from '../core/p2';
 import { p2Walkable, updateGrid } from './p2state';
 import { navTarget, outerNav, p2Refresh } from './p2nav';
 import { hasBuff, type Entity, type GameState } from './state';
+import { updateAtomos } from '../mechanics/p2/atomos';
 
 export interface InputState {
   keys: Set<string>;
@@ -116,7 +117,7 @@ export function step(G: GameState, input: InputState, dt: number): void {
     }
   });
   G.ents.forEach((e) => { e.embs = e.embs.filter((b) => b.exp > G.t); });
-  if (G.p2) updateGrid(G, dt);
+  if (G.p2) { updateGrid(G, dt); updateAtomos(G, dt); }
   // 預兆到時間 = 判定瞬間：留下爆發特效
   G.tele.forEach((t) => {
     if (t.until <= G.t) { G.fx.push({ k: 'burst', tele: t, start: G.t, until: G.t + 0.4 }); G.sfx.push('hit'); }

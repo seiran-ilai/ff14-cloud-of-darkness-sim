@@ -1,5 +1,5 @@
 // P2繪製：環狀地板、平臺、井字格子（站立計時、變紅、消失）、塔、王與小王
-import { P2, P3 } from '../core/tuning';
+import { P2, P3, ATOMOS } from '../core/tuning';
 import { CELLS, sbPos, sbFacing, cellUnder } from '../core/p2';
 import { dirV } from '../core/geometry';
 import type { RenderState } from '../game/state';
@@ -80,6 +80,60 @@ export function drawP2Field(c: CanvasRenderingContext2D, G: RenderState): void {
     const from = b ? { x: b.x, y: b.y } : { x: l.x!, y: l.y! };
     c.strokeStyle = `rgba(214,139,255,${0.55 + 0.35 * Math.sin(G.t * 8)})`; c.lineWidth = px(2.5); c.setLineDash([px(6), px(4)]);
     c.beginPath(); c.moveTo(from.x, from.y); c.lineTo(a.x, a.y); c.stroke(); c.setLineDash([]);
+  });
+  drawAtomos(c, G);
+}
+
+/**
+ * 阿托莫斯（環狀地板斜角的小怪）：本體＋剩餘秒數的圓弧、負責的人打它時的攻擊線、沒打掉時的吸血連線；
+ * 打掉後的傳送區（紫色漩渦）。玩家負責的那隻加綠色圈與「你負責」，人在射程外時畫一條紅色虛線。
+ */
+function drawAtomos(c: CanvasRenderingContext2D, G: RenderState): void {
+  const s = G.p2!;
+  s.pads.forEach((d) => {
+    c.fillStyle = 'rgba(150,70,230,.35)'; circle(c, d.x, d.y, ATOMOS.padR); c.fill();
+    c.strokeStyle = '#c99bff'; c.lineWidth = px(1.5);
+    c.beginPath();
+    for (let k = 0; k < 3; k++) { const a0 = G.t * 2 + (k * Math.PI * 2) / 3; c.arc(d.x, d.y, ATOMOS.padR * 0.65, a0, a0 + 1.4); c.moveTo(d.x + Math.cos(a0 + 2.1) * ATOMOS.padR, d.y + Math.sin(a0 + 2.1) * ATOMOS.padR); }
+    c.stroke();
+    circle(c, d.x, d.y, ATOMOS.padR); c.setLineDash([px(3), px(3)]); c.stroke(); c.setLineDash([]);
+  });
+  const P = G.player;
+  s.atomos.forEach((a) => {
+    if (a.dead) return;
+    const k = G.ents[a.killer], left = Math.max(0, a.born + ATOMOS.life - G.t), R = ATOMOS.size;
+    // 攻擊線（負責的人正在打）
+    if (k && !k.dead && G.t - a.hitAt < 0.2) {
+      c.strokeStyle = 'rgba(255,211,107,.95)'; c.lineWidth = px(2.2); c.setLineDash([px(6), px(4)]);
+      c.beginPath(); c.moveTo(k.x, k.y); c.lineTo(a.x, a.y); c.stroke(); c.setLineDash([]);
+    }
+    // 吸血連線（15 秒沒打掉）
+    const tg = a.tether >= 0 ? G.ents[a.tether] : null;
+    if (tg) {
+      c.strokeStyle = `rgba(255,93,108,${0.6 + 0.3 * Math.sin(G.t * 10)})`; c.lineWidth = px(3);
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(tg.x, tg.y); c.stroke();
+    }
+    // 玩家負責：綠圈＋「你負責」；在射程外時畫紅色虛線
+    const mine = k === P && !P.dead;
+    if (mine) {
+      c.strokeStyle = '#43df9f'; c.lineWidth = px(2.5); c.setLineDash([px(6), px(4)]);
+      circle(c, a.x, a.y, R + 1.4); c.stroke(); c.setLineDash([]);
+      const d = Math.hypot(P.x - a.x, P.y - a.y);
+      if (d > ATOMOS.range) {
+        c.strokeStyle = 'rgba(255,93,108,.8)'; c.lineWidth = px(2); c.setLineDash([px(4), px(4)]);
+        c.beginPath(); c.moveTo(P.x, P.y); c.lineTo(a.x, a.y); c.stroke(); c.setLineDash([]);
+        text(c, `超出射程（${ATOMOS.range} m）`, (P.x + a.x) / 2, (P.y + a.y) / 2 - 1, 11, '#ff9aa4', 700);
+      }
+    }
+    // 本體：暗紫色球、張開的嘴（漩渦）
+    c.fillStyle = '#1d1030'; circle(c, a.x, a.y, R); c.fill();
+    c.strokeStyle = '#e0a8ff'; c.lineWidth = px(2); c.stroke();
+    c.fillStyle = '#7b3fd0';
+    c.beginPath(); c.ellipse(a.x, a.y + R * 0.15, R * 0.55, R * 0.32 + 0.08 * Math.sin(G.t * 6), 0, 0, Math.PI * 2); c.fill();
+    // 剩餘秒數：外圈圓弧（少於 5 秒變紅）
+    c.strokeStyle = left < 5 ? '#ff5d6c' : '#ffd36b'; c.lineWidth = px(2.5);
+    c.beginPath(); c.arc(a.x, a.y, R + 0.5, -Math.PI / 2, -Math.PI / 2 + (Math.PI * 2 * left) / ATOMOS.life); c.stroke();
+    text(c, mine ? '你負責：阿托莫斯' : '阿托莫斯', a.x, a.y - R - 1.3, 11, mine ? '#43df9f' : '#e2c6ff', 700);
   });
 }
 

@@ -9,7 +9,7 @@ import { p2Walkable } from '../game/p2state';
 import { greatDeluge } from '../mechanics/greatDeluge';
 import { enterP2 } from '../mechanics/p2/enter';
 import { domain } from '../mechanics/p2/domain';
-import { DOMAIN, P3, POSTSWAP, PRESWAP, WAVEBALL, DELUGE, TRIPLE, GREAT_DELUGE } from '../core/tuning';
+import { DOMAIN, P3, POSTSWAP, PRESWAP, WAVEBALL, DELUGE, TRIPLE, GREAT_DELUGE, ATOMOS } from '../core/tuning';
 import { triple } from '../mechanics/p2/triple';
 import { waveball } from '../mechanics/p2/waveball';
 import { curse } from '../mechanics/p2/curse';
@@ -23,6 +23,7 @@ import { allSettle } from '../mechanics/p2/common';
 import { flowHtml } from './mechinfo';
 import { fearS, thornS, chargeS, swapS, tripleS, seedsS, spinS, jumpS, diveS, waveball1S } from './strat';
 import { zyWave2 } from '../mechanics/zy/art';
+import { atomosWave } from '../mechanics/p2/atomos';
 
 /**
  * P3 華容道開場：暗之大氾濫進 P3 → 深暗領域 → 三重暗之戰技＋波動球。
@@ -43,6 +44,8 @@ export function p3Open(G: GameState, t0: number): number {
     }
   });
   const X = PRESWAP;
+  // 阿托莫斯第 1 次：進入華容道時（cactbot --adds targetable--）
+  atomosWave(G, tF + ATOMOS.w1);
   domain(G, tF + X.domain - DOMAIN.cast);
   // 三重暗之戰技第一擊在出塔後 1 秒；塔判定在三擊打完之後
   const last = triple(G, tF + X.triple - TRIPLE.cast);
@@ -70,6 +73,9 @@ export function p3Seg(G: GameState, t0: number): number {
   // 換位前的兩次恐懼之雲一定是環形、十字各一次（順序隨機）
   const fear1: FearKind = G.rng.chance(0.5) ? 'ring' : 'cross';
   fearS(G, F + Y.fear1 - P3.fear.cast, fear1);
+  // 阿托莫斯第 2 次：第一次恐懼之雲之後；第 3 次：磔殺開始詠唱（詛咒 97 秒那發之後）
+  atomosWave(G, F + ATOMOS.w2);
+  atomosWave(G, F + ATOMOS.w3);
   const c1 = curse(G, F + Y.curse - P3.curse.cast, [7, 33, 97]);
   // 種子點名在第一次詛咒（7 秒）放完之後，外場被點的人才不會邊走邊放詛咒
   seedsS(G, F + Y.seed - P3.seed.cast);
@@ -100,6 +106,8 @@ export function p3Seg(G: GameState, t0: number): number {
   // 其他人不換格、在格子裡站到單手球打不到的位置（swap.ts lanePath、triple.ts inCell）；跑完一圈（約 +63.8）潛地式自己送回座位。
   // 詛咒 56 秒那一發（S+67.9）在最後一擊之後：放完詛咒才整理一次，免得外場走進別人的扇形
   const tEnd = tripleS(G, S + X.triple - TRIPLE.cast, true);
+  // 阿托莫斯第 4 次：換位後的三重暗之戰技結束
+  atomosWave(G, S + ATOMOS.w4);
   allSettle(G, Math.max(tEnd, S + X.curse + 56) + 0.3);
   fearS(G, S + X.fear - P3.fear.cast);
   jumpS(G, S + X.jump2Hit - 4);
@@ -123,6 +131,9 @@ export const P3_BRIEF = '<ul class="bpts"><li>分組：內場 12 人（B 隊伍�
 export const P3_SIM = '華容道的部分數值是估計值，例如荊棘的拉斷距離。';
 export const P3_GROUPS = ['內場：B 隊全員，加上 A、C 隊的 ST 和 H1，共 12 人。', '外場：A 隊其餘 6 人在西平臺，C 隊其餘 6 人在東平臺。'];
 export const P3_DROP = '暗之大氾濫詠唱時，跑到華容道的站位（綠圈）。腳下沒地板會掉下去。';
+/** 阿托莫斯（P3 全段、華容道開場的說明卡） */
+export const P3_ATOMOS = '阿托莫斯：外場環狀地板的四個斜角各出 1 隻（華容道共 4 次），各平臺 <b>D3 打北邊、D4 打南邊</b>那隻，15 秒內打掉。打掉後的傳送區不要踩。';
+export const P3_ATOMOS_SIM = '阿托莫斯的傳送區是簡化版：踩到只記失誤，不會真的傳送。站在射程 25 m 內就算在打，約 4 秒打掉。';
 export const P3_GRID = '每格只能站 1 人。同一格站滿 <b>45 秒</b>會消失，平時要在自己的區域換格。';
 /** 華容道的招式順序（流程清單：只放官方名） */
 export const P3_FLOW = ['深暗領域', '三重暗之戰技', '波動球', '恐懼之雲', '波動的詛咒', '種子彈', '恐懼之雲', '荊棘叢生', '小王暗之氾濫', '凝聚式波動砲／分散式波動砲',
@@ -137,8 +148,8 @@ export const P3_CARD: BriefCard = {
     out: ['波動的詛咒快結束時，<b>面向場外</b>。扇形打到人就算失誤。', '小王詠唱暗之氾濫時，外場 MT 用<b>插言</b>打斷。'],
   },
   flow: P3_FLOW,
-  more: P3_GROUPS,
-  sim: [P3_SIM],
+  more: [...P3_GROUPS, P3_ATOMOS],
+  sim: [P3_SIM, P3_ATOMOS_SIM],
   seatSwap: 'idyll',
 };
 
@@ -159,10 +170,10 @@ export const p2: Record<string, Drill> = {
         out: ['詠唱中<b>記住三個球的順序</b>。', '踩塔：MT／D1／D3 踩 12／9 點，H2／D2／D4 踩 6／3 點。'],
       },
       flow: ['暗之大氾濫', '深暗領域', '三重暗之戰技', '波動球'],
-      more: P3_GROUPS,
-      sim: [P3_SIM],
+      more: [...P3_GROUPS, P3_ATOMOS],
+      sim: [P3_SIM, P3_ATOMOS_SIM],
     },
-    info: ['暗之大氾濫', '深暗領域', '三重暗之戰技', '波動球'],
+    info: ['暗之大氾濫', '深暗領域', '阿托莫斯', '三重暗之戰技', '波動球'],
     setup(G) {
       const end = p3Open(G, 1);
       at(G, end + 1.5, () => { G.endT = G.t; });

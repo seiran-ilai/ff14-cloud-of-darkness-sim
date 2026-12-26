@@ -2,7 +2,7 @@
 // 時間軸、機制目錄和イディル改共用（drills/p2.ts、catalog.ts 依 G.strategy 選處理方式），這裡只換說明卡。
 // 階段命名兩套相同：P1 開場／P2 第一次魔法陣／P3 華容道／P4 回到鑽石場地（第二次魔法陣）。
 import type { BriefCard, Drill } from '../game/state';
-import { P3_CARD, P3_DROP, P3_GRID, P3_FLOW, P3_GROUPS, P3_SIM } from './p2';
+import { P3_CARD, P3_DROP, P3_GRID, P3_FLOW, P3_GROUPS, P3_SIM, P3_ATOMOS, P3_ATOMOS_SIM } from './p2';
 import { FEAR_TELL, TRIPLE_ORDER, SEED_LEAVE, DIVE_AFTER, CHARGE_TELL } from './p3singles';
 import { PHASE_CARD, parseRun, PHASES, runCard } from './run';
 
@@ -20,8 +20,8 @@ export const ZY_P3_CARD: BriefCard = {
   flow: P3_FLOW,
   more: [...P3_GROUPS,
     '子言+MMW 和イディル改不同的地方：恐懼之雲、種子彈、荊棘叢生、凝聚式波動砲、迴旋式波動砲、跳躍波動砲、混沌迫近、潛地式波動砲的站位。各招怎麼站，看下方「機制說明」的「應對」。',
-    '混沌迫近詠唱時，內場四角站在縱向凸出格的人進十字路口格。'],
-  sim: [SWAP_SIM, P3_SIM],
+    '混沌迫近詠唱時，內場四角站在縱向凸出格的人進十字路口格。', P3_ATOMOS],
+  sim: [SWAP_SIM, P3_SIM, P3_ATOMOS_SIM],
   seatSwap: 'zy',
 };
 
@@ -34,7 +34,8 @@ const ZY_P3_CARDS: Record<string, BriefCard> = {
     lead: '進入華容道：深暗領域之後，小王放三重暗之戰技，王同時放波動球。',
     todo: { all: [P3_DROP], in: ['單手球：靠那一側的人換到打不到的格子。', 'B 隊 H1／H2／D1／D2 先選最近的塔格。'], out: [TRIPLE_ORDER, '踩塔：MT／D1／D3 踩 12／9 點，H2／D2／D4 踩 6／3 點。'] },
     flow: ['暗之大氾濫', '深暗領域', '三重暗之戰技', '波動球'],
-    more: P3_GROUPS,
+    more: [...P3_GROUPS, P3_ATOMOS],
+    sim: [P3_ATOMOS_SIM],
   },
   p3tower: {
     lead: '小王連打 3 擊，王同時放波動球。三擊處理完再踩塔。',
