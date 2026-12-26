@@ -13,7 +13,8 @@ import { mechName } from '../game/results';
 import { getDrillStat } from '../game/stats';
 import { startInfo, startName, startPhrase, getLastStart, seatConfirmed, confirmSeat, demoSeen, markDemoSeen } from '../game/startpoint';
 import { mechInfo, mechDl } from '../drills/mechinfo';
-import type { Check } from '../game/state';
+import type { Check, Fix } from '../game/state';
+import { view } from '../render/canvas';
 import type { Session } from '../game/session';
 import { $ } from './dom';
 import { stratRowHtml, bindStratRow } from './strategy';
@@ -94,6 +95,7 @@ function renderReady(session: Session): void {
   if (first && !mobile && !autoSeat) { autoSeat = true; openPop('ctrlL', { first: true }); }
   const firstPop = first && !mobile && popOpen() === 'ctrlL' && popFirst();
   ov.classList.toggle('first', firstPop);
+  ov.classList.remove('fixtop', 'fixbot');
   // 副標只在跟標題不同時才顯示（連續練習的「P1 開場 → … → P4」保留；單一階段的「P1 開場」拿掉）
   const sub = D.sub && !D.name.includes(D.sub) ? `<p class="muted">${D.sub}</p>` : '';
   // 起點：這局從時間軸中途開始；沒有的話，有上次的起點就提供「從這裡繼續」
@@ -134,16 +136,25 @@ function renderReady(session: Session): void {
   if (!mobile) ov.querySelector<HTMLButtonElement>(suggest ? '[data-demo]' : `[data-mode="${cfg.failMode}"]`)!.focus();
 }
 
+/** 正確位置在舞台的上半還是下半（照目前鏡頭換算成畫面座標） */
+function fixHalf(f: Fix): 'top' | 'bottom' {
+  const sy = view.cv.height / 2 + (f.y - view.cy) * view.SCALE;
+  return sy < view.cv.height / 2 ? 'top' : 'bottom';
+}
+
 /** 失誤即停：分析這個失誤 */
 function renderStop(session: Session, c: Check): void {
   const ov = $('ov'), G = session.G!;
   const from = c.from ?? 0;
   ov.hidden = false;
   ov.style.background = '';
+  // 舞台上的綠圈（正確位置）不要被卡片蓋住：卡片移到舞台另一半，預兆與應對收起來讓卡片變矮（電腦版）
+  const spotSide = c.fix && !isMobile() ? fixHalf(c.fix) : null;
+  if (spotSide) ov.classList.add(spotSide === 'top' ? 'fixbot' : 'fixtop');
   ov.innerHTML = `<div class="ocard ng"><h2>失誤：${c.tag}</h2>
     <ul class="checks"><li class="ng"><span><span class="tg">${fmtT(c.t)}</span>　${c.text}</span></li></ul>
     ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（舞台和回放裡用綠圈標出）</p>` : ''}
-    <div class="howto">${howTo(session, c)}</div>
+    ${spotSide ? `<details class="howbox"><summary>預兆與應對</summary><div class="howto">${howTo(session, c)}</div></details>` : `<div class="howto">${howTo(session, c)}</div>`}
     <div class="row obtns">
       <button class="btn" id="oFrom">從這裡開始練（${startName(startInfo(G.seq, from))}）</button>
       <button class="btn ghost" id="oDemo">看這段示範</button>
@@ -233,7 +244,7 @@ export function renderOverlay(session: Session): void {
   if (!G) { ov.hidden = true; return; }
   if (G.state === 'ready') { renderReady(session); return; }
   // 開始了（按鈕、Enter、T、R）：第一次來的座位選單一起關掉
-  ov.classList.remove('first');
+  ov.classList.remove('first', 'fixtop', 'fixbot');
   if (popFirst()) closePop();
   // 示範開始了（準備卡、T、失誤卡、結算卡的看示範都算）：之後的準備卡回到原本的預設
   if (G.auto) markDemoSeen();

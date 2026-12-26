@@ -1,4 +1,4 @@
-// 說明卡：L1 一句話 → L2 你的位置 → L3 先記住 → L4 流程 → L5 收合（分組與打法細節、模擬器說明）。
+// 說明卡：L1 一句話 → L2 你的位置 → L3 先記住（P1／魔法陣接著列「你這個座位」）→ L4 流程 → L5 收合（分組與打法細節、模擬器說明）。
 // 版面規則（避免再被擠成一字一行）：所有文字都包進 <p> 或 <li>，容器一律是 block（見 styles/layout.css 開頭）。
 // 名詞標示：整張卡照畫面由上到下共用一個 seen（每個詞只標第一次）；流程清單每列都標（那是招式的入口）。
 import type { BriefCard } from '../game/state';
@@ -87,8 +87,9 @@ export function renderCard(c: BriefCard, seat: Seat, isTl: boolean, hint = true)
   const sw = [c, ...(c.parts ?? []).map((p) => p.card)].find((x) => x.seatSwap)?.seatSwap;
   if (hasZoneTodo(c)) h += seatHtml(seat, !!sw && swapsZone(sw, seat.al, seat.role));
   else if ([c, ...(c.parts ?? []).map((p) => p.card)].some((x) => x.seatDuty?.length)) h += `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → 魔法陣站位：<b>${gemSeat(seat.al, seat.role)}</b></p>`;
-  h += dutyHtml(c, seat, m, false);
+  // 先記住（全員共通的重點）在前，這個座位的逐招職責接在後面
   h += todoHtml(c, seat, m);
+  h += dutyHtml(c, seat, m, false);
   (c.parts ?? []).forEach((p) => {
     const [pre, post] = todoSplit(p.card, seat, m);
     h += `<div class="bpart"><p class="bhead">${p.head}</p><p class="blead">${rich(p.card.lead, m)}</p>${pre}${dutyHtml(p.card, seat, m, true)}</div>${post}`;

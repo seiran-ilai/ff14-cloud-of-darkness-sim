@@ -93,3 +93,22 @@ describe('說明卡：你這個座位', () => {
   });
 });
 
+describe('失誤即停：正確位置不被卡片蓋住', () => {
+  it('有正確處理時：卡片移到舞台另一半，預兆與應對收起來；再練一次後恢復', () => {
+    click('[data-k="aero"]');
+    click('#ov [data-mode="stop"]');
+    const s = sim().session;
+    for (let i = 0; i < 40 * 120 && s.G!.state !== 'end'; i++) { s.step(1 / 120); if (s.G!.state === 'run') { s.G!.player.x = 0; s.G!.player.y = 2; } }
+    frames(1);
+    expect(s.G!.stopCheck?.fix).toBeTruthy();
+    const ov = $('#ov')!;
+    expect(ov.classList.contains('fixtop') || ov.classList.contains('fixbot')).toBe(true);
+    expect(ov.querySelector('.ofix')!.textContent).toContain('舞台和回放裡用綠圈標出');
+    const how = ov.querySelector<HTMLDetailsElement>('details.howbox')!;
+    expect(how.open).toBe(false);
+    expect(how.querySelector('.howto')!.textContent!.length).toBeGreaterThan(0);
+    click('#oRe');
+    expect(ov.classList.contains('fixtop') || ov.classList.contains('fixbot')).toBe(false);
+  });
+});
+

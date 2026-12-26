@@ -163,3 +163,8 @@ body.mobile .demotag{position:static;display:block;width:100%;margin-top:6px;pad
 .osuggest{margin:0;font-size:var(--fs-md);font-weight:700;color:var(--gold-2)}
 .starts.demofirst .startbtn[data-mode="stop"]{background:transparent;color:var(--fg);border-color:var(--line)}
 .starts.demofirst .startbtn[data-demo]{background:var(--gold);color:#1c1406;border-color:var(--gold)}
+/* 失誤即停有正確位置時：卡片移到舞台另一半、背景變淡，舞台上的綠圈看得到 */
+.overlay.fixbot{align-items:flex-end;padding-bottom:12px;background:rgba(6,5,11,.3)}
+.overlay.fixtop{align-items:flex-start;padding-top:12px;background:rgba(6,5,11,.3)}
+.howbox>summary{cursor:pointer;font-size:var(--fs-sm);color:var(--muted)}
+.howbox[open]>summary{margin-bottom:6px}
