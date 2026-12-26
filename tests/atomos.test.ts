@@ -136,3 +136,69 @@ describe('阿托莫斯：玩家負責的那隻', () => {
     expect(G.botFails).toEqual([]);
   });
 });
+
+describe('阿托莫斯：提示圈不和傳送區重疊（審查回饋）', () => {
+  /** 自己操作 P3 全段（外場座位、站著不動、失誤不停），每一步檢查提示圈：圈裡任何一點離傳送區（含還沒打掉的阿托莫斯）中心都至少 padR */
+  for (const pre of ['', 'zy:']) {
+    it(`${pre || 'イディル改：'}外場 6 個座位 × 2 局（換位前第一次、第二次恐懼之雲是十字）`, () => {
+      const bad: string[] = [];
+      let near = 0;
+      for (const seed of [7, 2]) for (const [al, role] of [['A', 'MT'], ['A', 'H2'], ['A', 'D3'], ['A', 'D4'], ['C', 'MT'], ['C', 'D3']] as const) {
+        const s = new Session({ ...defaultConfig(), drill: `${pre}run:one:p3`, al, role, failMode: 'continue' }, newInput());
+        const G = s.newGame(false, seed);
+        s.start();
+        for (let i = 0; i < 900 / DT && G.state !== 'end'; i++) {
+          s.step(DT);
+          const p2 = G.p2;
+          if (!p2) continue;
+          const spots = [...p2.pads, ...p2.atomos.filter((a) => !a.dead)];
+          G.hints.forEach((h) => spots.forEach((p) => {
+            const d = Math.hypot(h.x - p.x, h.y - p.y), r = h.r ?? 0;
+            if (d < 3) near++;
+            if (d - r < ATOMOS.padR - 1e-9) bad.push(`seed ${seed} ${al}-${role} t=${G.t.toFixed(1)} ${h.label}：圈心離傳送區 ${d.toFixed(2)} m、半徑 ${r}`);
+          }));
+        }
+        expect(G.fails.filter((f) => f.includes('傳送區')), `seed ${seed} ${al}-${role}`).toEqual([]);
+      }
+      expect(bad.slice(0, 5)).toEqual([]);
+      // 檢查有效：真的有提示圈貼近傳送區（十字恐懼之雲的斜角）
+      expect(near).toBeGreaterThan(0);
+    });
+  }
+});
+
+describe('阿托莫斯：其他審查回饋', () => {
+  it('時間軸的「阿托莫斯出現」只顯示、不能當起點；失誤的「從此機制開始」不從這列開始', () => {
+    const G = makeSession('run:one:p3', 'A', 'MT').newGame(true, 1);
+    const rows = G.seq.filter((x) => x.label.startsWith('阿托莫斯'));
+    expect(rows).toHaveLength(4);
+    rows.forEach((r) => expect(r.noStart).toBe(true));
+  });
+  it('中途改由玩家接手（負責的人倒下）：跳出「去打○○的阿托莫斯」', () => {
+    // A 隊 D1 自己操作：西北那隻是 A-D3 負責，出現後讓 A-D3 倒下，最近的人（玩家）接手
+    const s = new Session({ ...defaultConfig(), drill: 'p2open', al: 'A', role: 'D1', failMode: 'continue' }, newInput());
+    const G = s.newGame(false, 3);
+    s.start();
+    const a0 = G.seq.find((x) => x.label.startsWith('阿托莫斯'))!.t;
+    while (G.t < a0 + 0.1) s.step(DT);
+    const a = G.p2!.atomos.find((x) => x.side < 0 && x.north)!;
+    const d3 = G.ents[a.killer];
+    expect(`${d3.al}-${d3.role}`).toBe('A-D3');
+    // 讓其他西平臺隊友都離得比玩家遠：直接把玩家放到阿托莫斯旁邊（平臺上）
+    G.player.x = -16; G.player.y = -4.5;
+    d3.dead = true;
+    G.alert = null;
+    s.step(DT);
+    expect(G.ents[a.killer]).toBe(G.player);
+    expect((G.alert as { text: string } | null)?.text).toContain('去打西北的阿托莫斯');
+  });
+  it('沒打掉的失誤：正確位置標在負責的人身上（在射程內就是原地）', () => {
+    const { G, until } = selfPlay();
+    until(5);
+    const a0 = G.seq.find((x) => x.label.startsWith('阿托莫斯'))!.t;
+    until(a0 + ATOMOS.life + 0.2, () => { G.player.stun = G.t + 0.05; });
+    const c = G.checks.find((x) => !x.ok && x.text.includes('沒打掉'))!;
+    expect(c.fix).toBeTruthy();
+    expect(Math.hypot(c.fix!.x - G.player.x, c.fix!.y - G.player.y)).toBeLessThan(0.01);
+  });
+});

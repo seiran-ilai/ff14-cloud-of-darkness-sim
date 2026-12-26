@@ -12,7 +12,7 @@
  */
 import { ATOMOS } from '../../core/tuning';
 import { roleE, zoneE, type Side } from '../../core/p2';
-import { at, alertMsg, seqAdd, type Entity, type GameState } from '../../game/state';
+import { at, alertMsg, type Entity, type GameState, type Hint } from '../../game/state';
 import { good, hurtPlayer, botHit } from '../../game/results';
 import { isBot } from '../../game/bots';
 import type { Atomos } from '../../game/p2state';
@@ -39,7 +39,8 @@ function pickKiller(G: GameState, a: Pick<Atomos, 'x' | 'y' | 'side' | 'north'>)
 
 /** 某一波阿托莫斯：t 出現（4 隻），回傳出現時間 */
 export function atomosWave(G: GameState, t: number): number {
-  seqAdd(G, t, '阿托莫斯出現');
+  // 時間軸只顯示、不能點來當起點（小怪出現不是招式，從這裡快轉沒有意義）
+  G.seq.push({ t, label: '阿托莫斯出現', noStart: true });
   at(G, t, () => {
     const s = G.p2;
     if (!s) return;
@@ -59,15 +60,49 @@ export function atomosWave(G: GameState, t: number): number {
   return t;
 }
 
+/** 負責的人要站的位置：已經在射程內就是原地，否則是往阿托莫斯走、剛進射程的那一點（失誤時標在負責的人身上） */
+const inRange = (e: { x: number; y: number }, a: { x: number; y: number }): { x: number; y: number } => {
+  const d = dist(e, a), R = ATOMOS.range - 0.5;
+  return d <= R ? { x: e.x, y: e.y } : { x: a.x + ((e.x - a.x) * R) / d, y: a.y + ((e.y - a.y) * R) / d };
+};
+
+/**
+ * 玩家的提示圈不和傳送區重疊（含還沒打掉、之後會變成傳送區的阿托莫斯）：
+ * 圈裡任何一點離傳送區中心都至少 padR。太近時先縮小圈（最小 0.5 m），還不夠就把圈往遠離傳送區的方向推。
+ * 例：イディル改十字恐懼之雲 MT／H2 的斜角站位離傳送區中心 1.24 m（隊友站位不動，只改玩家看到的圈）。
+ */
+export function hintAvoidPads(G: GameState): void {
+  const s = G.p2;
+  if (!s) return;
+  const spots = [...s.pads, ...s.atomos.filter((a) => !a.dead)];
+  if (!spots.length) return;
+  const gap = ATOMOS.padR + 0.05;
+  G.hints.forEach((h: Hint) => spots.forEach((p) => {
+    const r = h.r ?? 0, d = dist(h, p);
+    if (d - r >= gap) return;
+    if (r > 0) h.r = Math.max(0.5, Math.min(r, d - gap));
+    const need = gap + (h.r ?? 0), d2 = dist(h, p);
+    if (d2 < need) {
+      const ux = d2 > 1e-6 ? (h.x - p.x) / d2 : 1, uy = d2 > 1e-6 ? (h.y - p.y) / d2 : 0;
+      h.x = p.x + ux * need; h.y = p.y + uy * need;
+    }
+  }));
+}
+
 /** 每步更新：攻擊、打掉後留傳送區、15 秒沒打掉就連線；踩到傳送區記失誤 */
 export function updateAtomos(G: GameState, dt: number): void {
   const s = G.p2;
   if (!s || (!s.atomos.length && !s.pads.length)) return;
   const P = G.player;
+  hintAvoidPads(G);
   s.atomos.forEach((a) => {
     if (a.dead) return;
     let k = G.ents[a.killer];
-    if (!alive(k)) { a.killer = pickKiller(G, a); k = G.ents[a.killer]; }
+    if (!alive(k)) {
+      a.killer = pickKiller(G, a); k = G.ents[a.killer];
+      // 中途改由玩家接手：一樣跳提示
+      if (k === P && !G.auto) alertMsg(G, `去打${atomosDir(a)}的阿托莫斯`, 3);
+    }
     // 隊友出現後一點時間才開始打；玩家自己操作時沒有反應時間
     const ready = alive(k) && G.t >= a.born + (isBot(G, k) ? ATOMOS.react : 0);
     if (ready && k.stun <= G.t && dist(k, a) <= ATOMOS.range) {
@@ -88,7 +123,7 @@ export function updateAtomos(G: GameState, dt: number): void {
       if (!near) return;
       a.tether = G.ents.indexOf(near);
       const why = `${atomosDir(a)}的阿托莫斯沒打掉，連線吸血`;
-      if (k === P) hurtPlayer(G, TAG, why, false, { x: a.x, y: a.y, r: 1.5, label: `站在 ${ATOMOS.range} m 內打掉阿托莫斯` });
+      if (k === P) hurtPlayer(G, TAG, why, false, { ...inRange(P, a), r: 1.5, label: `站在離阿托莫斯 ${ATOMOS.range} m 內打掉它` });
       else if (alive(k)) botHit(G, k, TAG, why);
     }
   });

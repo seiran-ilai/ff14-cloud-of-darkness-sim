@@ -119,7 +119,8 @@ export type Sfx = 'cast' | 'hit' | 'ok' | 'ng' | 'alert';
 /** tip：詠唱條下方的處理提示 */
 export interface Cast { name: string; start: number; dur: number; tip?: string }
 export interface TimedText { text: string; until: number; danger?: boolean }
-export interface SeqItem { t: number; label: string; emb?: boolean }
+/** noStart：時間軸只顯示、不能點來當起點（例如阿托莫斯出現），失誤的「從此機制開始」也不從這列開始 */
+export interface SeqItem { t: number; label: string; emb?: boolean; noStart?: boolean }
 export interface Pose { type: EmbraceType; from: number; to: number }
 export interface VolleyRound { fam: LaneFam; lanes: number[]; glow: number; fire: number }
 
