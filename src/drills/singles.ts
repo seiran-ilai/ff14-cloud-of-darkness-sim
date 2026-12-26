@@ -36,6 +36,7 @@ export const singles: Record<string, SingleDrill> = {
       lead: '王分兩批上「暗之擁抱」。減益結束時，攥魂之手從你面前或背後打出。',
       todo: { all: ['上減益時看王的手勢，放招時不會再擺。', '包覆：到外周後<b>面向場內</b>直走。', '撈起：結束那一刻<b>面向場外</b>，手出現後再轉身往場內。'] },
       sim: ['單練只有你這一批的減益，長度可以在「設定」改。'],
+      seatDuty: ['embrace'],
     },
     mechs: ['陰冷擁抱'],
     info: ['陰冷擁抱'],
@@ -67,6 +68,7 @@ export const singles: Record<string, SingleDrill> = {
     card: {
       lead: '王把所有人吸向中心，接著放中央的圓形，再放一圈環形。',
       todo: { all: ['詠唱時先到<b>西、南或東端</b>：A 西、B 南、C 東。', '被吸到中央附近先停住。', '中央圓炸完，<b>立刻進中央</b>躲環形。'] },
+      seatDuty: ['death'],
     },
     mechs: ['極死'],
     info: ['極死'],
@@ -79,6 +81,7 @@ export const singles: Record<string, SingleDrill> = {
     card: {
       lead: '王從中心把所有人往外擊退，藍圈內另有高傷害的圓形。',
       todo: { all: ['站在藍圈外的<b>正東或正西</b>，擊退的距離最長。', '往斜邊飛容易掉下去。', '也可以開防擊退。'] },
+      seatDuty: ['aero'],
     },
     mechs: ['超勁風'],
     info: ['超勁風'],
@@ -114,6 +117,7 @@ export const singles: Record<string, SingleDrill> = {
       lead: '每個隊伍點 1 人放火光，接著 6 名補師放黑暗神聖分攤。',
       todo: { all: ['沒被點的人到北邊王前集合。', '被點的人去角落：<b>A 西、B 南、C 東</b>。', '黑暗神聖：A／B／C 由西到東分三處，<b>前排 MT 組、後排 ST 組</b>。'] },
       flow: ['火光', '黑暗神聖'],
+      seatDuty: ['flare', 'holy'],
     },
     mechs: ['火光', '黑暗神聖'],
     info: ['火光', '黑暗神聖'],
@@ -138,6 +142,7 @@ export const singles: Record<string, SingleDrill> = {
     card: {
       lead: '每個隊伍點 1 人，王朝他射可以分攤的直線，連續 4 輪。',
       todo: { all: ['各隊伍分開吃自己的線。', '<b>坦克站最前</b>，其他人排在後面。', '不要站到別隊伍的線上。'] },
+      seatDuty: ['beam'],
     },
     mechs: ['連射式波動砲'],
     info: ['連射式波動砲'],

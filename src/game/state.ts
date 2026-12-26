@@ -6,6 +6,7 @@ import type { Rng } from '../core/rng';
 import { Scheduler } from './scheduler';
 import type { P2State } from './p2state';
 import type { Strategy } from '../core/strategy';
+import type { DutyKey } from '../drills/seatduty';
 
 export type EmbraceType = 'scoop' | 'cover';
 /**
@@ -227,6 +228,8 @@ export interface BriefCard {
   sim?: string[];
   /** 有混沌迫近（換位）的卡：依座位加「換位前／換位後」兩段（不換區的座位加一句說明），值＝這張卡的打法 */
   seatSwap?: Strategy;
+  /** P1／魔法陣：「你這個座位」要列哪幾招（drills/seatduty.ts，依座位與打法產生句子） */
+  seatDuty?: DutyKey[];
   /** 連續練習：每個階段一張子卡（用 .bhead 分段） */
   parts?: { head: string; card: BriefCard }[];
 }

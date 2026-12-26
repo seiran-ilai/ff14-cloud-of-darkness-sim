@@ -208,6 +208,13 @@ body.mobile .stage{max-width:100%}
 /* L2 你的位置 */
 .bseat{font-size:var(--fs-sm);color:var(--muted);background:var(--panel-2);border-radius:8px;padding:6px 10px}
 .bseat b{color:var(--gold-2)}
+/* P1／魔法陣的「你這個座位」：一招一句（連續練習的子卡收合） */
+.bminebox{background:var(--panel-2);border-radius:8px;padding:6px 10px}
+.bmine{margin:0;padding-left:1.2em;list-style:disc;font-size:var(--fs-sm);line-height:1.6}
+.bmine li+li{margin-top:4px}
+.bmine li::marker{color:var(--gold-2)}
+details.bminebox>summary{cursor:pointer;font-size:var(--fs-xs);font-weight:700;letter-spacing:.08em;color:var(--muted)}
+details.bminebox[open]>summary{margin-bottom:4px}
 /* 單練用換位後的身分開局的說明 */
 .bpractice{font-size:var(--fs-sm);color:var(--fg);background:rgba(92,200,255,.08);border:1px solid rgba(92,200,255,.45);border-radius:8px;padding:6px 10px}
 .bpractice small{display:block;margin-top:2px;font-size:var(--fs-xs);color:var(--muted)}

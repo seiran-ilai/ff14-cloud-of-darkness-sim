@@ -78,6 +78,7 @@ const ZY_FIELD_CARDS: Record<string, BriefCard> = {
     lead: '每個隊伍點 1 人放火光，接著 6 名補師放黑暗神聖分攤。',
     todo: { all: ['沒被點的人到<b>王腳下</b>集合。', '被點的人去角落：<b>A 西、B 南、C 東</b>。', '黑暗神聖：A／B／C 由西到東分三處，<b>前排 MT 組、後排 ST 組</b>。'] },
     flow: ['火光', '黑暗神聖'],
+    seatDuty: ['flare', 'holy'],
   },
 };
 

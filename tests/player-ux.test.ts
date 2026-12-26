@@ -104,3 +104,57 @@ describe('圖鑑：新手名詞', () => {
     expect(GLOSSARY.filter((g) => g.catLabel === '新手名詞').length).toBe(9);
   });
 });
+
+describe('P1／魔法陣說明卡：你這個座位', () => {
+  it('P1 開場：魔法陣站位寫在座位那一行，暗之大氾濫要回哪裡', async () => {
+    const { getDrill } = await import('../src/drills');
+    const { renderCard } = await import('../src/ui/briefcard');
+    const h = renderCard(getDrill('run:one:p1').card!, { al: 'A', role: 'D3', strategy: 'idyll' }, true);
+    expect(h).toContain('魔法陣站位：<b>西側・前排（MT 組）</b>');
+    expect(h).toContain('你這個座位');
+    expect(h.replace(/<[^>]+>/g, '')).toContain('暗之大氾濫詠唱時：回到魔法陣站位（西側・前排（MT 組））');
+  });
+  it('時間軸 1：火光、黑暗神聖、陰冷擁抱、超勁風、極死依座位與打法', async () => {
+    const { getDrill } = await import('../src/drills');
+    const { renderCard } = await import('../src/ui/briefcard');
+    const txt = (key: string, al: 'A' | 'B' | 'C', role: 'MT' | 'D4' | 'H2', strategy: 'idyll' | 'zy'): string =>
+      renderCard(getDrill(key).card!, { al, role, strategy }, true).replace(/<[^>]+>/g, '').replace(/（俗稱[^）]*）/g, '');
+    const a = txt('tl1', 'C', 'D4', 'idyll');
+    expect(a).toContain('火光：被點就去東邊角落；沒被點就到北邊王前集合');
+    expect(a).toContain('黑暗神聖：進 C 隊後排（ST 組）的分攤');
+    expect(a).toContain('到 C 隊負責的東側外周處理');
+    expect(a).toContain('超勁風：站藍圈外的正東');
+    expect(a).toContain('極死：先到東端');
+    expect(a).not.toContain('連射式波動砲：');
+    const z = txt('zy:tl1', 'B', 'H2', 'zy');
+    expect(z).toContain('沒被點就到王腳下集合');
+    expect(z).toContain('剛丟完 B 隊火光的人改進 B 隊後排');
+    const t2 = txt('tl2', 'A', 'MT', 'idyll');
+    expect(t2).toContain('連射式波動砲：進 A 隊的直線，坦克站最前面');
+    expect(t2).not.toContain('黑暗神聖：');
+    // P2／P4 階段卡兩套時間軸都列：標出只在哪一套
+    const p2 = txt('run:one:p2', 'A', 'MT', 'idyll');
+    expect(p2).toContain('時間軸 1・黑暗神聖');
+    expect(p2).toContain('時間軸 2・連射式波動砲');
+  });
+  it('P3 和換位卡不變；連續練習的子卡收合', async () => {
+    const { getDrill } = await import('../src/drills');
+    const { renderCard } = await import('../src/ui/briefcard');
+    const seat = { al: 'A' as const, role: 'D3' as const, strategy: 'idyll' as const };
+    expect(renderCard(getDrill('run:one:p3').card!, seat, true)).not.toContain('bminebox');
+    const cont = renderCard(getDrill('run:cont:p1').card!, seat, true);
+    expect(cont).toContain('外場・西平臺'); // P3 的座位那一行照舊
+    expect(cont.match(/<details class="bminebox">/g)?.length).toBe(3); // P1、P2、P4
+  });
+  it('超勁風寫的方向和實際（示範時角色）站的一側一致，24 個座位', async () => {
+    const { runDemo } = await import('./helpers');
+    const { dutyLine } = await import('../src/drills/seatduty');
+    for (const al of ALS) for (const role of ROLES) {
+      const r = runDemo('aero', al, role, 21);
+      const good = r.G.checks.find((c) => c.tag === '超勁風' && c.ok);
+      expect(good, `${al}-${role}`).toBeTruthy();
+      const west = r.G.player.x < 0;
+      expect(dutyLine('aero', al, role), `${al}-${role}`).toContain(west ? '正西' : '正東');
+    }
+  });
+});

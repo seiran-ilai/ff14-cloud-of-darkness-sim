@@ -79,3 +79,17 @@ describe('結算清單：做對的寫「正確：」，有失誤時收起來', (
     expect(box.querySelectorAll('[data-ck]').length).toBe(G.checks.length);
   });
 });
+
+describe('說明卡：你這個座位', () => {
+  it('P2 階段練習：左側說明卡列出這個座位的火光、黑暗神聖、陰冷擁抱', () => {
+    click('[data-k="run:one:p2"]');
+    const box = $('#bText .bminebox')!;
+    expect(box).not.toBeNull();
+    const cfg = sim().session.cfg;
+    expect($('#bText .bseat')!.textContent).toContain(`你是 ${cfg.al} 隊 ${cfg.role} → 魔法陣站位`);
+    expect(box.textContent).toContain('火光');
+    expect(box.textContent).toContain(`進 ${cfg.al} 隊`);
+    expect(box.querySelectorAll('li').length).toBe(6);
+  });
+});
+

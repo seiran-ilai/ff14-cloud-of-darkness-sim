@@ -7,9 +7,11 @@ import { zoneOf } from '../core/p2';
 import { annotate } from '../core/names';
 import { markTerms, tcomWrap } from '../core/glossary';
 import { swapBrief, swapsZone } from '../drills/swapseat';
+import { dutyLines, gemSeat } from '../drills/seatduty';
+import type { Strategy } from '../core/strategy';
 
 /** practice：單練以換位後的身分開局（al／role 是換位後操作的座位） */
-export interface Seat { al: Alliance; role: Role; practice?: boolean }
+export interface Seat { al: Alliance; role: Role; practice?: boolean; strategy?: Strategy }
 
 /** 階段練習（右欄有時間軸）時取代流程清單的一句話 */
 export const TL_HINT = '完整順序看「時間軸」，點機制可以從那裡開始。';
@@ -36,6 +38,13 @@ const seatHtml = (seat: Seat, swap?: boolean): string => {
   if (seat.practice) return `<p class="bseat">你這次操作 ${seat.al} 隊 ${seat.role} 的位置 → ${z}（換位後）</p>`;
   return `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → ${z}${swap ? '（換位前）' : ''}</p>`;
 };
+
+/** P1／魔法陣的「你這個座位」：單張卡直接列出；連續練習的子卡收合（卡片才不會太長） */
+function dutyHtml(c: BriefCard, seat: Seat, m: Marks, fold: boolean): string {
+  if (!c.seatDuty?.length) return '';
+  const list = `<ul class="bmine">${dutyLines(c.seatDuty, seat.al, seat.role, seat.strategy).map((s) => `<li>${rich(s, m)}</li>`).join('')}</ul>`;
+  return fold ? `<details class="bminebox"><summary>你這個座位（${seat.al} 隊 ${seat.role}）</summary>${list}</details>` : `<div class="bminebox"><p class="blabel">你這個座位</p>${list}</div>`;
+}
 
 const olHtml = (label: string, list: string[], m: Marks, cls = ''): string =>
   (list.length ? `<div${cls ? ` class="${cls}"` : ''}><p class="blabel">${label}</p><ol class="bdo">${list.map((s) => `<li>${rich(s, m)}</li>`).join('')}</ol></div>` : '');
@@ -77,10 +86,12 @@ export function renderCard(c: BriefCard, seat: Seat, isTl: boolean, hint = true)
   let h = `<p class="blead">${rich(c.lead, m)}</p>`;
   const sw = [c, ...(c.parts ?? []).map((p) => p.card)].find((x) => x.seatSwap)?.seatSwap;
   if (hasZoneTodo(c)) h += seatHtml(seat, !!sw && swapsZone(sw, seat.al, seat.role));
+  else if ([c, ...(c.parts ?? []).map((p) => p.card)].some((x) => x.seatDuty?.length)) h += `<p class="bseat">你是 ${seat.al} 隊 ${seat.role} → 魔法陣站位：<b>${gemSeat(seat.al, seat.role)}</b></p>`;
+  h += dutyHtml(c, seat, m, false);
   h += todoHtml(c, seat, m);
   (c.parts ?? []).forEach((p) => {
     const [pre, post] = todoSplit(p.card, seat, m);
-    h += `<div class="bpart"><p class="bhead">${p.head}</p><p class="blead">${rich(p.card.lead, m)}</p>${pre}</div>${post}`;
+    h += `<div class="bpart"><p class="bhead">${p.head}</p><p class="blead">${rich(p.card.lead, m)}</p>${pre}${dutyHtml(p.card, seat, m, true)}</div>${post}`;
   });
   if (c.flow?.length && !isTl) h += `<div><p class="blabel">流程</p>${flowListHtml(c.flow, m)}</div>`;
   if (isTl && hint) h += `<p class="bhint">${TL_HINT}</p>`;
