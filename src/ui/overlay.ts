@@ -121,7 +121,7 @@ function renderReady(session: Session): void {
     ? `<p class="okeys">常錯：${wk.names.join('、')}　<button class="btn ghost sm" id="oWeak">只練這幾個</button></p>` : '';
   ov.innerHTML = `<div class="ocard oready"><h2>${D.name}</h2>${sub}${from}${seat}${starts}
     ${mobile && !first ? stratRowHtml(cfg.strategy) : ''}${keys}${weak}
-    ${mobile ? '' : suggest ? '<p class="muted">Enter＝看示範（焦點在「看示範」上）</p>' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
+    ${mobile ? '' : suggest ? '<p class="muted">Enter＝看示範</p>' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
   bindStratRow(ov, session);
   ov.querySelectorAll<HTMLButtonElement>('[data-al]').forEach((b) => { b.onclick = () => setSeat(session, { al: b.dataset.al as Alliance }, false); });
   ov.querySelectorAll<HTMLButtonElement>('[data-role]').forEach((b) => { b.onclick = () => setSeat(session, { role: b.dataset.role as Role }, false); });
