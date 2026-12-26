@@ -33,6 +33,8 @@ export interface Gloss {
   /** 對應的機制說明（drills/mechinfo.ts 的名稱；預設＝官方名） */
   mech?: string;
   phases?: PhaseTag[];
+  /** 分類的顯示名稱（沒有就照 cat；例如阿托莫斯放在小王招式這一類，但顯示「小怪」） */
+  catLabel?: string;
 }
 
 /** 王招式／小王招式：徽章字、分類、一句話說明、出現階段 */
@@ -73,6 +75,12 @@ const ACTION_META: Record<string, { cat: 'boss' | 'add'; badge: string; short: s
 const ADD_FLOOD: Gloss = {
   id: 'add-flood', cat: 'add', name: '暗之氾濫（小王）', en: 'Flood of Darkness', badge: '斷', alias: ['小王暗之氾濫', '小王的暗之氾濫', '暗之氾濫（小王，打斷）'], keys: ['打斷', '插言'],
   short: '小王的全場 AOE，可以打斷。', mech: '暗之氾濫（小王）', phases: ['P3'],
+};
+
+/** 阿托莫斯：P3 外場環狀地板斜角的小怪（不是招式，放在小王這一類一起篩選，分類顯示「小怪」） */
+const ATOMOS_GLOSS: Gloss = {
+  id: 'mob-atomos', cat: 'add', catLabel: '小怪', name: '阿托莫斯', en: 'Atomos', badge: '托', alias: ['傳送區'], keys: ['小怪', '亞託莫斯', '傳送', '吸血'],
+  short: '華容道外場環狀地板四個斜角出現的小怪，15 秒內要打掉。', mech: '阿托莫斯', phases: ['P3'],
 };
 
 /** 玩家狀態（Status）：Icon ID 見 XIVAPI（研究筆記 icons.md） */
@@ -141,6 +149,7 @@ export const GLOSSARY: Gloss[] = [
     return { id: `a-${t.ids?.[0] ?? t.official}`, cat: m.cat, name: t.official, common: t.common, en: t.en, badge: m.badge, short: m.short, phases: m.phases, mech: m.mech, alias: m.alias, keys: m.keys };
   }),
   ADD_FLOOD,
+  ATOMOS_GLOSS,
   ...STATUS,
   ...SKILL,
   ...POS.map(([name, short, alias, effect]): Gloss => ({ id: `pos-${name.replace(/\s/g, '')}`, cat: 'pos', name, short, alias, effect })),

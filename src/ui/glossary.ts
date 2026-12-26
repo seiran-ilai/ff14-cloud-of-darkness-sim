@@ -49,7 +49,7 @@ export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = fals
   const m = mechInfo(g.mech ?? g.name, s);
   const nick = g.common ? `<span class="gcommon">（俗稱 ${g.common}）</span>` : g.cat === 'pos' && g.alias?.length ? `<span class="gcommon">（也叫 ${g.alias.join('、')}）</span>` : '';
   const names = `<b>${g.name}</b>${nick}${g.en ? `<span class="gen">${g.en}</span>` : ''}`;
-  const meta = [CAT_NAME[g.cat], ...(g.phases ?? [])].join('・');
+  const meta = [g.catLabel ?? CAT_NAME[g.cat], ...(g.phases ?? [])].join('・');
   const mark = g.cat === 'pos' ? '' : badgeHtml(g);
   let how = '';
   if (m) {
@@ -165,7 +165,7 @@ function showTip(target: HTMLElement, withButton: boolean): void {
   const g = glossById(target.dataset.t ?? '');
   if (!g) return;
   const t = tipEl();
-  t.innerHTML = `<div class="tthd">${badgeHtml(g)}<b>${g.name}</b>${g.common ? `<span class="gcommon">俗稱 ${g.common}</span>` : ''}<span class="gcat gc-${g.cat}">${CAT_NAME[g.cat]}</span></div><p>${g.short}</p>`
+  t.innerHTML = `<div class="tthd">${badgeHtml(g)}<b>${g.name}</b>${g.common ? `<span class="gcommon">俗稱 ${g.common}</span>` : ''}<span class="gcat gc-${g.cat}">${g.catLabel ?? CAT_NAME[g.cat]}</span></div><p>${g.short}</p>`
     + (withButton ? `<button class="btn sm" data-open="${g.id}">看圖鑑</button>` : '<span class="tthint">點一下打開圖鑑</span>');
   t.hidden = false;
   tipFor = target;

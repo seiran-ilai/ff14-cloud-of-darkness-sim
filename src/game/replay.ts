@@ -27,6 +27,8 @@ export function snapshot(G: GameState): Frame {
       links: G.p2.links.slice(),
       innerTowers: G.p2.innerTowers.slice(),
       outerTowers: G.p2.outerTowers.slice(),
+      atomos: G.p2.atomos.map((a) => ({ ...a })),
+      pads: G.p2.pads.map((p) => ({ ...p, stepped: [] })),
       reserve: new Map(),
     },
   };

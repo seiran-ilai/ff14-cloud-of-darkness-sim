@@ -32,6 +32,14 @@ export interface Thorn { x: number; y: number; cell: number; owner: number; sinc
 /** 連線：荊棘叢生（從荊棘到人）或內場兩人互連（a、b 實體索引） */
 export interface Link { x?: number; y?: number; a: number; b?: number; until: number }
 
+/**
+ * 阿托莫斯（小怪）：外場環狀地板斜角；north＝北邊那隻；killer＝負責打的人（實體索引）；
+ * left＝還要打幾秒；hitAt＝最後一次被打的時間（畫攻擊線）；tether＝沒打掉時連線的人（−1 沒有）；dead＝打掉了
+ */
+export interface Atomos { x: number; y: number; side: Side; north: boolean; born: number; killer: number; left: number; hitAt: number; tether: number; dead: boolean }
+/** 阿托莫斯打掉後留下的傳送區；stepped＝已經踩過的人（實體索引，每人只記一次） */
+export interface Pad { x: number; y: number; stepped: number[] }
+
 /** 內場塔：cells 是格子索引；need = 需要的人數（單人 1、雙人 2，雙人塔橫跨 2 格） */
 export interface InnerTower { cells: number[]; need: number }
 /** 外場三人塔 */
@@ -62,6 +70,9 @@ export interface P2State {
   vanished: boolean;
   /** 內場各角落目前生效的換格規劃編號（新的規劃開始，舊的就停） */
   plan: number[];
+  /** 阿托莫斯與傳送區 */
+  atomos: Atomos[];
+  pads: Pad[];
 }
 
 export function createP2(): P2State {
@@ -69,7 +80,7 @@ export function createP2(): P2State {
     cells: CELLS.map(() => ({ who: -1, stand: 0, doomAt: null, goneUntil: null })),
     sb: [{ side: -1, glow: null }, { side: 1, glow: null }],
     innerTowers: [], outerTowers: [], bleedUntil: 0, reserve: new Map(), busyUntil: 0, chaseUntil: 0, tripleUntil: 0,
-    thorns: [], links: [], fear: null, aura: null, vanished: false, plan: [0, 0, 0, 0],
+    thorns: [], links: [], fear: null, aura: null, vanished: false, plan: [0, 0, 0, 0], atomos: [], pads: [],
   };
 }
 

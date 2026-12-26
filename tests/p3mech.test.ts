@@ -320,7 +320,8 @@ describe('換位後的順序和時間照 cactbot（相對混沌迫近判定，�
       expect(tr + TRIPLE.cast + 2 * TRIPLE.gap).toBeLessThanOrEqual(56.2 + 7 + 0.01);
       // 順序：詛咒 → 波動球 → 跳躍 → 深暗領域 → 潛地式 → 三重 → 恐懼 → 跳躍 → 凝聚／分散 → 小王暗之氾濫 → 雲散 → 暗之氾濫
       const order = ['波動的詛咒', '波動球', '跳躍波動砲', '深暗領域', '潛地式波動砲', '三重暗之戰技', '恐懼之雲', '跳躍波動砲', '波動砲', '暗之氾濫（小王', '雲散', '暗之氾濫（階段結束'];
-      const names = after.filter((x) => !x.label.startsWith('混沌迫近') && !x.label.startsWith('詛咒式')).map((x) => x.label);
+      // 阿托莫斯（小怪出現，不是招式）另見 tests/atomos.test.ts
+      const names = after.filter((x) => !x.label.startsWith('混沌迫近') && !x.label.startsWith('詛咒式') && !x.label.startsWith('阿托莫斯')).map((x) => x.label);
       expect(names.length).toBe(order.length);
       names.forEach((n, i) => expect(n.includes(order[i]) || n.startsWith(order[i]), `${i} ${n}`).toBe(true));
     });

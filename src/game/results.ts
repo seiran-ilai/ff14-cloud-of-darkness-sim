@@ -29,7 +29,7 @@ export function warn(G: GameState, tag: string, text: string, fix?: Fix): void {
  * 陰冷擁抱（攥魂之手）從結束前 10 秒開始，才來得及跑去外周。
  */
 function mechStart(G: GameState): number {
-  const s = G.seq.filter((x) => x.t <= G.t + 0.01).pop();
+  const s = G.seq.filter((x) => x.t <= G.t + 0.01 && !x.noStart).pop();
   if (!s) return 0;
   return Math.max(0, s.emb ? s.t - 10 : s.t);
 }
