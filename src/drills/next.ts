@@ -36,9 +36,9 @@ export interface NextInput {
   firstFail?: { t: number; name: string };
 }
 
-/** 單一機制的兩列（和頁首按鈕順序相同）：P2／P4 魔法陣、P3 華容道 */
+/** 單一機制的兩列（和頁首按鈕順序相同）：P2／P4 魔法陣、P3 華容道（時間軸 1／2 在階段列，不算機制） */
 const mechRows = (): string[][] => [
-  ['tl1', 'tl2', ...Object.keys(singles)],
+  Object.keys(singles),
   Object.keys(DRILLS).filter((k) => DRILLS[k].group === 'p2'),
 ];
 
@@ -87,6 +87,9 @@ export function nextSteps(i: NextInput): NextBtn[] {
     if (run.start !== 'p4') out.push({ label: '從這段連續打到最後', act: { kind: 'drill', key: runKey('cont', run.start) } });
     return out;
   }
+  // 只練一套時間軸（階段列的時間軸 1／2）：時間軸 1 → 時間軸 2 → P3 華容道
+  if (i.key === 'tl1') return [{ label: '接著練：時間軸 2', act: { kind: 'drill', key: 'tl2' } }, AGAIN];
+  if (i.key === 'tl2') return [{ label: '接著練：P3 華容道', act: { kind: 'drill', key: runKey('one', 'p3') } }, AGAIN];
   if (other) return [AGAIN, DEMO];
   const nk = nextMech(i.key, i.strategy, i.al, i.role);
   if (!nk) return [AGAIN, DEMO];

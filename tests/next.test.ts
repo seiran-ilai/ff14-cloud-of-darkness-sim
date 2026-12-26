@@ -22,7 +22,9 @@ describe('結算卡的下一步', () => {
     expect(labels({ streak: 3 })[1]).toBe('再練一次（R）');
   });
   it('下一招：同一列的下一個，跳過跟座位無關的；列尾接下一列', () => {
-    expect(nextMech('tl1', 'idyll', 'A', 'D3')).toBe('tl2');
+    expect(nextMech('embrace', 'idyll', 'A', 'D3')).toBe('volley');
+    // 時間軸 1／2 移到階段列，不在機制列裡
+    expect(nextMech('tl1', 'idyll', 'A', 'D3')).toBeNull();
     // A 隊 D3 是外場：P3 的格子（p2grid）與座位無關要跳過
     const n = nextMech('p2open', 'idyll', 'A', 'D3');
     expect(n).not.toBe('p2grid');
@@ -33,6 +35,11 @@ describe('結算卡的下一步', () => {
     expect(s[0].act).toEqual({ kind: 'drill', key: 'run:one:p2' });
     expect(s[2].act).toEqual({ kind: 'drill', key: 'run:cont:p1' });
     expect(labels({ key: 'run:one:p3' })[0]).toBe('接著練：從 P1 連續打到最後');
+  });
+  it('只練一套時間軸成功：時間軸 1 → 時間軸 2 → P3 華容道', () => {
+    expect(nextSteps({ ...base, key: 'tl1' }).map((b) => [b.label, b.act])).toEqual([
+      ['接著練：時間軸 2', { kind: 'drill', key: 'tl2' }], ['再練一次（R）', { kind: 'retry' }]]);
+    expect(nextSteps({ ...base, key: 'tl2' })[0]).toEqual({ label: '接著練：P3 華容道', act: { kind: 'drill', key: 'run:one:p3' } });
   });
   it('連續打到最後成功：再練一次、改用失誤不停驗收', () => {
     expect(labels({ key: 'run:cont:p1' })).toEqual(['再練一次（R）', '改用失誤不停驗收']);

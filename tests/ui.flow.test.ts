@@ -72,8 +72,57 @@ describe('使用者流程', () => {
     expect(document.querySelectorAll('#ov .count').length).toBe(1);
   });
 
-  it('換練習項目才回準備卡；確認過座位後顯示座位那一行', () => {
+  it('練習中換練習項目、座位、打法先確認：繼續這局不換，Esc 也是繼續；暫停中直接換', () => {
+    const conf = (): boolean => !$('#swConfirm')!.hidden;
+    // 倒數中（上一段按了 R）
+    expect(sim().G.state).toBe('count');
+    const drill = localStorage.getItem('codsim:drill');
     click('#drillsTl [data-k="run:one:p3"]');
+    expect(conf()).toBe(true);
+    expect($('#swQ')!.textContent).toBe('目前這局會中斷，確定要換嗎？');
+    expect($('#swWhat')!.textContent).toContain('P3 華容道');
+    expect(document.activeElement).toBe($('#swStay'));
+    // 視窗開著：遊戲不推進，按鍵不傳給遊戲
+    const cT = sim().G.countT, seed = sim().G.rng.seed;
+    frames(60);
+    key('KeyR');
+    expect(sim().G.countT).toBe(cT);
+    expect(sim().G.rng.seed).toBe(seed);
+    click('#swStay');
+    expect(conf()).toBe(false);
+    expect(localStorage.getItem('codsim:drill')).toBe(drill);
+    expect(sim().G.rng.seed).toBe(seed);
+    // 座位、打法同樣先確認；Esc＝繼續這局
+    click('#alSeg [data-v="B"]');
+    expect($('#swWhat')!.textContent).toBe('換成：B 隊 H1');
+    key('Escape');
+    expect(conf()).toBe(false);
+    expect($('#alSeg [aria-pressed="true"]')!.textContent).toBe('A');
+    click('#stratSeg [data-v="zy"]');
+    expect(conf()).toBe(true);
+    click('#swStay');
+    expect($('#stratSeg [aria-pressed="true"]')!.dataset.v).toBe('idyll');
+    // 進行中也要確認
+    frames(60 * 4);
+    expect(sim().G.state).toBe('run');
+    click('[data-k="tl1"]');
+    expect(conf()).toBe(true);
+    click('#swStay');
+    // 暫停中：直接換，不確認
+    key('Escape');
+    expect(sim().G.paused).toBe(true);
+    click('#drillsTl [data-k="run:one:p2"]');
+    expect(conf()).toBe(false);
+    expect(localStorage.getItem('codsim:drill')).toBe('"run:one:p2"');
+    // 開始倒數後換：確認「換過去」才換
+    key('Enter');
+    expect(sim().G.state).toBe('count');
+    click('#drillsTl [data-k="run:one:p3"]');
+    click('#swGo');
+    expect(conf()).toBe(false);
+  });
+
+  it('換練習項目才回準備卡；確認過座位後顯示座位那一行', () => {
     expect($('#ov [data-mode]')).not.toBeNull();
     expect($('#ov .oseatpick')).toBeNull();
     expect($('#oSeat')).not.toBeNull();
@@ -104,7 +153,9 @@ describe('使用者流程', () => {
   });
 
   it('示範中標籤：點一下改成自己練（同一局）', () => {
+    // 上一段「自己練這一局」正在倒數：換練習方式要先確認
     click('#drillsMode [data-mode="mech"]');
+    click('#swGo');
     click('[data-k="petrify"]');
     key('KeyT');
     frames(60 * 4);
@@ -121,7 +172,10 @@ describe('使用者流程', () => {
   });
 
   it('時間軸：點一下直接倒數；起點秒數和時間軸一致，並記住（換項目再回來可以從這裡繼續）', () => {
-    click('[data-k="tl1"]');
+    // 時間軸 1／2 在階段列（單一階段）
+    click('#drillsMode [data-mode="one"]');
+    click('#swGo'); // 上一段改成自己練，正在倒數
+    click('#drillsTl [data-k="tl1"]');
     const row = [...document.querySelectorAll<HTMLButtonElement>('#seq [data-from]')].find((b) => b.textContent!.includes('超石化'))!;
     const at = row.querySelector('span')!.textContent!;
     row.click();
@@ -130,8 +184,9 @@ describe('使用者流程', () => {
     const saved = JSON.parse(localStorage.getItem('codsim:startAt')!).tl1;
     expect(saved.name).toBe('超石化');
     expect(saved.seed).toBe(sim().G.rng.seed);
-    // 換別的項目再換回來（等於重新整理後）：準備卡顯示上次的起點
+    // 換別的項目再換回來（等於重新整理後）：準備卡顯示上次的起點（正在倒數，換之前先確認）
     click('[data-k="tl2"]');
+    click('#swGo');
     click('[data-k="tl1"]');
     expect($('#ov [data-mode]')).not.toBeNull();
     expect($('#ov .ofrom')!.textContent).toContain(`上次練到 ${at} 超石化`);
@@ -176,6 +231,7 @@ describe('使用者流程', () => {
 
   it('從頭開始：清掉記住的起點', () => {
     click('[data-k="tl2"]');
+    click('#swGo');
     click('[data-k="tl1"]');
     click('#oLast');
     click('#bFrom0');
@@ -185,11 +241,54 @@ describe('使用者流程', () => {
 
   it('機制教學連結帶上目前的練習；機制清單上方有虛線說明', () => {
     click('[data-k="petrify"]');
+    click('#swGo');
     expect(document.getElementById('guideLink')!.getAttribute('href')).toBe('./guide.html?strategy=idyll#k-petrify');
     expect(document.getElementById('guideLink')!.getAttribute('target')).toBe('cod-guide');
     click('#drillsMode [data-mode="mech"]');
     // A 隊 H1 在內場：磔殺、波動的詛咒這類按鈕變淡，上方出現說明
     expect(document.getElementById('dimNote')!.hidden).toBe(false);
     expect(document.getElementById('dimNote')!.textContent).toContain('虛線＝跟你的座位無關');
+  });
+  it('圖鑑「練這招」：王招式、小王招式才有；切到對應的練習項目和起點，停在準備卡；練習中先確認', () => {
+    const search = (q: string): void => {
+      // 快捷鍵 / 是開關：圖鑑關著才按
+      if (document.getElementById('gloss')?.hidden !== false) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true }));
+      const inp = $('#glossQ') as HTMLInputElement;
+      inp.value = q;
+      inp.dispatchEvent(new Event('input'));
+    };
+    /** 圖鑑裡名稱是 n 的那一筆 */
+    const item = (n: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('#glossList .glitem')].find((x) => x.querySelector('.gnames b')!.textContent === n)!;
+    // 狀態、站位用語沒有；阿托莫斯找不到起點，也沒有
+    search('');
+    const items = [...document.querySelectorAll<HTMLElement>('#glossList .glitem')];
+    const move = (x: HTMLElement): boolean => /^(王招式|小王招式|小怪)/.test(x.querySelector('.gmeta')!.textContent!);
+    expect(items.filter((x) => !move(x)).some((x) => x.querySelector('[data-practice]'))).toBe(false);
+    expect(items.filter((x) => move(x) && !x.querySelector('[data-practice]')).map((x) => x.querySelector('.gnames b')!.textContent)).toEqual(['阿托莫斯']);
+    // 只記得俗稱：搜「核爆」→ 火光 → 練這招（目前是準備卡，不用確認）
+    search('核爆');
+    expect(item('火光').querySelector('[data-practice]')!.textContent).toBe('練這招 →');
+    item('火光').querySelector<HTMLElement>('[data-practice]')!.click();
+    expect(document.getElementById('gloss')!.hidden).toBe(true);
+    expect(localStorage.getItem('codsim:drill')).toBe('"flareholy"');
+    expect(sim().G.state).toBe('ready');
+    expect($('#ov [data-mode]')).not.toBeNull();
+    expect($('#drillsOne [data-k="flareholy"]')!.getAttribute('aria-pressed')).toBe('true');
+    // 開始練：倒數中點「黑暗神聖」的練這招 → 先確認；繼續這局就留在圖鑑
+    key('Enter');
+    expect(sim().G.state).toBe('count');
+    search('黑暗神聖');
+    item('黑暗神聖').querySelector<HTMLElement>('[data-practice]')!.click();
+    expect($('#swConfirm')!.hidden).toBe(false);
+    expect($('#swWhat')!.textContent).toBe('換成：黑暗神聖');
+    click('#swStay');
+    expect(document.getElementById('gloss')!.hidden).toBe(false);
+    expect(sim().G.state).toBe('count');
+    // 換過去：起點設在黑暗神聖，準備卡寫從那招開始
+    item('黑暗神聖').querySelector<HTMLElement>('[data-practice]')!.click();
+    click('#swGo');
+    expect(document.getElementById('gloss')!.hidden).toBe(true);
+    expect(sim().G.state).toBe('ready');
+    expect(ovText()).toContain('黑暗神聖開始');
   });
 });

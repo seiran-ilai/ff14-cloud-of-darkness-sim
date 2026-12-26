@@ -156,3 +156,24 @@ describe('手機寬度的圖鑑（jsdom 不套 @media，這裡把 glossary.css �
     expect(getComputedStyle(document.querySelector('#glossList dl.gcases')!).gridTemplateColumns).toBe('minmax(8em,30%) 1fr');
   });
 });
+
+describe('頁首主標題的字級', () => {
+  const html = readFileSync(resolve(__dirname, '../index.html'), 'utf8');
+  const css = readFileSync(resolve(__dirname, '../src/styles/layout.css'), 'utf8');
+  const tokens = readFileSync(resolve(__dirname, '../src/styles/tokens.css'), 'utf8');
+  it('index.html 寫的主標題字級和 layout.css 相同（樣式表由程式載入，靜態檢查只看得到 HTML）', () => {
+    const inHtml = /<style>h1\{font-size:([^}]+)\}<\/style>/.exec(html)?.[1];
+    const inCss = /(?:^|\n)h1\{[^}]*font-size:([^;}]+)/.exec(css)?.[1];
+    expect(inHtml).toBeTruthy();
+    expect(inHtml).toBe(inCss);
+  });
+  it('主標題至少是內文的 1.25 倍（桌面最小值對內文 14px、手機 22px 對 15px）', () => {
+    const h1 = /(?:^|\n)h1\{[^}]*font-size:([^;}]+)/.exec(css)![1];
+    const min = Number(/clamp\((\d+)px/.exec(h1)![1]);
+    const body = Number(/--fs-md:(\d+)px/.exec(tokens)![1]);
+    const mH1 = Number(/body\.mobile h1\{font-size:(\d+)px/.exec(css)![1]);
+    const mBody = Number(/body\.mobile\{font-size:(\d+)px/.exec(css)![1]);
+    expect(min / body).toBeGreaterThanOrEqual(1.25);
+    expect(mH1 / mBody).toBeGreaterThanOrEqual(1.25);
+  });
+});

@@ -34,9 +34,9 @@ export function unrelated(key: string, al: Alliance, role: Role, s: Strategy): s
   }
 }
 
-/** P3 華容道的座位說明（顯示在職能旁邊） */
-/** 頁首座位資訊：「P3」灰字，後面是位置 */
-export const seatHtml = (al: Alliance, role: Role): string => seatText(al, role).replace(/^P3：/, '<span class="muted">P3</span> ');
+/** 頁首座位資訊（顯示在職能旁邊）：「P3 華容道：」灰字，後面是位置，例如「P3 華容道：西平臺」 */
+export const seatHtml = (al: Alliance, role: Role): string => seatText(al, role).replace(/^P3：/, '<span class="muted">P3 華容道：</span>');
+/** P3 華容道的座位說明（純文字，「P3：西平臺」；準備卡、教學頁另外加上「華容道」） */
 export function seatText(al: Alliance, role: Role): string {
   const z = zoneOf(al, role);
   if (z !== 'in') return `P3：${z < 0 ? '西平臺' : '東平臺'}`;

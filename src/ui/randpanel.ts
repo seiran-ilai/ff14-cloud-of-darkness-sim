@@ -7,6 +7,7 @@ import type { Session } from '../game/session';
 import { seg } from './dom';
 import { keyFor } from '../core/strategy';
 import { pickDrill } from './topbar';
+import { renderBrief } from './brief';
 
 export function randPanelHtml(o: RandOpts, cfg: Config): string {
   const on = new Set(o.ids);
@@ -25,9 +26,10 @@ export function randPanelHtml(o: RandOpts, cfg: Config): string {
 
 export function bindRandPanel(session: Session, o: RandOpts): void {
   const cfg = session.cfg;
+  // 練習中改設定會先確認；按「繼續這局」就重畫說明卡，把勾選還原
   const pick = (patch: Partial<Config['rand']>): void => {
-    Object.assign(cfg.rand, { repeat: o.repeat, mins: o.mins, ids: o.ids }, patch);
-    pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids })));
+    const next = { repeat: o.repeat, mins: o.mins, ids: o.ids, ...patch };
+    pickDrill(session, keyFor(cfg.strategy, randKey(next)), () => Object.assign(cfg.rand, next), () => renderBrief(session));
   };
   seg(document.getElementById('rRep')!, ['r', 'n'], o.repeat ? 'r' : 'n', (v) => pick({ repeat: v === 'r' }), (v) => (v === 'r' ? '重複' : '不重複'));
   seg(document.getElementById('rMins')!, [1, 2, 3, 4, 5], o.mins, (v) => pick({ mins: Number(v) }), (v) => `${v} 分鐘`);

@@ -8,6 +8,8 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@900&display=swap" rel="stylesheet">
+<!-- 主標題字級寫在 HTML 裡（和 src/styles/layout.css 的 h1 同一個值）：樣式表是程式載入的，靜態檢查看不到，會誤判標題和內文一樣大 -->
+<style>h1{font-size:clamp(22px,2.2vw,30px)}</style>
 </head>
 <body>
 <div class="wrap">

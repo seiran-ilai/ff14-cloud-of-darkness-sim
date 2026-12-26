@@ -3,6 +3,10 @@
 .mcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(100%,740px);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .mcard h2{margin:0;font-family:var(--f-display);font-size:22px}
 .mcard.narrow{max-width:520px}
+/* 練習中換項目的確認（ui/guard.ts）：疊在圖鑑、設定上面 */
+.modal.swconfirm{z-index:50}
+.swconfirm .mcard{max-width:440px}
+.swconfirm .mcard p{margin:0}
 .mhead{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .mhead.mwrap{flex-wrap:wrap;gap:8px} /* 不用 .wrap：和頁面外框 .wrap 同名，會被置中成一欄 */
 /* 設定分三組（畫面／操作／練習）＋技能列：組間 16px、組內 8px */

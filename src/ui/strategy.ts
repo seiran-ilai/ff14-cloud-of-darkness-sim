@@ -7,12 +7,18 @@ import type { Session } from '../game/session';
 import { $, seg } from './dom';
 import { footerHtml } from './sources';
 import { renderTop } from './topbar';
+import { guardSwitch } from './guard';
 
 const label = (v: Strategy): string => STRATEGY_NAME[v];
 
+/** 換打法（練習中先確認，見 guard.ts） */
 export function switchStrategy(session: Session, s: Strategy): void {
+  if (session.cfg.strategy === s) return;
+  guardSwitch(session, `換成：${STRATEGY_NAME[s]}`, () => switchNow(session, s));
+}
+
+function switchNow(session: Session, s: Strategy): void {
   const cfg = session.cfg;
-  if (cfg.strategy === s) return;
   setStrategy(cfg, s, () => true);
   session.startAt = 0;
   saveConfig(cfg);

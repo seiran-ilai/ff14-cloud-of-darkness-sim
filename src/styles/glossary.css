@@ -52,6 +52,8 @@
 .glitem{position:relative;border:1px solid var(--line);border-radius:10px;padding:9px 12px 10px;display:block;flex:none;background:rgba(255,255,255,.015)}
 .glitem>*+*{margin-top:5px}
 .glitem.hl{border-color:var(--gold);box-shadow:0 0 0 2px rgba(233,185,73,.3)}
+/* 練這招（王招式、小王招式；有對應的練習項目和起點才出現） */
+.gpract{margin:0}
 .ghd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding-right:4.5em}
 .ghd>.gbadge,.ghd>.gicon{flex:none}
 .glitem .gbadge{width:28px;height:28px;font-size:var(--fs-lg);border-radius:6px}

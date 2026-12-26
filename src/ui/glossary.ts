@@ -16,6 +16,11 @@ const FILTERS: (TermCat | 'all')[] = ['all', 'boss', 'add', 'status', 'skill', '
 let cat: TermCat | 'all' = 'all';
 let onOpen: (() => void) | null = null;
 
+/** 王招式、小王招式的「練這招」：has＝有沒有對應的練習項目和起點（沒有就不顯示按鈕），go＝切過去 */
+export interface PracticeHook { has(g: Gloss): boolean; go(g: Gloss): void }
+let practice: PracticeHook | null = null;
+const canPractice = (g: Gloss): boolean => (g.cat === 'boss' || g.cat === 'add') && !!practice?.has(g);
+
 /** 圖示或徽章（王／小王招式用顏色徽章；遊戲的王技能圖示都是同一個通用圖示） */
 export function badgeHtml(g: Gloss, cls = ''): string {
   if (g.icon) return `<img class="gicon ${cls}" src="${iconSrc(g.icon)}" alt="">`;
@@ -45,7 +50,7 @@ function moreItems(g: Gloss, effect: string | undefined, tell: string | undefine
  * 圖鑑一筆：標題列（方塊＋名稱＋灰字俗稱＋英文名；第二行灰字分類・階段）→ 摘要 → 處理（先看＋情況表，或退回 how）→ 細節（收合）。
  * 打法只在視窗頂端標一次；子言+MMW 和イディル改不同的招式才在「處理」旁標「子言+MMW 專用」。
  */
-export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = false): string {
+export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = false, withPractice = false): string {
   const m = mechInfo(g.mech ?? g.name, s);
   const nick = g.common ? `<span class="gcommon">（俗稱 ${g.common}）</span>` : g.cat === 'pos' && g.alias?.length ? `<span class="gcommon">（也叫 ${g.alias.join('、')}）</span>` : '';
   const names = `<b>${g.name}</b>${nick}${g.en ? `<span class="gen">${g.en}</span>` : ''}`;
@@ -68,6 +73,7 @@ export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = fals
   return `<article class="glitem" id="g-${g.id}" data-id="${g.id}">
     <div class="ghd${mark ? '' : ' nob'}">${mark}<div class="gnames">${names}</div><p class="gmeta gc-${g.cat}">${meta}</p></div>
     ${body}
+    ${withPractice ? `<p class="gpract"><button class="btn ghost sm" data-practice="${g.id}">練這招 →</button></p>` : ''}
   </article>`;
 }
 
@@ -99,6 +105,11 @@ function ensure(): HTMLElement {
   });
   el.querySelector('#glossClose')!.addEventListener('click', closeGlossary);
   el.addEventListener('click', (e) => { if (e.target === el) closeGlossary(); });
+  el.querySelector('#glossList')!.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-practice]');
+    const g = b && glossById(b.dataset.practice!);
+    if (g && practice) practice.go(g);
+  });
   return el;
 }
 
@@ -108,7 +119,7 @@ function renderList(): void {
   const list = searchGlossary(q, cat), s = getInfoStrategy();
   el.querySelector('#glossStrat')!.innerHTML = `處理方式依目前打法：<b>${STRATEGY_NAME[s]}</b>`;
   // 搜尋結果只有 1 筆：細節直接展開
-  el.querySelector('#glossList')!.innerHTML = list.length ? list.map((g) => entryHtml(g, s, list.length === 1)).join('') : '<p class="muted">找不到符合的項目。</p>';
+  el.querySelector('#glossList')!.innerHTML = list.length ? list.map((g) => entryHtml(g, s, list.length === 1, canPractice(g))).join('') : '<p class="muted">找不到符合的項目。</p>';
 }
 
 export const isGlossaryOpen = (): boolean => !!document.getElementById('gloss') && !document.getElementById('gloss')!.hidden;
@@ -184,9 +195,10 @@ function hideTip(): void {
 const hoverable = (): boolean => typeof matchMedia === 'function' && matchMedia('(hover: hover)').matches;
 
 let bound = false;
-/** 綁定名詞小卡與快捷鍵（整頁一次）；opened：圖鑑打開時要做的事（例如暫停遊戲） */
-export function initGlossary(opts: { opened?: () => void } = {}): void {
+/** 綁定名詞小卡與快捷鍵（整頁一次）；opened：圖鑑打開時要做的事（例如暫停遊戲）；practice：「練這招」按鈕 */
+export function initGlossary(opts: { opened?: () => void; practice?: PracticeHook } = {}): void {
   onOpen = opts.opened ?? null;
+  practice = opts.practice ?? null;
   if (bound) return;
   bound = true;
   document.addEventListener('mouseover', (e) => {

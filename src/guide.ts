@@ -35,6 +35,9 @@ import { glossIn } from './core/glossary';
 import { badgeHtml } from './ui/glossary';
 import { store } from './core/storage';
 import { GUIDE_WINDOW, SIM_WINDOW } from './ui/guidelink';
+import { MECH_DRILL } from './drills/mechdrill';
+import { mechStart } from './game/mechstart';
+import { saveLastStart } from './game/startpoint';
 
 /** 排序：依機制（原本的段落）／依時間軸（照實戰先後，P3 分換位前後）；玩家的選擇記在 localStorage */
 type View = 'mech' | 'tl';
@@ -135,14 +138,7 @@ function activate(k: string): void {
   ($('gsel') as HTMLSelectElement).value = k;
 }
 
-/** 每個機制在模擬器裡最適合練的項目（P1 開場、P3 開場這兩段裡的機制就練那一段） */
-const MECH_DRILL: Record<string, string> = {
-  暗之刃: 'blade', 暗之大氾濫: 'opener', 暗之氾濫: 'run:one:p2', 陰冷擁抱: 'embrace', 齊射式波動砲: 'volley', 火光: 'flareholy', 黑暗神聖: 'flareholy',
-  連射式波動砲: 'beam', 超勁風: 'aero', 極死: 'death', 超賦: 'blade', 超石化: 'petrify',
-  深暗領域: 'p2open', 三重暗之戰技: 'p3tower', 波動球: 'p3tower', 恐懼之雲: 'p3fear', 波動的詛咒: 'p3curse', 種子彈: 'p3seed', 荊棘叢生: 'p3seed',
-  '暗之氾濫（小王）': 'p3interrupt', 凝聚式波動砲: 'p3charge', 分散式波動砲: 'p3charge', 磔殺: 'p3impale', 迴旋式波動砲: 'p3spin', 跳躍波動砲: 'p3spin',
-  混沌迫近: 'p3swap', 潛地式波動砲: 'p3dive', 雲散: 'run:one:p3',
-};
+/** 「練這招」的練習項目（對照表在 drills/mechdrill.ts，和模擬器的圖鑑共用；P1 開場、P3 開場這兩段裡的機制就練那一段） */
 const drillForMech = (n: string, sectionKey: string): string =>
   DK(sectionKey === 'opener' || sectionKey === 'p2open' ? sectionKey : MECH_DRILL[n] ?? sectionKey);
 
@@ -308,8 +304,25 @@ function frame(now: number): void {
   requestAnimationFrame(frame);
 }
 
+/** 到模擬器練這個：帶著座位與練習項目回到同名的模擬器分頁（帶著新設定重新載入）；開不了（被擋）才在這個分頁換頁 */
+function goSim(drill: string): void {
+  const c = loadConfig();
+  Object.assign(c, { drill, al: cfg.al, role: cfg.role, strategy: STRAT });
+  saveConfig(c);
+  if (!window.open('./index.html', SIM_WINDOW)) location.href = './index.html';
+}
+
 renderPage();
-initGlossary();
+// 圖鑑的「練這招」：和模擬器圖鑑同一套對照；起點不是從頭開始時記成「上次練到」，模擬器準備卡可以直接從那招繼續
+initGlossary({ practice: {
+  has: (g) => !!mechStart(cfg, g.mech ?? g.name, [g.name, ...(g.alias ?? [])]),
+  go: (g) => {
+    const p = mechStart(cfg, g.mech ?? g.name, [g.name, ...(g.alias ?? [])]);
+    if (!p) return;
+    if (p.from) saveLastStart(p.key, { ...p.from, seed: p.seed });
+    goSim(p.key);
+  },
+} });
 applyVersion();
 document.title = `暗黑之雲機制教學（${RELEASE_LABEL}）`;
 $('openGloss').onclick = () => openGlossary();
@@ -342,14 +355,7 @@ $('gbody').onclick = (e) => {
   if (see) { setView('mech', false); jump(see.dataset.see!); if (!playing) togglePlay(); return; }
   // 到模擬器練這個：帶著座位與練習項目回到模擬器
   const go = t.closest<HTMLElement>('[data-go]');
-  if (go) {
-    const c = loadConfig();
-    Object.assign(c, { drill: go.dataset.go!, al: cfg.al, role: cfg.role, strategy: STRAT });
-    saveConfig(c);
-    // 回到同名的模擬器分頁（帶著新設定重新載入）；開不了（被擋）才在這個分頁換頁
-    if (!window.open('./index.html', SIM_WINDOW)) location.href = './index.html';
-    return;
-  }
+  if (go) { goSim(go.dataset.go!); return; }
   // 選機制／樣式：這段改播指定的
   const v = t.closest<HTMLElement>('[data-vk]');
   if (v) {

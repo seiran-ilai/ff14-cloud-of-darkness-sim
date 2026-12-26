@@ -15,19 +15,22 @@ import { updHUD } from './ui/hud';
 import { renderBar, bindBar } from './ui/actionbar';
 import { renderBrief } from './ui/brief';
 import { renderOverlay } from './ui/overlay';
-import { renderTop, renderStats, bindDrillPicker, updGuideLink } from './ui/topbar';
+import { renderTop, renderStats, bindDrillPicker, updGuideLink, practiceAt } from './ui/topbar';
 import { bindSettings, isSettingsOpen, isCapturingKey, applyBig } from './ui/settings';
 import { replayActive, replayFrame, stopReplay } from './ui/replay';
 import { unlockAudio, play } from './ui/sound';
 import { bindKeyboard } from './input/keyboard';
 import { bindMouse } from './input/mouse';
 import { bindMobile, updTipCard } from './ui/mobile';
-import { initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from './ui/glossary';
+import { closeGlossary, initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from './ui/glossary';
+import { mechStart } from './game/mechstart';
+import type { Gloss } from './core/glossary';
 import { applyVersion } from './core/version';
 import { bindReport, sessionInfo } from './ui/report';
 import { updSwapNote } from './ui/swapnote';
 import { bindDemoTag, updDemoTag } from './ui/demotag';
 import { SIM_WINDOW } from './ui/guidelink';
+import { isConfirmOpen } from './ui/guard';
 
 // 同名分頁：教學頁的「到模擬器練這個」「回到模擬器」都回到這個分頁，不會多開
 window.name = SIM_WINDOW;
@@ -52,8 +55,13 @@ bindSettings(session);
 $('toggleSides').onclick = (e) => { cfg.hideSides = !cfg.hideSides; saveConfig(cfg); applyBig(cfg); (e.target as HTMLElement).blur(); };
 bindKeyboard(session);
 bindDemoTag(session);
-// 圖鑑：快捷鍵 /、上方「圖鑑」按鈕、說明文字裡的標示名詞；打開時遊戲暫停推進
-initGlossary();
+// 圖鑑：快捷鍵 /、上方「圖鑑」按鈕、說明文字裡的標示名詞；打開時遊戲暫停推進。
+// 王招式、小王招式有「練這招」：切到對應的練習項目和起點，停在準備卡（找不到起點就不顯示按鈕）
+const startOf = (g: Gloss) => mechStart(cfg, g.mech ?? g.name, [g.name, ...(g.alias ?? [])]);
+initGlossary({ practice: {
+  has: (g) => !!startOf(g),
+  go: (g) => { const p = startOf(g); if (p) practiceAt(session, p, g.name, closeGlossary); },
+} });
 setGlossaryKeyGuard(() => isSettingsOpen() || isCapturingKey());
 applyVersion();
 // 回報錯誤（頁尾、設定視窗）：按下時帶入當下的打法、練習、座位、種子
@@ -73,7 +81,7 @@ function frame(now: number): void {
     draw(rp.frame, cfg, { alpha: rp.alpha, fix: rp.check.fix, noHints: true });
   } else {
     const G = session.G;
-    if (G && !G.paused && !session.frozen && !isSettingsOpen() && !isGlossaryOpen()) session.advance(real * cfg.speed * (G.ff ? 2 : 1));
+    if (G && !G.paused && !session.frozen && !isSettingsOpen() && !isGlossaryOpen() && !isConfirmOpen()) session.advance(real * cfg.speed * (G.ff ? 2 : 1));
     draw(session.G, cfg, { alpha: session.alpha, moveTo: input.moveTo });
     updHUD(session.G, input);
     updDemoTag(session.G);

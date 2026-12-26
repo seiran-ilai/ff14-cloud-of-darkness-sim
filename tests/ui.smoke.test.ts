@@ -27,7 +27,9 @@ describe('UI 冒煙測試', () => {
   it('初始畫面：練習項目、技能列、說明、準備畫面', () => {
     expect(document.querySelectorAll('#drillsMode [data-mode]').length).toBe(4); // 單一階段／連續／單一機制／隨機
     expect(document.getElementById('drillsOne')!.hidden).toBe(true); // 方式下面只留一列：階段
-    expect(document.querySelectorAll('#drillsTl .drill').length).toBe(3); // P1、P2／P4、P3
+    // 階段列：P1、P2／P4、時間軸 1、時間軸 2、P3（時間軸 1／2 在魔法陣後面，不在機制列）
+    expect([...document.querySelectorAll('#drillsTl .drill')].map((b) => b.textContent)).toEqual(['P1 開場', 'P2／P4 魔法陣', '時間軸 1', '時間軸 2', 'P3 華容道']);
+    expect(document.querySelector('#drillsOne [data-k="tl1"]')).toBeNull();
     expect(document.querySelectorAll('#drillsOne .drill').length).toBeGreaterThan(5);
     expect(document.querySelectorAll('#bar .slot').length).toBe(5);
     expect(document.getElementById('brief')!.textContent).toContain('單一階段・P1 開場');
@@ -117,7 +119,9 @@ describe('UI 冒煙測試', () => {
     (document.querySelector('#setCam [data-v="follow"]') as HTMLButtonElement).click();
     (document.getElementById('closeSet') as HTMLButtonElement).click();
     frames(240);
-    (document.querySelector('[data-k="tl1"]') as HTMLButtonElement).click();
+    // 時間軸 1／2 在階段列（單一階段）
+    (document.querySelector('#drillsMode [data-mode="one"]') as HTMLButtonElement).click();
+    (document.querySelector('#drillsTl [data-k="tl1"]') as HTMLButtonElement).click();
     const from = [...document.querySelectorAll<HTMLButtonElement>('#seq [data-from]')].find((b) => b.textContent!.includes('超石化'))!;
     from.click();
     // 點時間軸直接倒數（不回準備卡）；起點寫招式時間，和時間軸那一列一樣

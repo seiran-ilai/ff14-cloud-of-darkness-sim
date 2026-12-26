@@ -10,7 +10,9 @@ import { parseRand, randKey } from '../drills/random';
 import { CATALOG } from '../drills/catalog';
 import { unrelated, seatHtml } from '../drills/relevance';
 
-const tl1Key = 'tl1', tl2Key = 'tl2';
+/** 魔法陣只練一套時間軸（時間軸 1／2）：放在階段列，算「單一階段」 */
+const TL_KEYS = ['tl1', 'tl2'] as const;
+const isTl = (k: string): boolean => (TL_KEYS as readonly string[]).includes(k);
 import { singleForMech, singles } from '../drills/singles';
 import type { Drill } from '../game/state';
 import type { Session } from '../game/session';
@@ -19,6 +21,8 @@ import { $, seg } from './dom';
 import { confirmSeat } from '../game/startpoint';
 import { isMobile, collapseMobile, scrollToStage } from './mobile';
 import { guideHref } from './guidelink';
+import { guardSwitch } from './guard';
+import type { MechStart } from '../game/mechstart';
 
 export function renderStats(session: Session): void {
   const s = getDrillStat(session.cfg.drill);
@@ -51,7 +55,34 @@ function renderWeak(session: Session): void {
   if (clr) clr.onclick = () => { clearMechStats(); renderWeak(session); };
 }
 
-export function pickDrill(session: Session, key: string): void {
+/**
+ * 換練習項目。練習中（倒數或進行中）先跳確認（guard.ts）：before 在確定換的時候才執行（例如記下練習方式），
+ * cancel 在按「繼續這局」時執行（例如還原隨機練習的勾選）。
+ */
+export function pickDrill(session: Session, key: string, before?: () => void, cancel?: () => void): void {
+  guardSwitch(session, `換成：${getDrill(key).name}`, () => { before?.(); pickDrillNow(session, key); }, cancel);
+}
+
+/**
+ * 圖鑑「練這招」：換到那招的練習項目，起點設在那招（同一個種子，準備卡寫「從 0:07 黑暗神聖開始」）。
+ * 停在準備卡，不直接倒數。練習中先確認；before 在確定換的時候執行（關圖鑑）。
+ */
+export function practiceAt(session: Session, p: MechStart, label: string, before?: () => void): void {
+  guardSwitch(session, `換成：${label}`, () => {
+    before?.();
+    const cfg = session.cfg;
+    cfg.drill = p.key;
+    session.startAt = p.at;
+    saveConfig(cfg);
+    renderTop(session);
+    session.newGame(false, p.seed, p.at);
+    // 手機版：和選練習項目一樣，收起練習面板、把舞台捲進畫面
+    if (isMobile()) { collapseMobile('mDrillBtn'); scrollToStage(); }
+  });
+}
+
+/** 換練習項目（不確認） */
+export function pickDrillNow(session: Session, key: string): void {
   session.cfg.drill = key;
   session.startAt = 0;
   saveConfig(session.cfg);
@@ -65,6 +96,11 @@ export function pickDrill(session: Session, key: string): void {
  * 手機版在頁首選完職能：收起座位面板、捲回舞台。
  */
 export function setSeat(session: Session, v: { al?: Alliance; role?: Role }, fromTop: boolean): void {
+  const cfg = session.cfg;
+  guardSwitch(session, `換成：${v.al ?? cfg.al} 隊 ${v.role ?? cfg.role}`, () => setSeatNow(session, v, fromTop));
+}
+
+function setSeatNow(session: Session, v: { al?: Alliance; role?: Role }, fromTop: boolean): void {
   const cfg = session.cfg;
   if (v.al) cfg.al = v.al;
   if (v.role) cfg.role = v.role;
@@ -93,7 +129,7 @@ export function renderTop(session: Session): void {
   // 方式由目前的練習判斷（不是階段也不是隨機＝單一機制），舊設定沒有 'mech' 也能對上。
   // 「只練最常錯的」（弱點練習，weak:）不屬於四種方式：四顆都不選，下面一列寫它練哪些機制
   const run = parseRun(base), rand = parseRand(base), weak = base.startsWith(WEAK_PREFIX);
-  const mode: PickMode | 'weak' = weak ? 'weak' : rand ? 'rand' : run ? (run.mode === 'cont' ? 'cont' : 'one') : 'mech';
+  const mode: PickMode | 'weak' = weak ? 'weak' : rand ? 'rand' : run ? (run.mode === 'cont' ? 'cont' : 'one') : isTl(base) ? 'one' : 'mech';
   const D = getDrill(cfg.drill);
   const MODES: [PickMode, string, string][] = [
     ['one', '單一階段', '只打選的那一個階段'],
@@ -103,19 +139,22 @@ export function renderTop(session: Session): void {
   ];
   $('drillsMode').innerHTML = row('練習方式', `<div class="modeseg" role="radiogroup">${MODES.map(([m, name, tip]) =>
     `<button class="modebtn" role="radio" data-mode="${m}" aria-checked="${m === mode}" title="${tip}">${name}</button>`).join('')}</div>`);
-  // 階段列：依練習方式換內容（P2 和 P4 機制相同，合併成一顆）
+  // 階段列：依練習方式換內容（P2 和 P4 機制相同，合併成一顆）。單一階段在魔法陣後面多兩顆「時間軸 1／2」（只練其中一套）
   const PH: [Phase, string, string][] = [['p1', 'P1 開場', '從 P1 開場'], ['p2', 'P2／P4 魔法陣', '從 P2 第一次魔法陣'], ['p3', 'P3 華容道', '從 P3 華容道']];
   if (mode === 'weak') {
     $('drillsTl').innerHTML = row('練習', `<span class="rowhint"><b>弱點練習</b>（只練最常錯的）：${D.sub}<span class="muted">。換別的練習請點上面的練習方式</span></span>`);
   } else if (mode === 'rand') {
     $('drillsTl').innerHTML = row('階段', `<span class="muted rowhint">隨機練習：在左邊的說明卡勾選要出的機制、重複與時間（目前 ${cfg.rand.mins} 分鐘・${cfg.rand.repeat ? '可重複' : '不重複'}）</span>`);
   } else {
+    const tlBtns = mode === 'one' ? TL_KEYS.map((k, i) =>
+      `<button class="drill tl" data-k="${K(k)}" aria-pressed="${k === base}" title="P2／P4 魔法陣只練時間軸 ${i + 1}：${getDrill(K(k)).sub}">時間軸 ${i + 1}</button>`).join('') : '';
     $('drillsTl').innerHTML = row('階段', PH.map(([p, one, cont]) => {
       const pressed = !!run && run.mode === (mode === 'cont' ? 'cont' : 'one') && (run.start === p || (p === 'p2' && run.start === 'p4' && mode === 'one'));
-      return `<button class="drill tl" data-k="${K(runKey(mode === 'cont' ? 'cont' : 'one', p))}" aria-pressed="${pressed}">${mode === 'cont' ? cont : one}</button>`;
+      const title = p === 'p2' && mode === 'one' ? ' title="兩套時間軸隨機一套"' : '';
+      return `<button class="drill tl" data-k="${K(runKey(mode === 'cont' ? 'cont' : 'one', p))}" aria-pressed="${pressed}"${title}>${mode === 'cont' ? cont : one}</button>${p === 'p2' ? tlBtns : ''}`;
     }).join(''));
   }
-  $('drillsOne').innerHTML = row('P2／P4 魔法陣', [tl1Key, tl2Key, ...Object.keys(singles)].map((k) => btn([k, DRILLS[k]])).join(''));
+  $('drillsOne').innerHTML = row('P2／P4 魔法陣', Object.keys(singles).map((k) => btn([k, DRILLS[k]])).join(''));
   $('drillsP2').innerHTML = row(S === 'zy' ? `P3 華容道<small>${STRATEGY_NAME[S]}</small>` : 'P3 華容道', Object.entries(DRILLS).filter(([, d]) => d.group === 'p2').map(btn).join(''));
   // 機制清單上方的小字：虛線框的按鈕是什麼意思（這個座位有變淡的按鈕才顯示）
   $('dimNote').hidden = mode !== 'mech' || !document.querySelector('#drillsOne .drill.dim, #drillsP2 .drill.dim');
@@ -150,14 +189,16 @@ export function bindDrillPicker(session: Session): void {
     const b = (e.target as HTMLElement).closest<HTMLElement>('[data-mode]');
     if (!b) return;
     const cfg = session.cfg, m = b.dataset.mode as PickMode;
-    cfg.pick = m;
-    const run = parseRun(baseKey(cfg.drill));
-    const start: Phase = run ? (run.start === 'p4' ? 'p2' : run.start) : 'p1';
+    const setPick = (): void => { cfg.pick = m; };
+    const cur = baseKey(cfg.drill), run = parseRun(cur), tl = isTl(cur);
+    // 只練一套時間軸也算單一階段：再點一次「單一階段」不換
+    if (m === 'one' && tl) { b.blur(); return; }
+    const start: Phase = run ? (run.start === 'p4' ? 'p2' : run.start) : tl ? 'p2' : 'p1';
     // 單一機制：本來就是單一機制就不換；從階段切過來選該階段的第一個機制（P3 選華容道開場，其他選陰冷擁抱）
-    const cur = baseKey(cfg.drill), keep = !run && !parseRand(cur) && !cur.startsWith(WEAK_PREFIX);
-    if (m === 'mech') pickDrill(session, keyFor(cfg.strategy, keep ? cur : run?.start === 'p3' ? Object.keys(DRILLS).find((k) => DRILLS[k].group === 'p2')! : Object.keys(singles)[0]));
-    else if (m === 'rand') pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids.length ? cfg.rand.ids : CATALOG.map((x) => x.id) })));
-    else pickDrill(session, keyFor(cfg.strategy, runKey(m, start)));
+    const keep = !run && !tl && !parseRand(cur) && !cur.startsWith(WEAK_PREFIX);
+    if (m === 'mech') pickDrill(session, keyFor(cfg.strategy, keep ? cur : run?.start === 'p3' ? Object.keys(DRILLS).find((k) => DRILLS[k].group === 'p2')! : Object.keys(singles)[0]), setPick);
+    else if (m === 'rand') pickDrill(session, keyFor(cfg.strategy, randKey({ repeat: cfg.rand.repeat, mins: cfg.rand.mins, ids: cfg.rand.ids.length ? cfg.rand.ids : CATALOG.map((x) => x.id) })), setPick);
+    else pickDrill(session, keyFor(cfg.strategy, runKey(m, start)), setPick);
     b.blur();
   };
   ['drillsTl', 'drillsOne', 'drillsP2'].forEach((id) => {
