@@ -160,7 +160,7 @@ export function seeds(G: GameState, t0: number, opts: SeedOpts = {}): number {
     // 荊棘太近：大爆炸
     for (let i = 0; i < thorns.length; i++) for (let j = i + 1; j < thorns.length; j++) {
       if (dist(thorns[i], thorns[j]) >= P3.seed.boom) continue;
-      [thorns[i], thorns[j]].forEach((t) => { const o = G.ents[t.owner]; if (!o.dead) failE(G, o, tag, '荊棘放太近，一起大爆炸'); });
+      [thorns[i], thorns[j]].forEach((t) => { const o = G.ents[t.owner]; if (!o.dead) failE(G, o, tag, '荊棘放太近，一起大爆炸', spot.has(o) ? { ...spot.get(o)!, r: 1.2, label: '放種子的位置（荊棘之間要隔開）' } : undefined); });
     }
     s.thorns = thorns;
     // 外場荊棘在平臺南北邊緣中間：原位剛好在荊棘上的人（例如 D3、D4）先往平臺外側讓 2.5 m
@@ -200,7 +200,8 @@ function thornWatch(G: GameState, from: number, until: number): void {
         if (e.dead || hurt.has(e)) return;
         if (G.p2!.thorns.some((th) => G.t >= th.since && hitCircle(e, th, P3.seed.thornR))) {
           hurt.add(e);
-          failE(G, e, '暗之荊棘', '站在暗之荊棘裡（刺傷）');
+          const th = G.p2!.thorns.find((x) => G.t >= x.since && hitCircle(e, x, P3.seed.thornR))!, d0 = dist(e, th) || 1, k = (P3.seed.thornR + HIT + 1) / d0;
+          failE(G, e, '暗之荊棘', '站在暗之荊棘裡（刺傷）', { x: th.x + (e.x - th.x) * k, y: th.y + (e.y - th.y) * k, r: 1, label: '站到荊棘範圍外' });
         }
       });
     });
@@ -383,7 +384,7 @@ export function sbDeluge(G: GameState, t0: number): number {
     G.fx.push({ k: 'flash', until: G.t + 0.6 });
     G.ents.forEach((e) => { if (!e.dead) e.buffs.bleed = G.t + 15; });
     alertMsg(G, '沒打斷：小王的暗之氾濫全場 AOE＋持續傷害', 2.5, true);
-    if (mine()) bad(G, tag, '沒有打斷小王的暗之氾濫（全場 AOE＋持續傷害）');
+    if (mine()) bad(G, tag, '沒有打斷小王的暗之氾濫（全場 AOE＋持續傷害）', { x: P.x, y: P.y, r: 1.2, label: '小王詠唱時按技能列的插言打斷' });
   });
   return tR;
 }

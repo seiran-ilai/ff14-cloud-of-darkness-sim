@@ -1,13 +1,13 @@
 // 模擬一步：時間推進、事件、玩家移動、Bot 移動、強制位移、掉落判定
 import type { Vec } from '../core/constants';
-import { angOf, onP1Floor, clampP1, aroundVoid } from '../core/geometry';
-import { RUN, SPRINT_MUL, HEAVY_MUL } from '../core/tuning';
+import { angOf, onP1Floor, clampP1, aroundVoid, dist } from '../core/geometry';
+import { RUN, SPRINT_MUL, HEAVY_MUL, P2 } from '../core/tuning';
 import { hurtPlayer, botHit } from './results';
 import { isBot } from './bots';
-import { cellUnder } from '../core/p2';
-import { p2Walkable, updateGrid } from './p2state';
+import { cellUnder, CELLS, center, homeE } from '../core/p2';
+import { p2Walkable, updateGrid, cellBlocked } from './p2state';
 import { navTarget, outerNav, p2Refresh } from './p2nav';
-import { hasBuff, type Entity, type GameState } from './state';
+import { hasBuff, type Entity, type Fix, type GameState } from './state';
 import { updateAtomos } from '../mechanics/p2/atomos';
 
 export interface InputState {
@@ -133,9 +133,30 @@ const onFloor = (G: GameState, p: Vec): boolean => (G.p2 ? p2Walkable(G.p2, p) :
 
 function fall(G: GameState): void {
   const P = G.player;
+  // 同一步裡已經因為別的失誤停下來（例如暗之大氾濫的場地變化已經記過）就不再記一次
+  if (G.state !== 'run') return;
   P.fellAt = G.t;
   const why = G.p2 && cellUnder(P) ? '格子消失（站太久或兩人同格），掉了下去' : '掉出場地';
-  hurtPlayer(G, '掉落', why, true);
+  hurtPlayer(G, '掉落', why, true, fallFix(G));
+}
+
+/**
+ * 掉落的正確處理（失誤卡、回放的綠圈）：
+ * 有機制登記的（超勁風的擊退）用機制的；P3 格子消失 → 最近還在的格子；P3 走出地板 → 自己的華容道站位；P1／P2 → 離掉落點最近的場內位置
+ */
+export function fallFix(G: GameState): Fix {
+  const P = G.player;
+  if (G.fallFix && G.t <= G.fallFix.until) return G.fallFix.fix;
+  if (G.p2) {
+    const s = G.p2, gone = cellUnder(P);
+    if (gone) {
+      const ok = CELLS.filter((c) => c !== gone && !cellBlocked(s, c)).sort((a, b) => dist(center(a), P) - dist(center(b), P))[0];
+      if (ok) return { ...center(ok), r: 1, label: '換到旁邊還在的格子（同一格別站太久，也不要兩人同格）' };
+    }
+    const h = homeE(P);
+    return { ...(p2Walkable(s, h) ? h : { x: (P.x < 0 ? -1 : 1) * P2.sbX, y: 0 }), r: 1.2, label: '留在地板上（回到你的華容道站位）' };
+  }
+  return { ...clampP1(P, G.round), r: 1.5, label: G.round ? '留在大圓形場地內' : '留在鑽石形場地內' };
 }
 
 export function finish(G: GameState): void {

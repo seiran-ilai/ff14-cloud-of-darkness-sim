@@ -203,6 +203,8 @@ export interface GameState {
   lastInterject?: number;
   /** 錯誤即停：讓這局停下來的那個失誤 */
   stopCheck?: Check;
+  /** 這段時間內掉出場地時，失誤卡的「正確處理」（例如超勁風的擊退；沒有就用離掉落點最近的場內位置） */
+  fallFix?: { until: number; fix: Fix };
 }
 
 /** 渲染只需要的部分狀態（回放時用錄下來的影格組出同樣的形狀） */

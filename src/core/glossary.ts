@@ -35,6 +35,8 @@ export interface Gloss {
   phases?: PhaseTag[];
   /** 分類的顯示名稱（沒有就照 cat；例如阿托莫斯放在小王招式這一類，但顯示「小怪」） */
   catLabel?: string;
+  /** 只給圖鑑搜尋，說明文字裡不加底線（P1～P4、打法名這類到處都會出現的詞） */
+  noMark?: boolean;
 }
 
 /** 王招式／小王招式：徽章字、分類、一句話說明、出現階段 */
@@ -142,6 +144,22 @@ const POS: [string, string, string[]?, string?][] = [
   ['C 東', '火光被點時 C 隊去東邊角落。'],
 ];
 
+/**
+ * 新手名詞（階段、時間軸、打法）：放在站位用語這一類，分類顯示「新手名詞」；只給圖鑑搜尋，說明文字裡不加底線。
+ * 欄位：名稱、一句話說明、其他寫法（搜尋用）、圖鑑細節
+ */
+const BASIC: [string, string, string[], string?][] = [
+  ['P1 開場', '第一階段：大圓形場地，王連放 2 次暗之刃，接著暗之大氾濫把場地變成鑽石形魔法陣。', ['P1', '開場']],
+  ['P2 第一次魔法陣', '第二階段：鑽石形場地，陰冷擁抱、齊射式波動砲、火光、黑暗神聖等招式輪流來，最後暗之氾濫把場地恢復成大圓形。', ['P2', '第一次魔法陣'], '時間軸 1、2 隨機出一套，P4 用另一套。'],
+  ['P3 華容道', '第三階段：場地變成井字格子（內場）加東西兩個平臺（外場），兩隻小王登場；格子站太久或兩人同格會消失。', ['P3', '華容道', '井字'], '中途的混沌迫近會讓外場和內場角落的人換位。'],
+  ['P4 第二次魔法陣', '第四階段：回到鑽石形魔法陣，用 P2 沒出現的那套時間軸，最後的暗之大氾濫是強制團滅。', ['P4', '第二次魔法陣']],
+  ['魔法陣', 'P2、P4 的鑽石形場地（暗之大氾濫把大圓形的外圍削掉後剩下的部分）。', ['鑽石形', '鑽石形場地', '魔法陣階段']],
+  ['時間軸 1', '魔法陣的其中一套招式順序：火光和黑暗神聖在前段，超石化在後段。P2、P4 各出一套，兩次不重複。', ['時間軸1', 'TL1', '時間軸']],
+  ['時間軸 2', '魔法陣的另一套招式順序：連射式波動砲在中段，最後是火光。P2、P4 各出一套，兩次不重複。', ['時間軸2', 'TL2', '時間軸']],
+  ['イディル改', '這個模擬器原本照的攻略（打法）。上方「打法」可以切換。', ['idyll', '打法', '攻略'], '魔法陣（P2、P4）兩套打法幾乎一樣；差最多的是華容道（P3）的站位。'],
+  ['子言+MMW', '另一套常見打法，可以在上方「打法」切換。魔法陣只有火光不同（沒被點的人到王腳下集合），主要差在華容道（P3）的站位。', ['子言', 'MMW', 'zy', '打法', '攻略']],
+];
+
 /** 所有詞條 */
 export const GLOSSARY: Gloss[] = [
   ...TERMS.filter((t) => ACTION_META[t.official]).map((t): Gloss => {
@@ -153,6 +171,7 @@ export const GLOSSARY: Gloss[] = [
   ...STATUS,
   ...SKILL,
   ...POS.map(([name, short, alias, effect]): Gloss => ({ id: `pos-${name.replace(/\s/g, '')}`, cat: 'pos', name, short, alias, effect })),
+  ...BASIC.map(([name, short, keys, effect], i): Gloss => ({ id: `basic-${i}`, cat: 'pos', catLabel: '新手名詞', name, short, keys, effect, noMark: true })),
 ];
 
 export const glossById = (id: string): Gloss | undefined => GLOSSARY.find((g) => g.id === id);
@@ -160,7 +179,7 @@ export const glossById = (id: string): Gloss | undefined => GLOSSARY.find((g) =>
 export const glossByName = (s: string): Gloss | undefined => SURFACE.get(s);
 
 const SURFACE = new Map<string, Gloss>();
-GLOSSARY.forEach((g) => [g.name, g.common, ...(g.alias ?? [])].forEach((s) => { if (s && !SURFACE.has(s)) SURFACE.set(s, g); }));
+GLOSSARY.forEach((g) => { if (!g.noMark) [g.name, g.common, ...(g.alias ?? [])].forEach((s) => { if (s && !SURFACE.has(s)) SURFACE.set(s, g); }); });
 const esc = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 /** 比對用：長的先比（「附魔超勁風」不會被拆成「超勁風」、「十字路口格」不會被拆成「路口格」） */
 const SURFACE_RE = new RegExp([...SURFACE.keys()].sort((a, b) => b.length - a.length).map(esc).join('|'), 'g');

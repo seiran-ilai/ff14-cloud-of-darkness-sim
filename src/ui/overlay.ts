@@ -11,7 +11,7 @@ import { seatText } from '../drills/relevance';
 import { nextSteps, type NextAct } from '../drills/next';
 import { mechName } from '../game/results';
 import { getDrillStat } from '../game/stats';
-import { startInfo, startName, startPhrase, getLastStart, seatConfirmed, confirmSeat } from '../game/startpoint';
+import { startInfo, startName, startPhrase, getLastStart, seatConfirmed, confirmSeat, demoSeen, markDemoSeen } from '../game/startpoint';
 import { mechInfo, mechDl } from '../drills/mechinfo';
 import type { Check } from '../game/state';
 import type { Session } from '../game/session';
@@ -104,9 +104,11 @@ function renderReady(session: Session): void {
   const seat = mobile && first ? seatPickHtml(cfg)
     : firstPop ? '<p class="ofirst">先在上方選好座位（已經幫你打開），再選怎麼開始</p>'
     : `<p class="oseat">你是 ${seatLine(cfg)}　<button class="btn ghost sm" id="oSeat">換座位</button></p>`;
+  // 第一次來（還沒看過示範）：建議先看示範，金色主按鈕和預設焦點改放在「看示範」；看過一次就回到原本的預設
+  const suggest = !mobile && !demoSeen();
   const starts = mobile
     ? `<div class="starts one"><button class="startbtn" data-demo><b>看示範</b><span>${MOBILE_CONTROLS}</span></button></div>`
-    : `<div class="starts">
+    : `${suggest ? '<p class="osuggest">第一次來？建議先看一次示範，再自己練</p>' : ''}<div class="starts${suggest ? ' demofirst' : ''}">
       <button class="startbtn" data-mode="stop"><b>失誤即停</b><span>${MODE_NOTE.stop}</span></button>
       <button class="startbtn" data-demo><b>看示範</b><span>角色自動照攻略正解跑一次，看完可以直接練同一局（T）</span></button>
       <button class="startbtn" data-mode="continue"><b>失誤不停</b><span>${MODE_NOTE.continue}</span></button>
@@ -117,7 +119,7 @@ function renderReady(session: Session): void {
     ? `<p class="okeys">常錯：${wk.names.join('、')}　<button class="btn ghost sm" id="oWeak">只練這幾個</button></p>` : '';
   ov.innerHTML = `<div class="ocard oready"><h2>${D.name}</h2>${sub}${from}${seat}${starts}
     ${mobile && !first ? stratRowHtml(cfg.strategy) : ''}${keys}${weak}
-    ${mobile ? '' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
+    ${mobile ? '' : suggest ? '<p class="muted">Enter＝看示範（焦點在「看示範」上）</p>' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
   bindStratRow(ov, session);
   ov.querySelectorAll<HTMLButtonElement>('[data-al]').forEach((b) => { b.onclick = () => setSeat(session, { al: b.dataset.al as Alliance }, false); });
   ov.querySelectorAll<HTMLButtonElement>('[data-role]').forEach((b) => { b.onclick = () => setSeat(session, { role: b.dataset.role as Role }, false); });
@@ -129,7 +131,7 @@ function renderReady(session: Session): void {
   on('oSeat', gotoSeat);
   on('oWeak', () => pickDrill(session, keyFor(cfg.strategy, WEAK_PREFIX + wk.keys.join(','))));
   on('oLast', () => { confirmSeat(); session.startAt = last!.t; session.restart(last!.seed, last!.t); });
-  if (!mobile) ov.querySelector<HTMLButtonElement>(`[data-mode="${cfg.failMode}"]`)!.focus();
+  if (!mobile) ov.querySelector<HTMLButtonElement>(suggest ? '[data-demo]' : `[data-mode="${cfg.failMode}"]`)!.focus();
 }
 
 /** 失誤即停：分析這個失誤 */
@@ -140,7 +142,7 @@ function renderStop(session: Session, c: Check): void {
   ov.style.background = '';
   ov.innerHTML = `<div class="ocard ng"><h2>失誤：${c.tag}</h2>
     <ul class="checks"><li class="ng"><span><span class="tg">${fmtT(c.t)}</span>　${c.text}</span></li></ul>
-    ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（回放裡用綠圈標出）</p>` : ''}
+    ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（舞台和回放裡用綠圈標出）</p>` : ''}
     <div class="howto">${howTo(session, c)}</div>
     <div class="row obtns">
       <button class="btn" id="oFrom">從這裡開始練（${startName(startInfo(G.seq, from))}）</button>
@@ -178,7 +180,16 @@ function renderEnd(session: Session): void {
   ov.hidden = false;
   ov.style.background = '';
   const checks = G.checks.slice().sort((a, b) => a.t - b.t);
-  const cks = checks.map((c, i) => `<li class="${c.warn ? 'warn' : c.ok ? '' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.text}<span class="rp">回放</span></button></li>`).join('');
+  // 做對的項目前面寫「正確：」（不然「離火光目標 21.2 m」這種句子讀起來像失誤）；
+  // 有失誤時清單只列失誤和提醒，做對的收進「另有 N 項正確」
+  const li = (c: Check, i: number): string => `<li class="${c.warn ? 'warn' : c.ok ? 'ok' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.ok ? '<b class="okw">正確：</b>' : c.warn ? '<b class="warnw">提醒：</b>' : ''}${c.text}<span class="rp">回放</span></button></li>`;
+  const idx = checks.map((c, i) => ({ c, i }));
+  const bad = idx.filter((x) => !x.c.ok), good = idx.filter((x) => x.c.ok);
+  const nBad = bad.filter((x) => !x.c.warn).length;
+  const ul = (xs: typeof idx): string => `<ul class="checks">${xs.map((x) => li(x.c, x.i)).join('') || '<li>沒有紀錄</li>'}</ul>`;
+  const cks = !bad.length ? ul(good)
+    : ul(bad) + (good.length ? `<details class="okchecks"><summary>另有 ${good.length} 項正確</summary>${ul(good)}</details>` : '');
+  const count = checks.length ? `：${[nBad ? `失誤 ${nBad} 項` : '', bad.length > nBad ? `提醒 ${bad.length - nBad} 項` : '', good.length ? `正確 ${good.length} 項` : ''].filter(Boolean).join('、')}` : '';
   const title = G.auto ? '示範結束' : ok ? (G.tl ? '完美通過' : '處理成功') : G.tl ? `失誤 ${G.fails.length} 次` : '失敗';
   const streak = getDrillStat(cfg.drill).streak;
   const note = [session.from ? startPhrase(session.from) : '', !G.auto && ok && streak > 1 ? `連續成功 ${streak} 次` : ''].filter(Boolean).join('・');
@@ -196,8 +207,8 @@ function renderEnd(session: Session): void {
     : steps.map((s, i) => `<button class="btn${i ? ' ghost' : ''}"${ID[s.act.kind] ? ` id="${ID[s.act.kind]}"` : ''} data-next="${i}"${i ? '' : ' data-main'}>${s.label}</button>`).join('');
   ov.innerHTML = `<div class="ocard ${G.auto ? '' : ok ? 'ok' : 'ng'}"><h2>${title}</h2>
     ${note ? `<p class="endseed">${note}</p>` : ''}
-    <details class="ochecks"${!ok && !G.auto ? ' open' : ''}><summary>${G.auto ? '示範裡的判定' : '這局的判定'}（點一項可以慢動作回放，並標出正確位置）</summary>
-      <ul class="checks">${cks || '<li>沒有紀錄</li>'}</ul></details>
+    <details class="ochecks"${!ok && !G.auto ? ' open' : ''}><summary>${G.auto ? '示範裡的判定' : '這局的判定'}${count}（點一項可以慢動作回放，並標出正確位置）</summary>
+      ${cks}</details>
     <div class="row obtns">${btns}</div>
     ${ok || G.auto ? '' : REPORT_ROW}</div>`;
   bindRoundReport(session);
@@ -224,6 +235,8 @@ export function renderOverlay(session: Session): void {
   // 開始了（按鈕、Enter、T、R）：第一次來的座位選單一起關掉
   ov.classList.remove('first');
   if (popFirst()) closePop();
+  // 示範開始了（準備卡、T、失誤卡、結算卡的看示範都算）：之後的準備卡回到原本的預設
+  if (G.auto) markDemoSeen();
   if (G.state === 'count') {
     // 按下開始時舞台沒有整個在畫面裡（1366×768 這類矮螢幕、手機點時間軸）：捲到舞台頂端，每局只捲一次
     if (scrolledG !== G) {

@@ -30,7 +30,7 @@ export function aero(G: GameState, t0: number, castLen: number): number {
       // Bot：站藍圈外正東／正西
       // 齊射式還在打就先躲完（時間軸 2 的第一次齊射式和這招的詠唱重疊）
       npcs(G).forEach((e) => { const s = e.x < 0 ? -1 : 1; goAfterVolley(G, e, { x: s * G.rng.rnd(7, 8.5), y: G.rng.rnd(-1, 1) }); });
-      G.hints = [{ x: -8, y: 0, r: 1.4 }, { x: 8, y: 0, r: 1.4 }];
+      G.hints = [{ x: -8, y: 0, r: 1.4, label: '藍圈外正西' }, { x: 8, y: 0, r: 1.4, label: '藍圈外正東' }];
     } else {
       // Bot：超賦後來不及跑位，開防擊退
       npcs(G).forEach((e) => { e.buffs.akb = tR + 1; });
@@ -42,6 +42,8 @@ export function aero(G: GameState, t0: number, castLen: number): number {
     G.extra.orb = null;
     G.hints = [];
     akb = hasBuff(G, P, 'akb');
+    // 被擊退出場（模擬迴圈記「掉落」）時，失誤卡寫這招的正確處理
+    G.fallFix = { until: tR + 1.5, fix: fix() };
     if (!P.dead && hitCircle(P, O0, AERO.blueR)) hurtPlayer(G, tag, '站在藍圈內，吃到高額傷害', false, fix());
     G.ents.forEach((e) => {
       if (e.dead) return;

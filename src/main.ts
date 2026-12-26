@@ -86,7 +86,8 @@ function frame(now: number): void {
   } else {
     const G = session.G;
     if (G && !G.paused && !session.frozen && !isSettingsOpen() && !isGlossaryOpen() && !isConfirmOpen()) session.advance(real * cfg.speed * (G.ff ? 2 : 1));
-    draw(session.G, cfg, { alpha: session.alpha, moveTo: input.moveTo });
+    // 失誤即停：舞台上也用綠圈標出正確位置（失誤卡的「正確處理」）
+    draw(session.G, cfg, { alpha: session.alpha, moveTo: input.moveTo, fix: G?.state === 'end' ? G.stopCheck?.fix : undefined });
     updHUD(session.G, input);
     updDemoTag(session.G);
     updTipCard(session.G);

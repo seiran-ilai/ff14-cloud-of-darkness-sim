@@ -10,8 +10,8 @@ import { MECH_CASES } from '../src/drills/mechcases';
 import { ZY_HOW, ZY_CASES } from '../src/drills/zyinfo';
 import type { Strategy } from '../src/core/strategy';
 
-/** 詞條總數寫死：一變就要有人確認（合併「角落格」到「十字路口格」後 64 → 63；加阿托莫斯 63 → 64） */
-const COUNT = 64;
+/** 詞條總數寫死：一變就要有人確認（合併「角落格」到「十字路口格」後 64 → 63；加阿托莫斯 63 → 64；加新手名詞 9 條 64 → 73） */
+const COUNT = 73;
 const STRATS: Strategy[] = ['idyll', 'zy'];
 const text = (h: string): string => h.replace(/<[^>]+>/g, '');
 

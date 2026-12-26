@@ -132,7 +132,7 @@ export function updateAtomos(G: GameState, dt: number): void {
     if (e.dead || d.stepped.includes(i) || dist(e, d) >= ATOMOS.padR) return;
     d.stepped.push(i);
     const why = '踩到阿托莫斯的傳送區（實戰會被強制傳送）';
-    if (e === P) hurtPlayer(G, TAG, why, false);
+    if (e === P) { const d0 = dist(e, d) || 1, k = (ATOMOS.padR + 1.2) / d0; hurtPlayer(G, TAG, why, false, { x: d.x + (e.x - d.x) * k, y: d.y + (e.y - d.y) * k, r: 1, label: '繞開地上的傳送區' }); }
     else botHit(G, e, TAG, why);
   }));
 }

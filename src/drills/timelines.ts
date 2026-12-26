@@ -1,7 +1,8 @@
 // P1 開場與魔法陣階段的兩種時間軸（P2 第一次、P4 第二次魔法陣用另一套；docs 第 1、2、4 節）。
 // 魔法陣的秒數照 cactbot 的判定時間（core/tuning.ts TL1／TL2，錨點＝第一次陰冷擁抱詠唱結束）。
 // 每段都是 seg(G, t0) → 結束時間，可以單獨練，也可以串成連續模式（drills/run.ts）。
-import type { BladeMode, BriefCard, Drill, GameState, StoredKind } from '../game/state';
+import type { BladeMode, BriefCard, Drill, Fix, GameState, StoredKind } from '../game/state';
+import { hurtPlayer } from '../game/results';
 import { seqAdd, setCast, alertMsg } from '../game/state';
 import { embraceCast } from '../mechanics/embrace';
 import { volley } from '../mechanics/volley';
@@ -38,11 +39,26 @@ export function p1Seg(G: GameState, t0: number): number {
 
 /** 暗之大氾濫：圓形場地 → 魔法陣（鑽石形）。詠唱時先標出會消失的外圍；回傳場地變化的時間 */
 export function toGem(G: GameState, t0: number, note: string): number {
-  at(G, t0, () => { G.extra.gemWarn = t0 + GREAT_DELUGE.cast; });
+  const P = G.player;
+  // 玩家的站位：和隊友一樣回魔法陣的基本站位（兩套打法相同，見 core/positions.ts）
+  const spot = (): Fix => ({ ...homePos(P.al, P.role), r: 2, label: GEM_SPOT });
+  at(G, t0, () => {
+    G.extra.gemWarn = t0 + GREAT_DELUGE.cast;
+    // 詠唱時就畫出綠圈：照綠圈走的人不會停在會消失的外圍
+    G.hints = [spot()];
+  });
   // 預兆（橘色外圍）出現後，Bot 反應過來走進中間的鑽石形
   at(G, t0 + REACT, () => npcs(G).forEach((e) => { if (!e.dead && !inArena(e.x, e.y)) e.mt = homePos(e.al, e.role); }));
-  return greatDeluge(G, t0, note, () => { G.round = false; }, '大傷害全場 AOE＋出血；橘色外圍會消失，站進中間的鑽石形地板');
+  return greatDeluge(G, t0, note, () => {
+    G.round = false;
+    G.hints = G.hints.filter((h) => h.label !== GEM_SPOT);
+    // 場地變化時不在鑽石形地板上：記在暗之大氾濫，失誤卡寫出該站哪裡（模擬迴圈的「掉落」就不會再記一次）
+    if (!P.dead && !inArena(P.x, P.y)) hurtPlayer(G, '暗之大氾濫', '場地變化時沒有站進中間的鑽石形地板，掉了下去', true, spot());
+  }, '大傷害全場 AOE＋出血；橘色外圍會消失，站進中間的鑽石形地板');
 }
+
+/** 暗之大氾濫（圓形 → 魔法陣）時玩家的綠圈與失誤卡的正確處理 */
+export const GEM_SPOT = '站進中間的鑽石形地板（你的魔法陣站位）';
 
 /**
  * 魔法陣階段怎麼結束：game＝暗之氾濫後結束這局（單獨練）；next＝暗之氾濫後接下一階段；

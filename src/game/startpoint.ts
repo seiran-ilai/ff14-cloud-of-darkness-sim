@@ -64,3 +64,6 @@ export function clearLastStart(drill: string): void {
 // 這版以前就練過的人（有練習紀錄）當作已經確認過，不再顯示第一次的座位選擇
 export const seatConfirmed = (): boolean => store.get('seatOk', false) || Object.keys(store.get<Record<string, unknown>>('stats', {})).length > 0;
 export const confirmSeat = (): void => { if (!seatConfirmed()) store.set('seatOk', true); };
+/** 看過示範了沒（第一次來的準備卡建議先看示範；已經有練習紀錄的老玩家也當作看過） */
+export const demoSeen = (): boolean => store.get('demoSeen', false) || Object.keys(store.get<Record<string, unknown>>('stats', {})).length > 0;
+export const markDemoSeen = (): void => { if (!store.get('demoSeen', false)) store.set('demoSeen', true); };
