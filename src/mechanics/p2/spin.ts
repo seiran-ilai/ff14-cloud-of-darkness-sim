@@ -145,7 +145,7 @@ export function jump(G: GameState, t0: number, order?: JumpOrder, opts: JumpOpts
     at(G, t, () => {
       SIDES.forEach((side) => G.ents.forEach((e) => {
         if (e.dead || !fans(side, which).some((a) => hitFan(e, sbAt(side), P3.jump.r, a, P3.jump.w))) return;
-        failE(G, e, tag, `第 ${k} 發被${which === 'front' ? '正面' : '側面'}扇形打中`, { ...spotOf(e, side, which === 'front' ? 'side' : 'front', idx.get(e) ?? 0), r: 1, label: which === 'front' ? '站兩側' : '站正面' });
+        failE(G, e, tag, `第 ${k} 發被小王${which === 'front' ? '正前方' : '兩側'}的扇形打中（小王面向內場）`, { ...spotOf(e, side, which === 'front' ? 'side' : 'front', idx.get(e) ?? 0), r: 1, label: which === 'front' ? '站小王兩側（小王的北邊或南邊）' : `站小王正前方（朝內場那側，小王的${side < 0 ? '東' : '西'}邊）` });
       }));
       // 第一發後換區
       if (k === 1) {

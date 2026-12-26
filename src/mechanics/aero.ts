@@ -20,7 +20,7 @@ export function aero(G: GameState, t0: number, castLen: number): number {
   if (castLen) seqAdd(G, t0, '超勁風');
   const tR = castLen ? t0 + castLen : t0 + AERO.storedDelay;
   const P = G.player;
-  const fix = (): Fix => (castLen ? { x: P.x < 0 ? -8 : 8, y: 0, r: 1.4, label: '藍圈外正東／正西' } : { x: P.x, y: P.y, r: 1.2, label: '開防擊退（或站在被擊退後仍在場內的位置）' });
+  const fix = (): Fix => (castLen ? { x: P.x < 0 ? -8 : 8, y: 0, r: 1.4, label: `藍圈外正${P.x < 0 ? '西' : '東'}（往${P.x < 0 ? '西' : '東'}擊退，飛得最遠）` } : { x: P.x, y: P.y, r: 1.2, label: '開防擊退（或站在被擊退後仍在場內的位置）' });
   at(G, t0, () => {
     if (castLen) { say(G, '黑暗之風，將一切送入無！', 3.5); setCast(G, '超勁風', castLen, '站藍圈外的正東或正西，往東西擊退（可開防擊退）'); }
     else { alertMsg(G, '雲之魔刃：超勁風', 1.8, true); G.stored = null; }

@@ -158,3 +158,54 @@ describe('P1／魔法陣說明卡：你這個座位', () => {
     }
   });
 });
+
+describe('失誤文字的方位有基準', () => {
+  it('暗之刃：寫出這局刀舉在哪一側、安全在王前方的哪一側，和綠圈一致', () => {
+    let seen = 0;
+    for (let seed = 1; seed <= 12 && seen < 4; seed++) {
+      const s = makeSession('blade', 'A', 'D3');
+      s.cfg.failMode = 'stop';
+      const G = s.newGame(false, seed);
+      s.start();
+      for (let i = 0; i < 30 / DT && G.state !== 'end'; i++) { s.step(DT); G.player.x = 0; G.player.y = 20; }
+      const c = G.stopCheck;
+      if (!c || c.tag !== '暗之刃' || !/安全區/.test(c.text) || /雙手/.test(c.text)) continue;
+      seen++;
+      const east = c.fix!.x > 0;
+      expect(c.text).toContain(`這次王的刀舉在${east ? '西' : '東'}側 → 安全在王前方的${east ? '東' : '西'}側`);
+      expect(c.fix!.label).toBe(`王前方的${east ? '東' : '西'}側（沒舉刀那側）`);
+    }
+    expect(seen).toBeGreaterThan(0);
+  });
+  it('三重暗之戰技：單手球寫小王的左右手邊是南半還是北半（西平臺、東平臺相反）', async () => {
+    const { runDemo } = await import('./helpers');
+    for (const [al, L, R] of [['A', '南', '北'], ['C', '北', '南']] as const) {
+      const texts = [1, 2, 3, 4, 5].flatMap((seed) => runDemo('p2open', al, 'MT', seed).G.checks.filter((c) => c.tag === '三重暗之戰技').map((c) => c.text));
+      const one = texts.filter((t) => t.includes('單手球'));
+      expect(one.length).toBeGreaterThan(0);
+      one.forEach((t) => expect(t, `${al}：${t}`).toMatch(new RegExp(`左手單手球（小王的左手邊＝${L}半邊）|右手單手球（小王的右手邊＝${R}半邊）`)));
+    }
+  });
+  it('跳躍波動砲：被打中寫是小王正前方還是兩側，正確處理寫出東西南北', async () => {
+    const { rel } = await import('../src/core/p2');
+    const s = makeSession('p3spin', 'A', 'D3');
+    s.cfg.failMode = 'continue';
+    const G = s.newGame(false, 9);
+    s.start();
+    const p = rel(-1, 2, 0); // 西平臺小王的正前方（朝內場 2 m）
+    for (let i = 0; i < 60 / DT && G.state !== 'end'; i++) { s.step(DT); if (G.state === 'run') { G.player.x = p.x; G.player.y = p.y; } }
+    const c = G.checks.find((x) => x.tag === '跳躍波動砲' && !x.ok);
+    expect(c, G.checks.map((x) => x.tag + x.text).join('\n')).toBeTruthy();
+    expect(c!.text).toContain('被小王正前方的扇形打中（小王面向內場）');
+    expect(c!.fix!.label).toBe('站小王兩側（小王的北邊或南邊）');
+  });
+  it('超石化：正確處理寫出背對哪一側的邪眼', () => {
+    const s = makeSession('petrify', 'B', 'H1');
+    s.cfg.failMode = 'continue';
+    const G = s.newGame(false, 4);
+    s.start();
+    for (let i = 0; i < 30 / DT && G.state !== 'end'; i++) s.step(DT);
+    const c = G.checks.find((x) => x.tag === '超石化')!;
+    expect(c.fix!.label).toMatch(/^面向.+（背對王和(西|東)側的邪眼）$/);
+  });
+});

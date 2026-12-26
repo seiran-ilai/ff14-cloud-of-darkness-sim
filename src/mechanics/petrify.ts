@@ -65,11 +65,11 @@ export function petrify(G: GameState, t0: number): number {
     G.fx.push({ k: 'gaze', srcs, until: G.t + 0.6 });
     G.ents.forEach((e) => { if (!e.isPlayer && !e.dead && looksAt(e, srcs)) botHit(G, e, tag, '面向王或邪眼被石化'); });
     if (!P.dead) {
-      const fix = { x: P.x, y: P.y, face: safeFace(P, srcs), label: `面向${DIRNAME(safeFace(P, srcs))}` };
+      const fix = { x: P.x, y: P.y, face: safeFace(P, srcs), label: `面向${DIRNAME(safeFace(P, srcs))}（背對王和${side < 0 ? '西' : '東'}側的邪眼）` };
       if (looksAt(P, srcs)) {
         P.stun = G.t + PETRIFY.stoneDur;
         P.stunKind = 'stone';
-        hurtPlayer(G, tag, `面向${DIRNAME(P.face)}，看到王或邪眼被石化 9 秒`, false, fix);
+        hurtPlayer(G, tag, `面向${DIRNAME(P.face)}，看到王或${side < 0 ? '西' : '東'}側的邪眼，被石化 9 秒`, false, fix);
       } else good(G, tag, `面向${DIRNAME(P.face)}，沒看到王與邪眼`, fix);
     }
     npcs(G).forEach((e) => { e.faceLock = null; });

@@ -31,7 +31,14 @@ export const LANE_HINT = '靠王側';
 const SAFE_IN = '單手球打不到的位置';
 /** 玩家正在照潛地式的綠圈跑一圈 */
 const runningHint = (G: GameState): boolean => G.hints.some((h) => h.label === LANE_HINT);
-const NAME: Record<TripleKind, string> = { L: '左手單手球（左半場）', R: '右手單手球（右半場）', B: '雙手球（2 人分攤）', C: '黑霧（直線散開）' };
+/** 單手球打小王那隻手那一半（小王面向場外：西平臺的小王左手是南、東平臺的小王左手是北） */
+const halfNS = (side: Side, kind: 'L' | 'R'): string => ((kind === 'L') === (side < 0) ? '南' : '北');
+const NAME = (kind: TripleKind, side: Side): string => (kind === 'L' || kind === 'R'
+  ? `${kind === 'L' ? '左' : '右'}手單手球（小王的${kind === 'L' ? '左' : '右'}手邊＝${halfNS(side, kind)}半邊）`
+  : { B: '雙手球（2 人分攤）', C: '黑霧（直線散開）' }[kind]);
+/** 正確處理：單手球寫該躲到哪一半 */
+const FIX_NAME = (kind: TripleKind, side: Side): string => (kind === 'L' || kind === 'R'
+  ? `躲到小王的${kind === 'L' ? '右' : '左'}手邊（${halfNS(side, kind) === '南' ? '北' : '南'}半邊）` : NAME(kind, side));
 const PAIR: Partial<Record<Role, Role>> = { H2: 'MT', D3: 'D1', D4: 'D2' };
 /** 雙手球站位（相對 f, r） */
 const PAIR_POS: Partial<Record<Role, [number, number]>> = { MT: [2.3, 0], H2: [4, 0], D1: [0, -2.3], D3: [0, -4], D2: [0, 2.3], D4: [0, 4] };
@@ -101,7 +108,7 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
     at(G, show, () => ([-1, 1] as Side[]).forEach((side) => {
       const kind = seqs[side][k];
       G.p2!.sb[side < 0 ? 0 : 1].glow = kind;
-      if (pzOf() === side) alertMsg(G, `第 ${k + 1} 個球：${NAME[kind]}（記住順序）`, TRIPLE.showFor, kind === 'B' || kind === 'C');
+      if (pzOf() === side) alertMsg(G, `第 ${k + 1} 個球：${NAME(kind, side)}（記住順序）`, TRIPLE.showFor, kind === 'B' || kind === 'C');
     }));
     at(G, show + TRIPLE.showFor, () => ([-1, 1] as Side[]).forEach((side) => { G.p2!.sb[side < 0 ? 0 : 1].glow = null; }));
     // 內場：靠這一側小王的兩個角落，換到單手球打不到的格子。球的順序詠唱中就看得到，
@@ -200,7 +207,7 @@ export function triple(G: GameState, t0: number, noSniper = false, spot: TripleS
 function resolve(G: GameState, s: Strike, tag: string, k: number, mineSide: boolean, spot: TripleSpotFn): void {
   const c = sbPos(s.side), P = G.player;
   const fixFor = (e: Entity): Fix => (zoneE(e) === s.side
-    ? { ...spot(e, s.side, s.kind), r: 1, label: NAME[s.kind] }
+    ? { ...spot(e, s.side, s.kind), r: 1, label: FIX_NAME(s.kind, s.side) }
     : { ...homeE(e), r: 0.8, label: '格子內偏本體側' });
   const fail = (e: Entity, why: string): void => {
     if (e.isPlayer) hurtPlayer(G, tag, `第 ${k + 1} 擊 ${why}`, false, fixFor(e));
@@ -210,7 +217,7 @@ function resolve(G: GameState, s: Strike, tag: string, k: number, mineSide: bool
   const half = s.kind === 'L' || s.kind === 'R';
   if (half) {
     const a = halfDir(s.side, s.kind);
-    G.ents.forEach((e) => { if (!e.dead && hitHalf(e, c, TRIPLE.halfR, a)) { failed.add(e); fail(e, '被單手球的半場打中'); } });
+    G.ents.forEach((e) => { if (!e.dead && hitHalf(e, c, TRIPLE.halfR, a)) { failed.add(e); fail(e, `被${NAME(s.kind, s.side)}打中`); } });
   } else if (s.kind === 'B') {
     const circles = s.targets.map((t) => ({ t, x: t.x, y: t.y }));
     circles.forEach((ci) => G.fx.push({ k: 'stack', x: ci.x, y: ci.y, r: TRIPLE.pairR, until: G.t + 0.6 }));
@@ -240,7 +247,7 @@ function resolve(G: GameState, s: Strike, tag: string, k: number, mineSide: bool
       if (n) { failed.add(e); fail(e, '被別人的黑霧直線打到'); }
     });
   }
-  if (mineSide && !P.dead && !failed.has(P)) good(G, tag, `第 ${k + 1} 擊 ${NAME[s.kind]}：處理正確`, fixFor(P));
+  if (mineSide && !P.dead && !failed.has(P)) good(G, tag, `第 ${k + 1} 擊 ${NAME(s.kind, s.side)}：處理正確`, fixFor(P));
   // 內場玩家在單手球那一側附近（半圓外 3 m 內）沒被打到：給一個成功紀錄
   if (half && !mineSide && zoneE(P) === 'in' && !P.dead && !failed.has(P)
     && hitHalf(P, c, TRIPLE.halfR + 3, halfDir(s.side, s.kind), 0)) {
