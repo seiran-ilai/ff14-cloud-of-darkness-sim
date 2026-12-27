@@ -46,9 +46,9 @@ export function drawFx(c: CanvasRenderingContext2D, f: Effect, G: RenderState): 
       else { circle(c, BOSS.x, BOSS.y, BLADE.bothR); c.fill(); }
       break;
     case 'bladeS': {
-      const p = f.pocket ?? { ...POCKET(f.side), r: BLADE.pocketR };
+      const p = { ...POCKET(f.side), r: BLADE.pocketR };
       c.fillStyle = 'rgba(255,128,48,.4)';
-      if (f.pocket) { c.beginPath(); c.arc(0, 0, OPENER.roundR, 0, Math.PI * 2); } else diamondPath(c);
+      if (f.round) { c.beginPath(); c.arc(0, 0, OPENER.roundR, 0, Math.PI * 2); } else diamondPath(c);
       c.moveTo(p.x + p.r, p.y); c.arc(p.x, p.y, p.r, 0, Math.PI * 2, true); c.fill('evenodd');
       break;
     }

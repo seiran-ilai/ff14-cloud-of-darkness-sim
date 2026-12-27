@@ -10,6 +10,8 @@
 //   P3 結束時間提早 5 秒（284.5→279.5、連續 579.5→574.5，P4 跟著提前）；成敗、失誤、Bot 失誤數不變，單項練習與隨機局完全相同。
 // timeline-cactbot 分支全時間軸照 cactbot（P1→P2、魔法陣、P3 換位前、階段間隔；種子彈落地 8→12.5 秒、跳躍波動砲提早到迴旋式第一擊前 5.2 秒）後重產：
 //   成敗、失誤、Bot 失誤數全部不變；結束時間：連續 574.5→676.6、P3 279.5→330.8、p3seed 37.0→41.5、隨機局 318.6→327.6（抽到兩次種子彈），p3spin 只有位置不同。
+// blade-fix 分支暗之刃單手安全區改到王放下的手掌下（老闆實戰說法，P1／魔法陣共用）後重產：只有 run:cont:p1 三局的位置不同
+//   （暗之刃站位不同，回原位後留下 0.05 m 內的差，#5 在 450 秒華容道換格時差一步），成敗、失誤、Bot 失誤數、結束時間全部不變，其他局完全相同。
 // 刻意改變イディル改行為時才重產：UPDATE_BASELINE=1 npx vitest run tests/idyll-baseline.test.ts
 import { describe, it, expect } from 'vitest';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';

@@ -1,6 +1,7 @@
 // 王、暗之刃手臂、心臟與陰冷擁抱手勢、雲之魔刃標示、齊射雲、球、邪眼
 import { drawHand } from './hands';
 import { BOSS, R } from '../core/constants';
+import { POCKET } from '../core/positions';
 import { fromUV, laneC } from '../core/geometry';
 import { HALF, LANES } from '../core/constants';
 import { VOLLEY } from '../core/tuning';
@@ -14,7 +15,8 @@ export function drawBoss(c: CanvasRenderingContext2D, G: GameState, cfg: Config)
   if (arms) {
     [-1, 1].forEach((s) => {
       const up = arms === 'B' || (arms === 'L' && s < 0) || (arms === 'R' && s > 0);
-      const ax = x + s * 3.6, ay = y + 0.5, ex = x + s * (up ? 7.5 : 6.5), ey = y + (up ? -6.5 : 5.5);
+      // 放下的那隻手：手掌畫在單手暗之刃安全區的中心（手掌下就是安全區）
+      const ax = x + s * 3.6, ay = y + 0.5, ex = up ? x + s * 7.5 : POCKET(s).x, ey = up ? y - 6.5 : POCKET(s).y;
       c.strokeStyle = up ? '#ffd36b' : '#8a7fb5';
       c.lineWidth = px(7);
       c.lineCap = 'round';
