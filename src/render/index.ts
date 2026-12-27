@@ -3,12 +3,12 @@ import type { Config } from '../core/config';
 import type { EmbraceType, Fix, RenderState } from '../game/state';
 import { BOSS, R, type Vec } from '../core/constants';
 import { dirV } from '../core/geometry';
-import { view, px, text, circle, setCamera, worldTransform, lerp } from './canvas';
+import { view, px, text, circle, setCamera, worldTransform, lerp, FF } from './canvas';
 import { drawArena } from './arena';
 import { drawBoss, drawClouds, drawOrbAndEyes, drawPose, activePose } from './boss';
 import { drawTele } from './telegraphs';
 import { drawFx } from './effects';
-import { drawEnt } from './entities';
+import { drawEnt, placeMe, hitsMe } from './entities';
 import { drawP2Field, drawP2Bosses } from './p2';
 
 export interface DrawOpts {
@@ -31,6 +31,7 @@ export function draw(G: RenderState | null, cfg: Config, opts: DrawOpts = {}): v
   c.fillStyle = '#05040a';
   c.fillRect(0, 0, cv.width, cv.height);
   worldTransform(c);
+  placeMe(G, alpha);
   if (G.p2) drawP2Field(c, G); else drawArena(c, G);
   if (cfg.hint && !opts.noHints) {
     const hs = G.hints.concat(G.embHint ? [G.embHint] : []);
@@ -42,7 +43,7 @@ export function draw(G: RenderState | null, cfg: Config, opts: DrawOpts = {}): v
         c.strokeStyle = '#43df9f'; c.fillStyle = 'rgba(67,223,159,.12)'; c.lineWidth = px(2);
         circle(c, h.x, h.y, h.r); c.fill(); c.stroke();
       }
-      if (h.label) text(c, h.label, h.x, h.y - (h.r || 0) - 1.3, 12, '#43df9f', 700);
+      if (h.label) text(c, h.label, h.x, aside(c, h.label, h.x, h.y - (h.r || 0) - 1.3, h.y + (h.r || 0) + 1.3, 12), 12, '#43df9f', 700);
       c.restore();
     });
   }
@@ -75,6 +76,13 @@ export function draw(G: RenderState | null, cfg: Config, opts: DrawOpts = {}): v
   if (pose && cfg.cam === 'follow') drawPoseInset(c, pose, cfg);
   // 場外的邪眼在畫面外：畫面邊緣畫箭頭指過去
   if (!G.p2 && G.extra.eyes && G.t < G.extra.eyes.until) edgeMarker(c, { x: G.extra.eyes.side * (R + 2.5), y: 0 }, '邪眼');
+}
+
+/** 綠圈的文字：預設在圈的上方，會蓋到「你」就改放下方（回放、照綠圈走時「你」常站在圈的上緣） */
+function aside(c: CanvasRenderingContext2D, s: string, x: number, up: number, down: number, size: number): number {
+  c.font = `900 ${px(size)}px ${FF}`;
+  const hw = c.measureText(s).width / 2, hh = px(size) / 2 + px(2);
+  return hitsMe(x, up, hw, hh) && !hitsMe(x, down, hw, hh) ? down : up;
 }
 
 /** 世界座標的點在畫面外時，在畫面邊緣畫紅色箭頭與名稱 */
@@ -128,6 +136,7 @@ function drawFix(c: CanvasRenderingContext2D, f: Fix): void {
     c.fillStyle = '#43df9f';
     c.beginPath(); c.moveTo(tip.x + v.x * 0.9, tip.y + v.y * 0.9); c.lineTo(tip.x + n.x * 0.7, tip.y + n.y * 0.7); c.lineTo(tip.x - n.x * 0.7, tip.y - n.y * 0.7); c.closePath(); c.fill();
   }
-  text(c, `正確：${f.label}`, f.x, f.y - r - 1.6, 13, '#43df9f');
+  const s = `正確：${f.label}`;
+  text(c, s, f.x, aside(c, s, f.x, f.y - r - 1.6, f.y + r + 1.6, 13), 13, '#43df9f');
   c.restore();
 }

@@ -17,6 +17,9 @@ import { claim, npcSettle, npcs, afterVolley, atOrNow, goAfterVolley } from '../
 import { aero } from './aero';
 import { death } from './death';
 
+/** 開場單手安全區的綠圈：從安全區中心往場內（南）移 3 m，半徑 3.4 m（整個在安全區、也整個在圓形場地裡） */
+const OPENER_IN = 3, OPENER_HINT_R = 3.4;
+
 /** L＝左手舉刀 → 安全區在東（side 1）；R → 西（side −1） */
 export const bladeSide = (mode: BladeMode): number => (mode === 'L' ? 1 : -1);
 
@@ -34,7 +37,10 @@ export function blade(G: GameState, t0: number, mode: BladeMode, tagExtra = '', 
       : ((e.x / (BLADE.bothRX + HIT)) ** 2 + ((e.y - BLADE.bothCY) / (BLADE.bothRY + HIT)) ** 2 <= 1));
     const bothLabel = round ? '到地面中央正方形的北角（直角）' : '退到南側（或東西角尖）';
     const safe = (e: Entity): boolean => (mode === 'B' ? !inBoth(e) : insideCircle(e, pocket.c, pocket.r));
-    const fix: Fix = mode === 'B' ? (round ? { x: 0, y: -FLOOR_SQ + 0.8, r: 1.6, label: bothLabel } : { x: 0, y: BLADE.bothCY + BLADE.bothRY + 2.5, r: 1.8, label: bothLabel }) : { ...pocket.c, r: pocket.r - 1, label: `王前方的${side > 0 ? '東' : '西'}側（沒舉刀那側）` };
+    // 綠圈（提示、正確處理）：開場的安全區有一半在場外，綠圈畫在靠場內那一半（和 Bot 站的位置相同，整個在安全區和場地裡）
+    const oneLabel = `王前方的${side > 0 ? '東' : '西'}側（沒舉刀那側）`;
+    const fix: Fix = mode === 'B' ? (round ? { x: 0, y: -FLOOR_SQ + 0.8, r: 1.6, label: bothLabel } : { x: 0, y: BLADE.bothCY + BLADE.bothRY + 2.5, r: 1.8, label: bothLabel })
+      : round ? { x: pocket.c.x, y: pocket.c.y + OPENER_IN, r: OPENER_HINT_R, label: oneLabel } : { ...pocket.c, r: pocket.r - 1, label: oneLabel };
     return { round, pocket, bothLabel, safe, fix };
   };
   let S = shape(false);
@@ -48,7 +54,7 @@ export function blade(G: GameState, t0: number, mode: BladeMode, tagExtra = '', 
       // P2 雙手：南側安全區（橢圓下緣外、菱形內）
       if (mode === 'B') { const y = BLADE.bothCY + BLADE.bothRY + G.rng.rnd(1.6, 4.5), w = Math.max(0.5, R - y - 1.5); return [e, { x: G.rng.rnd(-w, w), y }]; }
       // 開場的安全區有一半在場外：Bot 站在安全區靠場內那一半
-      const p = round ? { x: pocket.c.x, y: pocket.c.y + 3 } : pocket.c, a = G.rng.rnd(0, 6.28), r = G.rng.rnd(0, round ? 2 : 3.6);
+      const p = round ? { x: pocket.c.x, y: pocket.c.y + OPENER_IN } : pocket.c, a = G.rng.rnd(0, 6.28), r = G.rng.rnd(0, round ? 2 : 3.6);
       return [e, { x: p.x + Math.sin(a) * r, y: p.y + Math.cos(a) * r }];
     }));
     // 齊射途中開始詠唱（攻略：約第 3 發）：躲完第 4 發才過去

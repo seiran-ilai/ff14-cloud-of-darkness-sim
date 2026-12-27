@@ -8,6 +8,12 @@ import type { Entity, Fix, GameState } from './state';
 /** 失誤統計用的機制名稱：去掉減益秒數與（超賦） */
 export const mechName = (tag: string): string => tag.replace(/\s\d+s$/, '').replace('（超賦）', '');
 
+/**
+ * 給玩家看的判定名稱（失誤卡、結算清單、回放、浮動訊息、回報）：內部標籤「陰冷擁抱 56s」寫成
+ * 「陰冷擁抱（暗之擁抱 56 秒）」，和上減益時的提示「暗之擁抱 56 秒」對得起來。判定、統計仍用原本的標籤
+ */
+export const tagText = (tag: string): string => tag.replace(/\s(\d+)s$/, '（暗之擁抱 $1 秒）');
+
 function mark(G: GameState, tag: string, failed: boolean): void {
   const k = mechName(tag);
   G.mech[k] = (G.mech[k] ?? false) || failed;
@@ -38,7 +44,7 @@ export function bad(G: GameState, tag: string, text: string, fix?: Fix): void {
   const check = { t: G.t, tag, ok: false, text, fix, from: mechStart(G) };
   G.checks.push(check);
   G.fails.push(`${tag}：${text}`);
-  G.toasts.push({ text: `${tag}：${text}`, until: G.t + 3 });
+  G.toasts.push({ text: `${tagText(tag)}：${text}`, until: G.t + 3 });
   mark(G, tag, true);
   G.sfx.push('ng');
   // 錯誤即停：自己練（不是示範）時，第一個失誤就停下來分析

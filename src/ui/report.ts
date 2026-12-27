@@ -5,6 +5,7 @@ import { APP_VERSION, RELEASE_LABEL } from '../core/version';
 import { STRATEGY_NAME, type Strategy } from '../core/strategy';
 import type { Alliance, Role } from '../core/constants';
 import { fmtT } from '../core/format';
+import { tagText } from '../game/results';
 import { getDrill } from '../drills';
 import type { Session } from '../game/session';
 
@@ -87,7 +88,7 @@ export function cutUrl(url: string, max: number): string {
 /** 模擬器目前的狀態；withFails＝回報這局（帶這局的失誤清單） */
 export function sessionInfo(session: Session, withFails = false): ReportInfo {
   const cfg = session.cfg, G = session.G, d = getDrill(cfg.drill);
-  const fails = withFails && G ? G.checks.filter((c) => !c.ok && !c.warn).sort((a, b) => a.t - b.t).map((c) => `${fmtT(c.t)} ${c.tag}：${c.text}`) : undefined;
+  const fails = withFails && G ? G.checks.filter((c) => !c.ok && !c.warn).sort((a, b) => a.t - b.t).map((c) => `${fmtT(c.t)} ${tagText(c.tag)}：${c.text}`) : undefined;
   return { strategy: cfg.strategy, drill: d.sub && !d.name.includes(d.sub) ? `${d.name}・${d.sub}` : d.name, drillKey: cfg.drill, al: cfg.al, role: cfg.role, seed: G?.rng.seed, fails, page: '模擬器' };
 }
 

@@ -66,6 +66,26 @@ export function text(c: CanvasRenderingContext2D, s: string, x: number, y: numbe
   c.fillText(s, x, y);
 }
 
+/** 舞台小（手機、窄視窗）：「你」的標記要放大 */
+export const smallView = (): boolean => view.cv.width / view.DPR < 560;
+
+/**
+ * 「你」的標籤：實心底色的圓角膠囊（不只是描邊文字），疊在小王、隊友上面也找得到。
+ * 回傳標籤占的半寬、半高（世界單位），給其他標籤避開
+ */
+export function badge(c: CanvasRenderingContext2D, s: string, x: number, y: number, size: number, bg: string, fg: string): { hw: number; hh: number } {
+  c.font = `900 ${px(size)}px ${FF}`;
+  const hw = c.measureText(s).width / 2 + px(6), hh = px(size) / 2 + px(3);
+  c.beginPath();
+  c.roundRect(x - hw, y - hh, hw * 2, hh * 2, hh);
+  c.fillStyle = bg; c.fill();
+  c.lineWidth = px(1.5); c.strokeStyle = 'rgba(0,0,0,.8)'; c.stroke();
+  c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = fg;
+  c.fillText(s, x, y + px(0.5));
+  return { hw, hh };
+}
+
 export function diamondPath(c: CanvasRenderingContext2D): void {
   c.beginPath();
   c.moveTo(0, -R);

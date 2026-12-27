@@ -26,6 +26,7 @@ import { bindMouse } from './input/mouse';
 import { bindMobile, updTipCard } from './ui/mobile';
 import { closeGlossary, initGlossary, isGlossaryOpen, openGlossary, setGlossaryKeyGuard } from './ui/glossary';
 import { mechStart } from './game/mechstart';
+import { noHandling } from './drills/mechinfo';
 import type { Gloss } from './core/glossary';
 import { applyVersion } from './core/version';
 import { bindReport, sessionInfo } from './ui/report';
@@ -68,7 +69,7 @@ bindDemoTag(session);
 // 王招式、小王招式有「練這招」：切到對應的練習項目和起點，停在準備卡（找不到起點就不顯示按鈕）
 const startOf = (g: Gloss) => mechStart(cfg, g.mech ?? g.name, [g.name, ...(g.alias ?? [])]);
 initGlossary({ practice: {
-  has: (g) => !!startOf(g),
+  has: (g) => !noHandling(g.mech ?? g.name) && !!startOf(g),
   go: (g) => { const p = startOf(g); if (p) practiceAt(session, p, g.name, closeGlossary); },
 } });
 setGlossaryKeyGuard(() => isSettingsOpen() || isCapturingKey());
@@ -76,7 +77,7 @@ applyVersion();
 // 回報錯誤（頁尾、設定視窗）：按下時帶入當下的打法、練習、座位、種子
 bindReport(() => sessionInfo(session));
 $('openGloss').onclick = (e) => { (e.target as HTMLElement).blur(); openGlossary(); };
-bindMouse(view.cv, input);
+bindMouse(view.cv, input, () => !session.demoOnly);
 bindMobile(session, () => { renderTop(session); resize(); });
 // 音效只能在使用者互動後啟用
 ['keydown', 'pointerdown'].forEach((ev) => window.addEventListener(ev, unlockAudio, { capture: true }));

@@ -91,7 +91,7 @@
         <div class="hud swapnote" id="swapNote" role="status" hidden></div>
         <div class="hud bar" id="bar"></div>
         <div class="overlay" id="ov"></div>
-        <button class="hud demotag" id="demoTag" hidden></button>
+        <div class="hud demobar" id="demoBar" hidden><button class="demotag" id="demoTag" hidden></button><button type="button" class="speedbtn" id="speedBtn"></button></div>
         <div class="hud replay" id="rp" hidden><div class="rphead"><b id="rpTitle"></b><span id="rpTime"></span></div><div class="rpbar"><i id="rpFill"></i></div><div class="row"><button class="btn sm" id="rpAgain">再看一次</button><button class="btn ghost sm" id="rpClose">回到結算</button></div></div>
       </div>
     </div>
@@ -121,6 +121,7 @@
     <div class="mhead"><h2>操作說明</h2><button class="btn sm" id="closeHelp">完成</button></div>
     <div class="keys">
       <kbd>W A S D</kbd><span>移動（以畫面為準，北在上）</span>
+      <kbd>鏡頭</kbd><span>北固定在上、不會旋轉，和遊戲裡把鏡頭轉到北在上一樣。設定可以改成跟隨角色並放大（仍是北在上）</span>
       <kbd>滑鼠左鍵點地面</kbd><span>往那個點走過去（按 WASD 取消）</span>
       <kbd>滑鼠右鍵按住</kbd><span>角色面向游標方向</span>
       <kbd>Enter／空白鍵</kbd><span>開始（用上次的失誤即停／不停）</span>
@@ -131,6 +132,7 @@
       <kbd>T</kbd><span>看示範（角色自動照正解跑）</span>
       <kbd>/</kbd><span>圖鑑：查招式、狀態、技能（說明文字裡標示的名詞也可以點）</span>
       <kbd>判定圈</kbd><span>角色腳下的黃色小圈。碰到預兆邊緣就算被打中</span>
+      <kbd>你</kbd><span>金底的「你」標籤和腳下閃動的金色光圈是自己的角色</span>
     </div>
   </div>
 </div>

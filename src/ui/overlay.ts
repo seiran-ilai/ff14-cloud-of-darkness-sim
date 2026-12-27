@@ -9,7 +9,7 @@ import { getDrill, WEAK_PREFIX } from '../drills';
 import { singles, singleForMech } from '../drills/singles';
 import { seatText } from '../drills/relevance';
 import { nextSteps, type NextAct } from '../drills/next';
-import { mechName } from '../game/results';
+import { mechName, tagText } from '../game/results';
 import { getDrillStat, type RecordResult } from '../game/stats';
 import { startInfo, startName, startPhrase, getLastStart, seatConfirmed, confirmSeat, demoSeen, markDemoSeen } from '../game/startpoint';
 import { mechInfo, mechDlSeat } from '../drills/mechinfo';
@@ -169,7 +169,7 @@ function renderReady(session: Session): void {
     ? `<p class="okeys">常錯：${wk.names.join('、')}　<button class="btn ghost sm" id="oWeak">只練這幾個</button></p>` : '';
   ov.innerHTML = `<div class="ocard oready"><h2>${D.name}</h2>${sub}${from}${seat}${starts}
     ${mobile && !first ? stratRowHtml(cfg.strategy) : ''}${keys}${weak}
-    ${mobile ? '' : suggest ? '<p class="muted">Enter＝看示範</p>' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）開始</p>`}</div>`;
+    ${mobile ? '' : suggest ? '<p class="muted">Enter＝看示範</p>' : `<p class="muted">Enter／空白鍵＝用上次的方式（${cfg.failMode === 'stop' ? '失誤即停' : '失誤不停'}）${last ? '從頭開始；要接著練請按「從這裡繼續」' : '開始'}</p>`}</div>`;
   bindStratRow(ov, session);
   ov.querySelectorAll<HTMLButtonElement>('[data-al]').forEach((b) => { b.onclick = () => setSeat(session, { al: b.dataset.al as Alliance }, false); });
   ov.querySelectorAll<HTMLButtonElement>('[data-role]').forEach((b) => { b.onclick = () => setSeat(session, { role: b.dataset.role as Role }, false); });
@@ -199,7 +199,7 @@ function renderStop(session: Session, c: Check): void {
   // 舞台上的綠圈（正確位置）不要被卡片蓋住：卡片移到舞台另一半，預兆與應對收起來讓卡片變矮（電腦版）
   const spotSide = c.fix && !isMobile() ? fixHalf(c.fix) : null;
   if (spotSide) ov.classList.add(spotSide === 'top' ? 'fixbot' : 'fixtop');
-  ov.innerHTML = `<div class="ocard ng"><h2>失誤：${c.tag}</h2>
+  ov.innerHTML = `<div class="ocard ng"><h2>失誤：${tagText(c.tag)}</h2>
     <ul class="checks"><li class="ng"><span><span class="tg">${fmtT(c.t)}</span>　${c.text}</span></li></ul>
     ${c.fix ? `<p class="ofix"><span class="olabel">正確處理</span>${c.fix.label}（舞台和回放裡用綠圈標出）</p>` : ''}
     ${spotSide ? `<details class="howbox"><summary>預兆與應對</summary><div class="howto">${howTo(session, c)}</div></details>` : `<div class="howto">${howTo(session, c)}</div>`}
@@ -252,7 +252,7 @@ function renderEnd(session: Session): void {
   const checks = G.checks.slice().sort((a, b) => a.t - b.t);
   // 做對的項目前面寫「正確：」（不然「離火光目標 21.2 m」這種句子讀起來像失誤）；
   // 有失誤時清單只列失誤和提醒，做對的收進「另有 N 項正確」
-  const li = (c: Check, i: number): string => `<li class="${c.warn ? 'warn' : c.ok ? 'ok' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${c.tag}</span>　${c.ok ? '<b class="okw">正確：</b>' : c.warn ? '<b class="warnw">提醒：</b>' : ''}${c.text}<span class="rp">回放</span></button></li>`;
+  const li = (c: Check, i: number): string => `<li class="${c.warn ? 'warn' : c.ok ? 'ok' : 'ng'}"><button data-ck="${i}" title="回放這個判定的前後幾秒"><span class="tg">${fmtT(c.t)} ${tagText(c.tag)}</span>　${c.ok ? '<b class="okw">正確：</b>' : c.warn ? '<b class="warnw">提醒：</b>' : ''}${c.text}<span class="rp">回放</span></button></li>`;
   const idx = checks.map((c, i) => ({ c, i }));
   const bad = idx.filter((x) => !x.c.ok), good = idx.filter((x) => x.c.ok);
   const nBad = bad.filter((x) => !x.c.warn).length;
@@ -305,7 +305,7 @@ export function renderOverlay(session: Session): void {
   if (!G) { ov.hidden = true; return; }
   if (G.state === 'ready') { renderReady(session); return; }
   // 開始了（按鈕、Enter、T、R）：第一次來的座位選單一起關掉
-  ov.classList.remove('first', 'fixtop', 'fixbot');
+  ov.classList.remove('first', 'fixtop', 'fixbot', 'mpause');
   if (popFirst()) closePop();
   // 示範開始了（準備卡、T、失誤卡、結算卡的看示範都算）：之後的準備卡回到原本的預設
   if (G.auto) markDemoSeen();
@@ -325,6 +325,12 @@ export function renderOverlay(session: Session): void {
   if (G.paused) {
     ov.hidden = false;
     ov.style.background = '';
+    // 手機：點舞台暫停（mobile.ts bindStageTap），整個舞台再點一下就繼續
+    if (isMobile()) {
+      ov.classList.add('mpause');
+      ov.innerHTML = '<div class="opause" role="status"><span class="pico" aria-hidden="true"><i></i><i></i></span><b>暫停</b><span>點一下繼續</span></div>';
+      return;
+    }
     ov.innerHTML = `<div class="ocard"><h2>暫停</h2><div class="row"><button class="btn" id="oRes">繼續（Esc）</button><button class="btn ghost" id="oRe">再練一次（R）</button></div></div>`;
     $('oRes').onclick = () => session.togglePause();
     $('oRe').onclick = () => session.restart();

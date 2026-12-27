@@ -75,6 +75,18 @@ export const DEFAULT_ACTS: readonly ActionConfig[] = [
 
 export const cloneActs = (a: readonly ActionConfig[]): ActionConfig[] => JSON.parse(JSON.stringify(a));
 
+/** 遊戲速度（設定和示範中的速度按鈕共用）；速度按鈕依序 1x → 0.75x → 0.5x → 1x */
+export const SPEEDS = [1, 0.75, 0.5] as const;
+
+/** 速度按鈕的下一段：比目前慢的第一段，已經最慢就回到 1x */
+export const nextSpeed = (cur: number): number => SPEEDS.find((s) => s < cur - 1e-9) ?? 1;
+
+/** 舊版存的速度（0.6、0.8）換成最接近的一段；不合理的值（舊版截圖網址存成 0）用 1x */
+export function snapSpeed(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v) || v <= 0) return 1;
+  return SPEEDS.reduce((b, s) => (Math.abs(s - v) < Math.abs(b - v) ? s : b), 1 as number);
+}
+
 export function defaultConfig(): Config {
   return { auto: true, speed: 1, hint: true, text: true, tele: true, failMode: 'stop', dur: 14, cdReset: true, cam: 'fixed', zoom: 'mid', big: false, hideSides: false, refTab: 'closed', sound: true, acts: cloneActs(DEFAULT_ACTS), al: 'A', role: 'D3', drill: 'run:one:p1', strategy: 'idyll', pick: 'one', rand: { repeat: true, mins: 3, ids: [] } };
 }
@@ -89,8 +101,8 @@ export function loadConfig(): Config {
   const d = defaultConfig();
   return {
     auto: store.get('auto', d.auto),
-    // 舊版截圖網址會把速度存成 0，讀到不合理的值就用預設
-    speed: (() => { const v = store.get('speed', d.speed); return typeof v === 'number' && v > 0 ? v : d.speed; })(),
+    // 舊版的 0.6／0.8 換成最接近的一段；舊版截圖網址會把速度存成 0，讀到不合理的值就用預設
+    speed: snapSpeed(store.get('speed', d.speed)),
     hint: store.get('hint', d.hint),
     text: store.get('text', d.text),
     tele: store.get('tele', d.tele),

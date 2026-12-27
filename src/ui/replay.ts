@@ -4,6 +4,7 @@ import { fmtT } from '../core/format';
 import type { Check } from '../game/state';
 import { blend, type Frame } from '../game/replay';
 import { $ } from './dom';
+import { tagText } from '../game/results';
 
 interface Playing { frames: Frame[]; check: Check; t0: number; t1: number; clock: number }
 
@@ -16,7 +17,7 @@ export function startReplay(all: Frame[], check: Check, onClose: () => void): bo
   const frames = all.filter((f) => f.t >= t0 && f.t <= t1);
   if (frames.length < 2) return false;
   cur = { frames, check, t0: frames[0].t, t1: frames[frames.length - 1].t, clock: frames[0].t };
-  $('rpTitle').textContent = `${fmtT(check.t)} ${check.tag}：${check.text}`;
+  $('rpTitle').textContent = `${fmtT(check.t)} ${tagText(check.tag)}：${check.text}`;
   $('rp').hidden = false;
   $('ov').hidden = true;
   $('rpAgain').onclick = () => { if (cur) cur.clock = cur.t0; };

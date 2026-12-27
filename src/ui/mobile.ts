@@ -16,6 +16,7 @@ import { renderCardLite } from './briefcard';
 import { closePop } from './pop';
 import { resize } from '../render/canvas';
 import { upcoming } from './hud';
+import { fitDemoBar } from './demotag';
 
 /** 跟 layout.css 的一欄斷點相同 */
 const MQ = '(max-width: 720px)';
@@ -87,9 +88,25 @@ export function bindMobile(session: Session, rerender: () => void): void {
     document.body.classList.toggle('smallstage', small);
     if (small && !isMobile()) { if (tip.parentElement !== stage) stage.appendChild(tip); }
     else if (tip.parentElement !== $('hudTop')) $('hudTop').insertBefore(tip, $('alert'));
+    fitDemoBar();
   };
   if (typeof ResizeObserver === 'function') new ResizeObserver(fit).observe(stage);
   fit();
+  bindStageTap(session);
+}
+
+/**
+ * 手機：點舞台暫停，暫停時（舞台蓋著「暫停・點一下繼續」）再點一下繼續。示範中也可以。
+ * 只在手機版面（窄螢幕，只能看示範、沒有點地移動）有效；電腦版點舞台還是點地移動
+ */
+function bindStageTap(session: Session): void {
+  const stage = $('stage'), ov = $('ov');
+  stage.addEventListener('click', (e) => {
+    const G = session.G;
+    if (!isMobile() || !G || G.state !== 'run') return;
+    const t = e.target as HTMLElement;
+    if (t.id === 'cv' || (G.paused && ov.contains(t))) session.togglePause();
+  });
 }
 
 const SMALL_STAGE = 760;

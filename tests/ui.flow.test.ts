@@ -305,12 +305,12 @@ describe('使用者流程', () => {
     };
     /** 圖鑑裡名稱是 n 的那一筆 */
     const item = (n: string): HTMLElement => [...document.querySelectorAll<HTMLElement>('#glossList .glitem')].find((x) => x.querySelector('.gnames b')!.textContent === n)!;
-    // 狀態、站位用語沒有；阿托莫斯找不到起點，也沒有
+    // 狀態、站位用語沒有；阿托莫斯找不到起點、雲散不用特別處理，也沒有
     search('');
     const items = [...document.querySelectorAll<HTMLElement>('#glossList .glitem')];
     const move = (x: HTMLElement): boolean => /^(王招式|小王招式|小怪)/.test(x.querySelector('.gmeta')!.textContent!);
     expect(items.filter((x) => !move(x)).some((x) => x.querySelector('[data-practice]'))).toBe(false);
-    expect(items.filter((x) => move(x) && !x.querySelector('[data-practice]')).map((x) => x.querySelector('.gnames b')!.textContent)).toEqual(['阿托莫斯']);
+    expect(items.filter((x) => move(x) && !x.querySelector('[data-practice]')).map((x) => x.querySelector('.gnames b')!.textContent)).toEqual(['雲散', '阿托莫斯']);
     // 只記得俗稱：搜「核爆」→ 火光 → 練這招（目前是準備卡，不用確認）
     search('核爆');
     expect(item('火光').querySelector('[data-practice]')!.textContent).toBe('練這招 →');

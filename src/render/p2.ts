@@ -4,6 +4,21 @@ import { CELLS, sbPos, sbFacing, cellUnder } from '../core/p2';
 import { dirV } from '../core/geometry';
 import type { RenderState } from '../game/state';
 import { px, text, circle } from './canvas';
+import { meSpot, hitsMe } from './entities';
+
+/**
+ * 小王名稱的位置：預設在小王上方；會蓋到「你」（標籤或身體）時依序改放下方、左邊、右邊，
+ * 都會蓋到就放離「你」最遠的那個。「你」的標籤是實心底色、最後才畫，就算還是疊到，也是「你」在上面
+ */
+export function sbLabelAt(p: { x: number; y: number }): { x: number; y: number } {
+  const hw = px(14), hh = px(8), off = 3.4, side = Math.max(1.6 + px(18), hw + meSpot.hw + px(3));
+  const hit = (q: { x: number; y: number }): boolean => hitsMe(q.x, q.y, hw, hh);
+  const cands = [{ x: p.x, y: p.y - off }, { x: p.x, y: p.y + off }, { x: p.x - side, y: p.y }, { x: p.x + side, y: p.y }];
+  const ok = cands.find((q) => !hit(q));
+  if (ok) return ok;
+  const d = (q: { x: number; y: number }): number => Math.min(Math.hypot(q.x - meSpot.x, q.y - meSpot.labelY), Math.hypot(q.x - meSpot.x, q.y - meSpot.y));
+  return cands.reduce((b, q) => (d(q) > d(b) ? q : b));
+}
 
 export function drawP2Field(c: CanvasRenderingContext2D, G: RenderState): void {
   const s = G.p2!;
@@ -201,6 +216,7 @@ export function drawP2Bosses(c: CanvasRenderingContext2D, G: RenderState): void 
     // 面向
     c.fillStyle = '#c05bff';
     c.beginPath(); c.moveTo(p.x + f.x * 2.6, p.y + f.y * 2.6); c.lineTo(p.x + f.x * 1.6 + r.x * 0.7, p.y + f.y * 1.6 + r.y * 0.7); c.lineTo(p.x + f.x * 1.6 - r.x * 0.7, p.y + f.y * 1.6 - r.y * 0.7); c.closePath(); c.fill();
-    text(c, '小王', p.x, p.y - 3.4, 11, '#e2c6ff', 700);
+    const lb = sbLabelAt(p);
+    text(c, '小王', lb.x, lb.y, 11, '#e2c6ff', 700);
   });
 }

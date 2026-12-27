@@ -1,5 +1,5 @@
 // 設定視窗與改鍵
-import { saveConfig, cloneActs, DEFAULT_ACTS, MAX_ACTS, type ActionConfig, type ActType, type Config } from '../core/config';
+import { saveConfig, cloneActs, DEFAULT_ACTS, MAX_ACTS, SPEEDS, type ActionConfig, type ActType, type Config } from '../core/config';
 import type { Session } from '../game/session';
 import { $, seg } from './dom';
 import { isMobile } from './mobile';
@@ -57,7 +57,7 @@ export function renderSettings(cfg: Config): void {
   onoff(cfg, $('setText'), 'text');
   onoff(cfg, $('setTele'), 'tele');
   onoff(cfg, $('setCd'), 'cdReset');
-  seg($('setSpeed'), [0.6, 0.8, 1], cfg.speed, (v) => { cfg.speed = +v; saveConfig(cfg); renderSettings(cfg); }, (v) => v + 'x');
+  seg($('setSpeed'), [...SPEEDS].reverse(), cfg.speed, (v) => { cfg.speed = +v; saveConfig(cfg); renderSettings(cfg); }, (v) => v + 'x');
   seg($('setDur'), [10, 14, 20, 30], cfg.dur, (v) => { cfg.dur = +v; saveConfig(cfg); renderSettings(cfg); }, (v) => v + ' 秒');
   const cap = (i: number): string => `<button class="keycap ${capturing === i ? 'wait' : ''}" data-cap="${i}">${capturing === i ? '請按鍵…' : cfg.acts[i].label || '未設定'}</button>`;
   $('acts').innerHTML = cfg.acts.map((a, i) => `<div class="act" data-i="${i}">

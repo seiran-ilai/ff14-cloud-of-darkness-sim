@@ -226,6 +226,9 @@ export const mechDlSeat = (name: string, m: MechInfo, fields: (keyof MechInfo)[]
   mechDl(m, fields, seat ? seatHowHtml(name, m, seat, allOpen) ?? undefined : undefined);
 
 /** 一個機制的三欄說明（可展開）。seat：應對依座位篩選 */
+/** 不用處理的招（應對寫「不用特別處理」，例如雲散）：圖鑑不放「練這招」 */
+export const noHandling = (name: string): boolean => /^不用特別處理/.test(mechInfo(name)?.how ?? '');
+
 export function mechInfoHtml(name: string, open = false, seat?: HowSeat): string {
   const m = mechInfo(name);
   const how = m && seat ? seatHowHtml(name, m, seat) ?? undefined : undefined;
