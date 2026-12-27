@@ -21,11 +21,9 @@ export interface PracticeHook { has(g: Gloss): boolean; go(g: Gloss): void }
 let practice: PracticeHook | null = null;
 const canPractice = (g: Gloss): boolean => (g.cat === 'boss' || g.cat === 'add') && !!practice?.has(g);
 
-/** 圖示或徽章（王／小王招式用顏色徽章；遊戲的王技能圖示都是同一個通用圖示） */
-export function badgeHtml(g: Gloss, cls = ''): string {
-  if (g.icon) return `<img class="gicon ${cls}" src="${iconSrc(g.icon)}" alt="">`;
-  if (g.badge) return `<span class="gbadge gb-${g.cat} ${cls}" aria-hidden="true">${g.badge}</span>`;
-  return `<span class="gbadge gb-${g.cat} ${cls}" aria-hidden="true">位</span>`;
+/** 遊戲圖示（只有狀態、玩家技能有；王／小王招式在遊戲裡都是同一個通用圖示，站位用語沒有圖示，都不放） */
+export function iconHtml(g: Gloss | undefined, cls = ''): string {
+  return g?.icon ? `<img class="gicon ${cls}" src="${iconSrc(g.icon)}" alt="">` : '';
 }
 
 const stripB = (h: string): string => h.replace(/<\/?b>/g, '');
@@ -47,7 +45,7 @@ function moreItems(g: Gloss, effect: string | undefined, tell: string | undefine
 }
 
 /**
- * 圖鑑一筆：標題列（方塊＋名稱＋灰字俗稱＋英文名；第二行灰字分類・階段）→ 摘要 → 處理（先看＋情況表，或退回 how）→ 細節（收合）。
+ * 圖鑑一筆：標題列（遊戲圖示（有才放）＋名稱＋灰字俗稱＋英文名；第二行灰字分類・階段）→ 摘要 → 處理（先看＋情況表，或退回 how）→ 細節（收合）。
  * 打法只在視窗頂端標一次；子言+MMW 和イディル改不同的招式才在「處理」旁標「子言+MMW 專用」。
  */
 export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = false, withPractice = false): string {
@@ -55,7 +53,7 @@ export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = fals
   const nick = g.common ? `<span class="gcommon">（俗稱 ${g.common}）</span>` : g.cat === 'pos' && g.alias?.length ? `<span class="gcommon">（也叫 ${g.alias.join('、')}）</span>` : '';
   const names = `<b>${g.name}</b>${nick}${g.en ? `<span class="gen">${g.en}</span>` : ''}`;
   const meta = [g.catLabel ?? CAT_NAME[g.cat], ...(g.phases ?? [])].join('・');
-  const mark = g.cat === 'pos' ? '' : badgeHtml(g);
+  const mark = iconHtml(g);
   let how = '';
   if (m) {
     const zy = s === 'zy' && hasZyOverride(g.mech ?? g.name) ? '<span class="gzy">子言+MMW 專用</span>' : '';
@@ -71,7 +69,7 @@ export function entryHtml(g: Gloss, s: Strategy = getInfoStrategy(), open = fals
   const body = richText(`<p class="gshort">${stripB(g.short)}</p>${how}`
     + (more.length ? `<details class="gmore"${open ? ' open' : ''}><summary>細節</summary><ul>${more.map((x) => `<li>${x}</li>`).join('')}</ul></details>` : ''));
   return `<article class="glitem" id="g-${g.id}" data-id="${g.id}">
-    <div class="ghd${mark ? '' : ' nob'}">${mark}<div class="gnames">${names}</div><p class="gmeta gc-${g.cat}">${meta}</p></div>
+    <div class="ghd">${mark}<div class="gnames">${names}</div><p class="gmeta gc-${g.cat}">${meta}</p></div>
     ${body}
     ${withPractice ? `<p class="gpract"><button class="btn ghost sm" data-practice="${g.id}">練這招 →</button></p>` : ''}
   </article>`;
@@ -176,7 +174,7 @@ function showTip(target: HTMLElement, withButton: boolean): void {
   const g = glossById(target.dataset.t ?? '');
   if (!g) return;
   const t = tipEl();
-  t.innerHTML = `<div class="tthd">${badgeHtml(g)}<b>${g.name}</b>${g.common ? `<span class="gcommon">俗稱 ${g.common}</span>` : ''}<span class="gcat gc-${g.cat}">${g.catLabel ?? CAT_NAME[g.cat]}</span></div><p>${g.short}</p>`
+  t.innerHTML = `<div class="tthd">${iconHtml(g)}<b>${g.name}</b>${g.common ? `<span class="gcommon">俗稱 ${g.common}</span>` : ''}<span class="gcat gc-${g.cat}">${g.catLabel ?? CAT_NAME[g.cat]}</span></div><p>${g.short}</p>`
     + (withButton ? `<button class="btn sm" data-open="${g.id}">看圖鑑</button>` : '<span class="tthint">點一下打開圖鑑</span>');
   t.hidden = false;
   tipFor = target;

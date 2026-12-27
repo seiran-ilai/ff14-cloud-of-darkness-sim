@@ -97,10 +97,9 @@ describe('圖鑑：合併詞條後舊名稱還找得到', () => {
     const bad = names.filter((n) => !glossByName(n) || !searchGlossary(n).some((g) => g === glossByName(n)));
     expect(bad).toEqual([]);
   });
-  it('角落格併進十字路口格；雲散的方塊字是「雲」', () => {
+  it('角落格併進十字路口格；圖鑑標題列只放真的遊戲圖示，沒有圖示的不放文字方塊', () => {
     expect(glossByName('角落格')!.name).toBe('十字路口格');
     expect(GLOSSARY.filter((g) => g.name === '角落格')).toHaveLength(0);
-    expect(glossByName('雲散')!.badge).toBe('雲');
-    expect(new Set(GLOSSARY.filter((g) => g.badge).map((g) => g.badge)).size).toBeGreaterThan(20);
+    GLOSSARY.forEach((g) => expect(entryHtml(g), g.name).toMatch(g.icon ? /<div class="ghd"><img class="gicon [^>]*><div class="gnames">/ : /<div class="ghd"><div class="gnames">/));
   });
 });

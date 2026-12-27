@@ -1,5 +1,5 @@
 // 詞庫：說明文字的名詞標示與「圖鑑」（快速查找）共用同一份資料。
-// - 王招式／小王招式：遊戲裡都是同一個通用圖示（Icon 405），不用圖示，改用顏色徽章（badge 字）。
+// - 王招式／小王招式：遊戲裡都是同一個通用圖示（Icon 405），所以不放圖示，只寫名稱。
 // - 玩家狀態、玩家技能：遊戲圖示存在 public/icons/<Icon ID>.png（XIVAPI 下載，執行時不外連）。
 // - 站位用語：只加底線，也有一句話說明。
 // 官方名／俗稱／英文名沿用 names.ts 的 TERMS；招式的效果與處理方式沿用 drills/mechinfo.ts（依目前打法）。
@@ -24,8 +24,6 @@ export interface Gloss {
   keys?: string[];
   /** 遊戲圖示（Icon ID，public/icons/<id>.png） */
   icon?: number;
-  /** 王／小王招式的徽章字 */
-  badge?: string;
   /** 一句話說明（滑鼠移上去的小卡、圖鑑） */
   short: string;
   /** 效果（沒有對應的機制說明時用） */
@@ -39,49 +37,49 @@ export interface Gloss {
   noMark?: boolean;
 }
 
-/** 王招式／小王招式：徽章字、分類、一句話說明、出現階段 */
-const ACTION_META: Record<string, { cat: 'boss' | 'add'; badge: string; short: string; phases: PhaseTag[]; mech?: string; alias?: string[]; keys?: string[] }> = {
-  暗之刃: { cat: 'boss', badge: '刃', short: '王揮刀打大範圍。看王舉刀的手決定往哪躲。', phases: ['P1', 'P2', 'P4'] },
-  暗之大氾濫: { cat: 'boss', badge: '大', short: '全場大傷害，接著換場地。', phases: ['P1', 'P3', 'P4'] },
-  暗之氾濫: { cat: 'boss', badge: '氾', short: '全場 AOE，魔法陣結束。', phases: ['P2', 'P3', 'P4'] },
-  陰冷擁抱: { cat: 'boss', badge: '擁', short: '上暗之擁抱減益。時間到時，手從你的面前或背後打出來。', phases: ['P2', 'P4'], keys: ['手勢', '撒鹽', '義大利'] },
-  齊射式波動砲: { cat: 'boss', badge: '齊', short: '場外的破片雲分批發光，朝自己那一列射直線。', phases: ['P2', 'P4'], keys: ['雲'] },
-  火光: { cat: 'boss', badge: '火', short: '每隊點 1 人，以他為中心放全場 AOE。', phases: ['P2', 'P4'], keys: ['點名'] },
-  黑暗神聖: { cat: 'boss', badge: '聖', short: '點 6 名補師放分攤圓。', phases: ['P2', 'P4'], keys: ['分攤'] },
-  連射式波動砲: { cat: 'boss', badge: '連', short: '每隊點 1 人，從王射出分攤直線，連續 4 輪。', phases: ['P2', 'P4'], keys: ['分攤'] },
-  超勁風: { cat: 'boss', badge: '風', short: '全場傷害，從中心往外擊退。', phases: ['P2', 'P4'], keys: ['擊退'] },
-  極死: { cat: 'boss', badge: '死', short: '把所有人吸向中心，接著中央圓和環形 AOE。', phases: ['P2', 'P4'], keys: ['吸引'] },
-  附魔超勁風: { cat: 'boss', badge: '賦', short: '把超勁風存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
-  附魔極死: { cat: 'boss', badge: '賦', short: '把極死存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
-  超石化: { cat: 'boss', badge: '石', short: '凝視：判定時面向王或邪眼就會石化。', phases: ['P2', 'P4'], keys: ['邪眼', '背對', '凝視'] },
-  深暗領域: { cat: 'boss', badge: '域', short: '華容道開場與換位後踩塔之後的全場 AOE，外圍地板變成出血區域。', phases: ['P3'] },
-  波動球: { cat: 'boss', badge: '塔', short: '內場和外場出現塔，漏踩會全場 AOE。', phases: ['P3'], keys: ['塔', '踩塔'] },
-  恐懼之雲: { cat: 'boss', badge: '懼', short: '王身邊的暗雲炸開，環形或十字範圍。', phases: ['P3'], keys: ['甜甜圈', '環形', '十字', '月環'] },
-  種子彈: { cat: 'boss', badge: '種', short: '點名放圓形 AOE，炸完留下暗之荊棘。', phases: ['P3'], keys: ['荊棘', '點名'] },
-  荊棘叢生: { cat: 'boss', badge: '荊', short: '荊棘連線最近的人，拉夠遠才會斷。', phases: ['P3'], keys: ['連線'] },
-  凝聚式波動砲: { cat: 'boss', badge: '凝', short: '點名放分攤直線，和分散式二選一。', phases: ['P3'], keys: ['分攤'] },
-  分散式波動砲: { cat: 'boss', badge: '散', short: '每個人腳下各一個圓形 AOE，和凝聚式二選一。', phases: ['P3'], keys: ['散開'] },
-  迴旋式波動砲: { cat: 'boss', badge: '旋', short: '王面向東或西，粗直線轉約 90° 掃過華容道。', phases: ['P3'], keys: ['順時針', '逆時針'] },
-  混沌迫近: { cat: 'boss', badge: '換', short: '全場傷害加眩暈，外場和內場角落的人換位。', phases: ['P3'], keys: ['換位'] },
-  潛地式波動砲: { cat: 'boss', badge: '潛', short: '每角點 1 人，追著他連放圓形 AOE。', phases: ['P3'], keys: ['追蹤', '點名'] },
-  三重暗之戰技: { cat: 'add', badge: '戰', short: '小王先依序亮三個特效，再照順序連打三擊。', phases: ['P3'], keys: ['單手球', '雙手球', '黑霧'] },
-  詛咒式波動砲: { cat: 'add', badge: '詛', short: '波動的詛咒到期時朝面向射出扇形。', phases: ['P3'], mech: '波動的詛咒' },
-  正側跳躍波動砲: { cat: 'add', badge: '跳', short: '小王跳到平臺外側：先打正面再打兩側。', phases: ['P3'], mech: '跳躍波動砲' },
-  側正跳躍波動砲: { cat: 'add', badge: '跳', short: '小王跳到平臺外側：先打兩側再打正面。', phases: ['P3'], mech: '跳躍波動砲' },
-  跳躍波動砲: { cat: 'add', badge: '跳', short: '小王跳到平臺外側面向內場放扇形，正側或側正兩發。', phases: ['P3'] },
-  磔殺: { cat: 'add', badge: '磔', short: '小王對外場 MT 的圓形坦克死刑。', phases: ['P3'], keys: ['死刑'] },
-  雲散: { cat: 'add', badge: '雲', short: '小王消失，華容道結束。', phases: ['P3'] },
+/** 王招式／小王招式：分類、一句話說明、出現階段 */
+const ACTION_META: Record<string, { cat: 'boss' | 'add'; short: string; phases: PhaseTag[]; mech?: string; alias?: string[]; keys?: string[] }> = {
+  暗之刃: { cat: 'boss', short: '王揮刀打大範圍。看王舉刀的手決定往哪躲。', phases: ['P1', 'P2', 'P4'] },
+  暗之大氾濫: { cat: 'boss', short: '全場大傷害，接著換場地。', phases: ['P1', 'P3', 'P4'] },
+  暗之氾濫: { cat: 'boss', short: '全場 AOE，魔法陣結束。', phases: ['P2', 'P3', 'P4'] },
+  陰冷擁抱: { cat: 'boss', short: '上暗之擁抱減益。時間到時，手從你的面前或背後打出來。', phases: ['P2', 'P4'], keys: ['手勢', '撒鹽', '義大利'] },
+  齊射式波動砲: { cat: 'boss', short: '場外的破片雲分批發光，朝自己那一列射直線。', phases: ['P2', 'P4'], keys: ['雲'] },
+  火光: { cat: 'boss', short: '每隊點 1 人，以他為中心放全場 AOE。', phases: ['P2', 'P4'], keys: ['點名'] },
+  黑暗神聖: { cat: 'boss', short: '點 6 名補師放分攤圓。', phases: ['P2', 'P4'], keys: ['分攤'] },
+  連射式波動砲: { cat: 'boss', short: '每隊點 1 人，從王射出分攤直線，連續 4 輪。', phases: ['P2', 'P4'], keys: ['分攤'] },
+  超勁風: { cat: 'boss', short: '全場傷害，從中心往外擊退。', phases: ['P2', 'P4'], keys: ['擊退'] },
+  極死: { cat: 'boss', short: '把所有人吸向中心，接著中央圓和環形 AOE。', phases: ['P2', 'P4'], keys: ['吸引'] },
+  附魔超勁風: { cat: 'boss', short: '把超勁風存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
+  附魔極死: { cat: 'boss', short: '把極死存進刀裡，之後跟著暗之刃放出。', phases: ['P2', 'P4'], mech: '超賦', keys: ['超賦', '儲存'] },
+  超石化: { cat: 'boss', short: '凝視：判定時面向王或邪眼就會石化。', phases: ['P2', 'P4'], keys: ['邪眼', '背對', '凝視'] },
+  深暗領域: { cat: 'boss', short: '華容道開場與換位後踩塔之後的全場 AOE，外圍地板變成出血區域。', phases: ['P3'] },
+  波動球: { cat: 'boss', short: '內場和外場出現塔，漏踩會全場 AOE。', phases: ['P3'], keys: ['塔', '踩塔'] },
+  恐懼之雲: { cat: 'boss', short: '王身邊的暗雲炸開，環形或十字範圍。', phases: ['P3'], keys: ['甜甜圈', '環形', '十字', '月環'] },
+  種子彈: { cat: 'boss', short: '點名放圓形 AOE，炸完留下暗之荊棘。', phases: ['P3'], keys: ['荊棘', '點名'] },
+  荊棘叢生: { cat: 'boss', short: '荊棘連線最近的人，拉夠遠才會斷。', phases: ['P3'], keys: ['連線'] },
+  凝聚式波動砲: { cat: 'boss', short: '點名放分攤直線，和分散式二選一。', phases: ['P3'], keys: ['分攤'] },
+  分散式波動砲: { cat: 'boss', short: '每個人腳下各一個圓形 AOE，和凝聚式二選一。', phases: ['P3'], keys: ['散開'] },
+  迴旋式波動砲: { cat: 'boss', short: '王面向東或西，粗直線轉約 90° 掃過華容道。', phases: ['P3'], keys: ['順時針', '逆時針'] },
+  混沌迫近: { cat: 'boss', short: '全場傷害加眩暈，外場和內場角落的人換位。', phases: ['P3'], keys: ['換位'] },
+  潛地式波動砲: { cat: 'boss', short: '每角點 1 人，追著他連放圓形 AOE。', phases: ['P3'], keys: ['追蹤', '點名'] },
+  三重暗之戰技: { cat: 'add', short: '小王先依序亮三個特效，再照順序連打三擊。', phases: ['P3'], keys: ['單手球', '雙手球', '黑霧'] },
+  詛咒式波動砲: { cat: 'add', short: '波動的詛咒到期時朝面向射出扇形。', phases: ['P3'], mech: '波動的詛咒' },
+  正側跳躍波動砲: { cat: 'add', short: '小王跳到平臺外側：先打正面再打兩側。', phases: ['P3'], mech: '跳躍波動砲' },
+  側正跳躍波動砲: { cat: 'add', short: '小王跳到平臺外側：先打兩側再打正面。', phases: ['P3'], mech: '跳躍波動砲' },
+  跳躍波動砲: { cat: 'add', short: '小王跳到平臺外側面向內場放扇形，正側或側正兩發。', phases: ['P3'] },
+  磔殺: { cat: 'add', short: '小王對外場 MT 的圓形坦克死刑。', phases: ['P3'], keys: ['死刑'] },
+  雲散: { cat: 'add', short: '小王消失，華容道結束。', phases: ['P3'] },
 };
 
 /** 小王的暗之氾濫（可打斷）：和王的暗之氾濫同名，另外一筆 */
 const ADD_FLOOD: Gloss = {
-  id: 'add-flood', cat: 'add', name: '暗之氾濫（小王）', en: 'Flood of Darkness', badge: '斷', alias: ['小王暗之氾濫', '小王的暗之氾濫', '暗之氾濫（小王，打斷）'], keys: ['打斷', '插言'],
+  id: 'add-flood', cat: 'add', name: '暗之氾濫（小王）', en: 'Flood of Darkness', alias: ['小王暗之氾濫', '小王的暗之氾濫', '暗之氾濫（小王，打斷）'], keys: ['打斷', '插言'],
   short: '小王的全場 AOE，可以打斷。', mech: '暗之氾濫（小王）', phases: ['P3'],
 };
 
 /** 阿托莫斯：P3 外場環狀地板斜角的小怪（不是招式，放在小王這一類一起篩選，分類顯示「小怪」） */
 const ATOMOS_GLOSS: Gloss = {
-  id: 'mob-atomos', cat: 'add', catLabel: '小怪', name: '阿托莫斯', en: 'Atomos', badge: '托', alias: ['傳送區'], keys: ['小怪', '亞託莫斯', '傳送', '吸血'],
+  id: 'mob-atomos', cat: 'add', catLabel: '小怪', name: '阿托莫斯', en: 'Atomos', alias: ['傳送區'], keys: ['小怪', '亞託莫斯', '傳送', '吸血'],
   short: '華容道外場環狀地板四個斜角出現的小怪，15 秒內要打掉。', mech: '阿托莫斯', phases: ['P3'],
 };
 
@@ -164,7 +162,7 @@ const BASIC: [string, string, string[], string?][] = [
 export const GLOSSARY: Gloss[] = [
   ...TERMS.filter((t) => ACTION_META[t.official]).map((t): Gloss => {
     const m = ACTION_META[t.official];
-    return { id: `a-${t.ids?.[0] ?? t.official}`, cat: m.cat, name: t.official, common: t.common, en: t.en, badge: m.badge, short: m.short, phases: m.phases, mech: m.mech, alias: m.alias, keys: m.keys };
+    return { id: `a-${t.ids?.[0] ?? t.official}`, cat: m.cat, name: t.official, common: t.common, en: t.en, short: m.short, phases: m.phases, mech: m.mech, alias: m.alias, keys: m.keys };
   }),
   ADD_FLOOD,
   ATOMOS_GLOSS,
@@ -272,7 +270,7 @@ export function wrapLoose(html: string): string {
 /** 說明卡用：包好再標示 */
 export const richBlock = (html: string): string => richText(wrapLoose(html));
 
-/** 文字裡第一個出現的招式（王／小王招式、狀態）：時間軸列表的分類徽章用 */
+/** 文字裡第一個出現的招式（王／小王招式、狀態）：時間軸列表放遊戲圖示用（只有狀態有圖示） */
 export function glossIn(text: string): Gloss | undefined {
   for (const m of text.matchAll(SURFACE_RE)) {
     const g = SURFACE.get(m[0]);

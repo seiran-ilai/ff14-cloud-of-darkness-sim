@@ -133,11 +133,16 @@ describe('UI 冒煙測試', () => {
     frames(60 * 6);
     expect(document.getElementById('castN')!.textContent).toBe('超石化');
   });
-  it('圖示：狀態列、技能列、時間軸徽章、詠唱條徽章', () => {
+  it('圖示：狀態列、技能列用遊戲圖示；時間軸、詠唱條沒有圖示的招式不放文字方塊', () => {
     expect(document.querySelectorAll('#bar .slot img').length).toBe(5);
     expect(document.querySelector<HTMLImageElement>('#bar .slot[data-i="0"] img')!.getAttribute('src')).toBe('icons/104.png');
-    expect(document.querySelectorAll('#seq .seql .gbadge, #seq .seql .gicon').length).toBe(document.querySelectorAll('#seq li').length);
-    expect(document.getElementById('castB')!.querySelector('.gbadge')).not.toBeNull();
+    // 時間軸每列：招式名（.seqn）前面只可能是遊戲圖示（img）
+    const extra = [...document.querySelectorAll('#seq .seql > :not(.seqn)')];
+    expect(document.querySelectorAll('#seq .seql').length).toBe(document.querySelectorAll('#seq li').length);
+    expect(extra.filter((e) => !e.matches('img.gicon'))).toEqual([]);
+    // 詠唱條（超石化）：王招式沒有遊戲圖示，名稱前面不留空位
+    expect(document.getElementById('castB')!.innerHTML).toBe('');
+    expect(document.getElementById('castB')!.hidden).toBe(true);
     // 大字提示和詠唱條在同一欄（詠唱條下方），不疊在畫面中間
     expect(document.getElementById('alert')!.parentElement!.id).toBe('hudTop');
   });

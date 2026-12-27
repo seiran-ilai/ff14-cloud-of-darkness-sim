@@ -4,7 +4,7 @@
   --c-boss:#e9b949; --c-add:#b97cff; --c-status:#ff7a86; --c-skill:#43df9f; --c-pos:#8fb8ff;
 }
 /* 內文只有兩種強調：名詞＝灰色點狀底線（可以點／滑過去看說明）、重點＝金色粗體（<b>，各頁自己設）。
-   分類顏色（王金、小王紫、狀態紅、技能綠、站位藍）只留在小卡標題、圖鑑、時間軸徽章；tm-boss 等 class 不帶樣式 */
+   分類顏色（王金、小王紫、狀態紅、技能綠、站位藍）只留在小卡標題、圖鑑的分類字；tm-boss 等 class 不帶樣式 */
 .tm{cursor:help;color:inherit;font-weight:inherit;background:none;padding:0;border-radius:0;
   text-decoration-line:underline;text-decoration-style:dotted;text-decoration-color:rgba(165,158,192,.75);
   text-decoration-thickness:1px;text-underline-offset:3px}
@@ -17,17 +17,10 @@
 .tmtip{position:fixed;z-index:40;background:#1d1829;border:1px solid var(--line);border-radius:10px;padding:9px 11px;box-shadow:0 8px 24px rgba(0,0,0,.6);font-size:var(--fs-sm);line-height:1.5;display:flex;flex-direction:column;gap:6px;pointer-events:auto}
 .tmtip p{margin:0;color:var(--fg);display:block}
 .tthd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.tthd .gicon,.tthd .gbadge{width:24px;height:24px;font-size:var(--fs-sm)}
 .tthd .gicon{height:28px;width:auto}
 .tthint{font-size:var(--fs-xs);color:var(--muted)}
 
-/* 徽章（王／小王招式）與遊戲圖示 */
-.gbadge{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;font-weight:900;font-size:18px;color:#1a1206;flex:none;font-family:var(--f-body)}
-.gb-boss{background:linear-gradient(#ffe19a,#c8901f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5)}
-.gb-add{background:linear-gradient(#e0c2ff,#7d3fc4);color:#160a24;box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}
-.gb-pos{background:#2b3550;color:#cfe0ff}
-.gb-status{background:#5a1f2a;color:#ffd4d9}
-.gb-skill{background:#1c4a38;color:#c8ffe7}
+/* 遊戲圖示（只有狀態、玩家技能有） */
 .gicon{height:40px;width:auto;flex:none}
 /* 分類膠囊：只剩名詞小卡在用（圖鑑改成 .gmeta 灰字＋色點） */
 .gcat{font-size:var(--fs-xs);font-weight:700;padding:1px 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap}
@@ -55,8 +48,7 @@
 /* 練這招（王招式、小王招式；有對應的練習項目和起點才出現） */
 .gpract{margin:0}
 .ghd{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;padding-right:4.5em}
-.ghd>.gbadge,.ghd>.gicon{flex:none}
-.glitem .gbadge{width:28px;height:28px;font-size:var(--fs-lg);border-radius:6px}
+.ghd>.gicon{flex:none}
 .glitem .gicon{height:32px;width:auto;max-width:28px;object-fit:contain}
 .gnames{display:block;min-width:0;line-height:var(--lh-tight)}
 .ghd>.gmeta{flex:none}

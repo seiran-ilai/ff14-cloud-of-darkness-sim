@@ -4,7 +4,7 @@ import { DIRNAME, fmtT } from '../core/format';
 import { roleType } from '../core/constants';
 import { glossByName, iconSrc } from '../core/glossary';
 import { hasBuff, castOn, latestCast, type Cast, type GameState, type SeqItem } from '../game/state';
-import { badgeHtml } from './glossary';
+import { iconHtml } from './glossary';
 import type { InputState } from '../game/simulation';
 import { $ } from './dom';
 import { playerCellTime } from '../game/p2state';
@@ -101,9 +101,9 @@ function updNext(G: GameState, cur: number, el: HTMLElement): void {
     : '<p class="muted">時間軸已經到最後。</p>'}`;
 }
 let lastStatus = '';
-const lastBadge: Record<string, string> = {};
+const lastIcon: Record<string, string> = {};
 
-/** 一條詠唱條：招式名前面是顏色徽章（王／小王的技能在遊戲裡都是同一個通用圖示） */
+/** 一條詠唱條：招式有遊戲圖示（例如波動的詛咒）才放在名稱前面；王／小王的技能在遊戲裡都是同一個通用圖示，不放 */
 function castBar(G: GameState, c: Cast | null, n: '' | '2'): void {
   const w = $('castW' + n);
   if (!c) { w.hidden = true; return; }
@@ -112,8 +112,8 @@ function castBar(G: GameState, c: Cast | null, n: '' | '2'): void {
     $('castN' + n).textContent = c.name;
     // 小王的詠唱條是紫色；招式名沒寫「小王」時後面補灰字（小王）
     if (n === '2') $('castS2').textContent = c.name.includes('小王') ? '' : '（小王）';
-    const g = glossByName(c.name), b = g ? badgeHtml(g, 'castbadge') : '';
-    if (lastBadge[n] !== b) { lastBadge[n] = b; $('castB' + n).innerHTML = b; }
+    const b = iconHtml(glossByName(c.name), 'casticon');
+    if (lastIcon[n] !== b) { lastIcon[n] = b; $('castB' + n).innerHTML = b; $('castB' + n).hidden = !b; }
   }
   $('castF' + n).style.width = ((G.t - c.start) / c.dur) * 100 + '%';
   $('castT' + n).textContent = Math.max(0, c.start + c.dur - G.t).toFixed(1);

@@ -6,7 +6,7 @@ import { $ } from './dom';
 import { parseRand } from '../drills/random';
 import { baseKey, STRATEGY_NAME } from '../core/strategy';
 import { richBlock, glossIn } from '../core/glossary';
-import { badgeHtml } from './glossary';
+import { iconHtml } from './glossary';
 import { isMobile } from './mobile';
 import { mechInfo, mechInfoHtml } from '../drills/mechinfo';
 import { howSeatOf } from '../drills/seathow';
@@ -50,9 +50,8 @@ export function renderBrief(session: Session): void {
     t += mitLegend(isMobile());
     t += `<ul class="seq" id="seq">${G.seq.map((s, i) => {
       const cls = [s.emb ? 'emb' : '', Math.abs(s.t - session.startAt) < 0.01 && session.startAt > 0 ? 'start' : ''].join(' ');
-      // 每列前面加分類色徽章（王招式金、小王招式紫、狀態用遊戲圖示）；招式名後面是減傷標記（drills/mitigation.ts）
-      const g = glossIn(s.label);
-      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${s.label}${s.emb ? '' : mitHtml(s.label)}</span></span>`;
+      // 狀態（例如波動的詛咒）在招式名前面放遊戲圖示，王／小王招式沒有圖示就只寫名稱；招式名後面是減傷標記（drills/mitigation.ts）
+      const inner = `<span>${fmtT(s.t)}</span><span class="seql">${iconHtml(glossIn(s.label), 'sm')}<span class="seqn">${s.label}${s.emb ? '' : mitHtml(s.label)}</span></span>`;
       return `<li class="${cls}">${canStart && !s.emb && !s.noStart && s.t > 0 ? `<button data-from="${i}" title="從這裡開始練">${inner}</button>` : inner}</li>`;
     }).join('')}</ul>`;
     sc.innerHTML = t;

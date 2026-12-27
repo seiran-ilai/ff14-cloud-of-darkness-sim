@@ -32,7 +32,7 @@ import { mechDl, mechInfo } from './drills/mechinfo';
 import { guideTimeline, type TlItem, type TlSeg } from './drills/guidetl';
 import { mitHtml, mitLegend } from './drills/mitigation';
 import { glossIn } from './core/glossary';
-import { badgeHtml } from './ui/glossary';
+import { iconHtml } from './ui/glossary';
 import { store } from './core/storage';
 import { GUIDE_WINDOW, SIM_WINDOW } from './ui/guidelink';
 import { MECH_DRILL } from './drills/mechdrill';
@@ -180,7 +180,7 @@ function tlItemHtml(i: TlItem): string {
   const g = glossIn(i.label), see = i.info.map(secOf).find(Boolean);
   const more = i.info.filter((n) => mechInfo(n)).map((n) => `<p class="gtlmn">${n}</p>${mechDl(mechInfo(n)!)}`).join('');
   return `<li class="gtli${i.after ? ' after' : ''}"><div class="gtlrow"><span class="gtlt">${fmtT(i.t)}</span>`
-    + `<span class="seql">${g ? badgeHtml(g, 'sm') : '<span class="gbadge sm gb-none"></span>'}<span class="seqn">${i.name}`
+    + `<span class="seql">${iconHtml(g, 'sm')}<span class="seqn">${i.name}`
     + `${i.nth ? `<span class="gtlnth">第 ${i.nth} 次</span>` : ''}${mitHtml(i.label)}</span></span></div>`
     + `${i.note ? `<p class="gtlnote">${richText(i.note)}</p>` : ''}`
     + `${more ? `<details class="gtlmore"><summary>效果／預兆／應對</summary>${more}<p class="gtlgo">`

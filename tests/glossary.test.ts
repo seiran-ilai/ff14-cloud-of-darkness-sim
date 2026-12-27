@@ -40,7 +40,7 @@ describe('名詞標示', () => {
     expect(mechInfoHtml('超賦')).toMatch(/<\/summary>.*class="tm tm-/s);
   });
 
-  it('時間軸徽章：取文字裡第一個招式', () => {
+  it('時間軸圖示：取文字裡第一個招式', () => {
     expect(glossIn('三重暗之戰技（小王）')?.cat).toBe('add');
     expect(glossIn('暗之氾濫（小王，打斷）')?.cat).toBe('add');
     expect(glossIn('正側跳躍波動砲（小王）')?.cat).toBe('add');
@@ -66,9 +66,9 @@ describe('圖鑑搜尋', () => {
     expect(searchGlossary('', 'add').map((g) => g.name)).toContain('磔殺');
     expect(searchGlossary('', 'skill').map((g) => g.name)).toEqual(expect.arrayContaining(['疾跑', '插言', '親疏自行', '沉穩詠唱']));
   });
-  it('詞條 id 不重複；王與小王招式都有徽章、狀態與技能都有圖示', () => {
+  it('詞條 id 不重複；狀態與技能都有圖示，王與小王招式沒有（遊戲裡是同一個通用圖示）', () => {
     expect(new Set(GLOSSARY.map((g) => g.id)).size).toBe(GLOSSARY.length);
-    GLOSSARY.filter((g) => g.cat === 'boss' || g.cat === 'add').forEach((g) => expect(g.badge, g.name).toBeTruthy());
+    GLOSSARY.filter((g) => g.cat === 'boss' || g.cat === 'add' || g.cat === 'pos').forEach((g) => expect(g.icon, g.name).toBeUndefined());
     GLOSSARY.filter((g) => g.cat === 'status' || g.cat === 'skill').forEach((g) => expect(g.icon, g.name).toBeTruthy());
   });
 });

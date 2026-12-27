@@ -9,12 +9,11 @@ body.mobile .stage{--barh:0px}
 .hud{position:absolute;pointer-events:none;font-family:var(--f-body)}
 /* 畫面上緣置中的一欄：王的詠唱條、小王的詠唱條、詠唱提示、大字提示（大字提示固定在詠唱條下方，不疊在華容道格子上） */
 .hudtop{top:10px;left:50%;transform:translateX(-50%);width:min(62%,500px);display:flex;flex-direction:column;align-items:stretch;gap:6px}
-/* 詠唱條（仿遊戲：技能名在左、剩餘秒數在右，下方金色條）；招式名前面是顏色徽章 */
+/* 詠唱條（仿遊戲：技能名在左、剩餘秒數在右，下方金色條）；招式有遊戲圖示才放在名稱前面 */
 .castwrap{display:flex;flex-direction:column;gap:3px}
 .castname{display:inline-flex;align-items:center;gap:6px}
 .castsub{font-size:var(--fs-sm);font-weight:500;color:var(--muted)}
-.castbadge.gbadge{width:26px;height:26px;font-size:var(--fs-lg);border-radius:6px}
-.castbadge.gicon{height:30px}
+.casticon.gicon{height:30px}
 .castwrap.add .castname{font-size:clamp(16px,2.6vw,20px)}
 .castwrap.add .castbar{height:9px;border-color:rgba(185,124,255,.8)}
 .castwrap.add .castbar i{background:linear-gradient(90deg,#5b2a8f,#b97cff 70%,#f0e2ff);box-shadow:0 0 8px rgba(185,124,255,.8)}
