@@ -1,5 +1,5 @@
 /* 設定視窗與技能列編輯 */
-.modal{position:fixed;inset:0;background:rgba(5,4,9,.7);display:flex;align-items:center;justify-content:center;z-index:10;padding:16px}
+.modal{position:fixed;inset:0;background:rgba(5,4,9,.7);display:flex;align-items:center;justify-content:center;z-index:25;padding:16px}
 .mcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;width:min(100%,740px);max-height:90vh;overflow:auto;display:flex;flex-direction:column;gap:12px}
 .mcard h2{margin:0;font-family:var(--f-display);font-size:22px}
 .mcard.narrow{max-width:520px}

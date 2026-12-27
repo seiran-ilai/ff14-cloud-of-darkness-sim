@@ -140,8 +140,10 @@ footer .flegal{font-size:var(--fs-xs);border-top:1px solid var(--line);padding-t
 @media (max-width:1500px){
   footer .fgrid{grid-template-columns:minmax(13em,20em) minmax(0,1fr);grid-template-areas:"rep src" "note src"}
 }
+/* 「關於」視窗裡（電腦版頁尾收在這裡）：視窗只有約 700px 寬，不套寬螢幕三欄，改成左欄回報＋說明、右欄資料來源 */
+.mcard.about footer .fgrid{grid-template-columns:minmax(12em,16em) minmax(0,1fr);grid-template-areas:"rep src" "note src";gap:16px 28px}
 @media (max-width:720px){
-  footer .fgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"rep" "src" "note";gap:18px}
+  footer .fgrid,.mcard.about footer .fgrid{grid-template-columns:minmax(0,1fr);grid-template-areas:"rep" "src" "note";gap:18px}
   footer .srcgrid{grid-template-columns:minmax(0,1fr);gap:0}
   footer .srcgrid dt{margin-top:6px}
 }
