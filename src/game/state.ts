@@ -102,8 +102,8 @@ export type Effect =
   | { k: 'bladeB'; until: number; ell?: { cx: number; cy: number; rx: number; ry: number } }
   | { k: 'hit' | 'flare' | 'stack'; x: number; y: number; until: number; r?: number }
   | { k: 'lane'; fam: LaneFam; lanes: number[]; until: number }
-  /** pocket：P1 開場的安全區（沒有就是 P2 的王前方安全區） */
-  | { k: 'bladeS'; side: number; until: number; pocket?: { x: number; y: number; r: number } }
+  /** 單手暗之刃：安全區在 side 那側放下的手掌下（POCKET）；round＝P1 開場圓形場地（否則魔法陣菱形） */
+  | { k: 'bladeS'; side: number; until: number; round?: boolean }
   | { k: 'gaze'; srcs: Vec[]; until: number }
   | { k: 'beams'; lines: BeamLine[]; until: number }
   /** 預兆判定瞬間的爆發特效 */

@@ -1,7 +1,7 @@
 // 攻略站位（cycleapple 繁中攻略）。座標是示意圖目測，屬估計。
 import { ROLES, BOSS, R, PARTY_MEMBERS, partyOf, type Alliance, type Role, type Party, type Vec } from './constants';
 import { edgePoint } from './geometry';
-import { BLADE, OPENER } from './tuning';
+import { BLADE } from './tuning';
 
 /** 原位：A 西、B 中、C 東；MT 組前排、ST 組後排 */
 export function homePos(al: Alliance, role: Role): Vec {
@@ -26,10 +26,7 @@ export const FLARE_DIR_NAME: Record<Alliance, string> = { A: '西', B: '南', C:
 /** 黑暗神聖：A／B／C 由西到東，前排 MT 組、後排 ST 組 */
 export const HOLY_SPOT = (al: Alliance, party: Party): Vec => ({ x: { A: -13, B: 0, C: 13 }[al], y: party === 'MT' ? -9.9 : 1.6 });
 
-/** P1 開場暗之刃單手安全區中心（場地北緣、王的左右兩側）；side = 1 東、−1 西 */
-export const OPENER_POCKET = (side: number): Vec => ({ x: side * OPENER.pocketX, y: OPENER.pocketY });
-
-/** 暗之刃單手安全區中心；side = 1 東、−1 西 */
+/** 暗之刃單手安全區中心＝王放下的那隻手掌下（P1 開場和魔法陣相同）；side = 1 東、−1 西 */
 export const POCKET = (side: number): Vec => ({ x: side * BLADE.pocketX, y: BLADE.pocketY });
 
 /** 連射式：各隊伍直線的方向參考點 */

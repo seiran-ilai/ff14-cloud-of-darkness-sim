@@ -162,7 +162,7 @@ describe('P1／魔法陣說明卡：你這個座位', () => {
 });
 
 describe('失誤文字的方位有基準', () => {
-  it('暗之刃：寫出這局刀舉在哪一側、安全在王前方的哪一側，和綠圈一致', () => {
+  it('暗之刃：寫出這局刀舉在哪一側、安全在哪一側放下的手底下，和綠圈一致', () => {
     let seen = 0;
     for (let seed = 1; seed <= 12 && seen < 4; seed++) {
       const s = makeSession('blade', 'A', 'D3');
@@ -171,11 +171,11 @@ describe('失誤文字的方位有基準', () => {
       s.start();
       for (let i = 0; i < 30 / DT && G.state !== 'end'; i++) { s.step(DT); G.player.x = 0; G.player.y = 20; }
       const c = G.stopCheck;
-      if (!c || c.tag !== '暗之刃' || !/安全區/.test(c.text) || /雙手/.test(c.text)) continue;
+      if (!c || c.tag !== '暗之刃' || !/手底下/.test(c.text) || /雙手/.test(c.text)) continue;
       seen++;
       const east = c.fix!.x > 0;
-      expect(c.text).toContain(`這次王的刀舉在${east ? '西' : '東'}側 → 安全在王前方的${east ? '東' : '西'}側`);
-      expect(c.fix!.label).toBe(`王前方的${east ? '東' : '西'}側（沒舉刀那側）`);
+      expect(c.text).toContain(`這次王的刀舉在${east ? '西' : '東'}側 → 安全在${east ? '東' : '西'}側放下的那隻手底下`);
+      expect(c.fix!.label).toBe(`${east ? '東' : '西'}側放下的那隻手底下（沒舉刀那側）`);
     }
     expect(seen).toBeGreaterThan(0);
   });

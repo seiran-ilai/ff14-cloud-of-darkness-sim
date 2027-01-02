@@ -16,7 +16,7 @@ export const MECH_CASES: Record<string, CaseSet> = {
   暗之刃: {
     look: '王用<b>哪隻手舉刀</b>。',
     cases: [
-      { zone: 'all', when: '單手舉刀（左手或右手）', do: '走到王前方<b>沒舉刀那側</b>的圓形安全區' },
+      { zone: 'all', when: '單手舉刀（刀舉在東側或西側）', do: '站到王<b>放下的那隻手底下</b>（沒舉刀那側，緊貼王身邊），不用跑遠' },
       { zone: 'all', when: '雙手構於身前・P1', do: '退到地面中央正方形的<b>北角</b>，不用退太後面' },
       { zone: 'all', when: '雙手構於身前・魔法陣上', do: '退到<b>南側</b>（或東西角尖）' },
     ],

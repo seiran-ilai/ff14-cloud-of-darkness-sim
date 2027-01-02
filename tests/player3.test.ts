@@ -3,8 +3,8 @@
 // 「你」的標籤讓小王名稱和綠圈文字避開、不用處理的招不放「練這招」、荊棘叢生東平臺的站位
 import { describe, it, expect, beforeEach } from 'vitest';
 import { makeSession, DT } from './helpers';
-import { OPENER, HIT } from '../src/core/tuning';
-import { OPENER_POCKET } from '../src/core/positions';
+import { OPENER, BLADE, HIT } from '../src/core/tuning';
+import { POCKET } from '../src/core/positions';
 import { SPEEDS, nextSpeed, snapSpeed, loadConfig } from '../src/core/config';
 import { tagText, mechName } from '../src/game/results';
 import { noHandling, mechInfo } from '../src/drills/mechinfo';
@@ -61,12 +61,12 @@ describe('開場暗之刃的綠圈', () => {
       const G = s.newGame(true, seed);
       s.start();
       let h: typeof G.hints[number] | undefined;
-      for (let i = 0; i < 20 / DT && !h; i++) { s.step(DT); h = G.hints.find((x) => x.label === '沒舉刀那側'); }
+      for (let i = 0; i < 20 / DT && !h; i++) { s.step(DT); h = G.hints.find((x) => x.label === '放下的那隻手底下'); }
       if (!h) continue;
       seen++;
-      const side = Math.sign(h.x), pc = OPENER_POCKET(side);
+      const side = Math.sign(h.x), pc = POCKET(side);
       expect(Math.hypot(h.x, h.y) + h.r!).toBeLessThanOrEqual(OPENER.roundR);
-      expect(Math.hypot(h.x - pc.x, h.y - pc.y) + h.r! + HIT).toBeLessThanOrEqual(OPENER.pocketR);
+      expect(Math.hypot(h.x - pc.x, h.y - pc.y) + h.r! + HIT).toBeLessThanOrEqual(BLADE.pocketR);
     }
     expect(seen).toBeGreaterThan(0);
   });
